@@ -87,7 +87,6 @@ To pack and publish NuGet packages locally, use the provided `NuGetPackAndPublis
 
 - [Carcass.Data.Core](https://www.nuget.org/packages/Carcass.Data.Core) – **Domain-Driven Design, CQRS, and Event Sourcing** core **abstractions, interfaces, and types** used by **Carcass.Data.\*** libraries.
 - [Carcass.Data.EntityFrameworkCore](https://www.nuget.org/packages/Carcass.Data.EntityFrameworkCore) – **Domain-Driven Design, CQRS, and Event Sourcing** built with **Entity Framework Core**.
-- [Carcass.Data.EventStoreDb](https://www.nuget.org/packages/Carcass.Data.EventStoreDb) – **Domain-Driven Design, CQRS, and Event Sourcing** built with **EventStoreDB**.
 - [Carcass.Data.MongoDb](https://www.nuget.org/packages/Carcass.Data.MongoDb) – **Domain-Driven Design, CQRS, and Event Sourcing** built with **MongoDB**.
 
 ### JSON
