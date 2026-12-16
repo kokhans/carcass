@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 using Carcass.Core;
+using Carcass.Core.Accessors.CorrelationId.Abstracts;
 using Carcass.Core.Accessors.UserId.Abstracts;
 using Carcass.Data.Core.Entities.Abstracts;
 using Carcass.Data.EntityFrameworkCore.Entities.Abstracts;
@@ -68,20 +69,28 @@ public sealed class AuditInterceptor : SaveChangesInterceptor
     private readonly IUserIdAccessor _userIdAccessor;
 
     /// <summary>
+    ///     Provides access to the correlation identifier associated with the current operation.
+    /// </summary>
+    private readonly ICorrelationIdAccessor _correlationIdAccessor;
+
+    /// <summary>
     ///     Intercepts SaveChanges operations to apply auditing functionality
     ///     for tracking changes in the database entities.
     /// </summary>
     public AuditInterceptor(
         TimeProvider timeProvider,
         IUserIdAccessor userIdAccessor,
+        ICorrelationIdAccessor correlationIdAccessor,
         AuditOptionsExtension auditOptionsExtension)
     {
         ArgumentVerifier.NotNull(timeProvider, nameof(timeProvider));
         ArgumentVerifier.NotNull(userIdAccessor, nameof(userIdAccessor));
+        ArgumentVerifier.NotNull(correlationIdAccessor, nameof(correlationIdAccessor));
         ArgumentVerifier.NotNull(auditOptionsExtension, nameof(auditOptionsExtension));
 
         _timeProvider = timeProvider;
         _userIdAccessor = userIdAccessor;
+        _correlationIdAccessor = correlationIdAccessor;
         _auditOptionsExtension = auditOptionsExtension;
     }
 
@@ -144,7 +153,7 @@ public sealed class AuditInterceptor : SaveChangesInterceptor
             if (!_auditOptionsExtension.UseAuditEntry)
                 continue;
 
-            AuditEntry? auditEntry = entityEntry.ToAuditEntry();
+            AuditEntry? auditEntry = entityEntry.ToAuditEntry(_timeProvider, _correlationIdAccessor);
             if (auditEntry is not null)
                 auditEntries.Add(auditEntry);
         }

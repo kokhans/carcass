@@ -41,17 +41,12 @@ public abstract class HubPublisher<THub, TMessage>
     ///     specified hub.
     ///     Provides functionalities to send messages, manage groups, and interact with clients connected to the hub.
     /// </summary>
-    /// <typeparam name="THub">
-    ///     The type of the SignalR hub associated with the context. It must inherit from <see cref="AuthorizeHub" />.
-    /// </typeparam>
     // ReSharper disable once NotAccessedField.Global
     protected readonly IHubContext<THub> HubContext;
 
     /// <summary>
     ///     Represents a base class to facilitate sending messages to SignalR hubs with specific types of hubs and messages.
     /// </summary>
-    /// <typeparam name="THub">The type of SignalR hub, derived from <see cref="AuthorizeHub" />.</typeparam>
-    /// <typeparam name="TMessage">The type of message to be sent, implementing <see cref="IMessage" />.</typeparam>
     protected HubPublisher(IHubContext<THub> hubContext)
     {
         ArgumentVerifier.NotNull(hubContext, nameof(hubContext));

@@ -34,9 +34,6 @@ public sealed class DependencyStore<TDependency>(Dictionary<string, TDependency>
     /// <summary>
     ///     Stores dependencies in a dictionary and provides methods for managing and retrieving them.
     /// </summary>
-    /// <typeparam name="TDependency">
-    ///     The type of the dependencies to be stored. The type must be a reference type.
-    /// </typeparam>
     /// <remarks>
     ///     This field is initialized with an optional provided dictionary or a new empty dictionary.
     /// </remarks>

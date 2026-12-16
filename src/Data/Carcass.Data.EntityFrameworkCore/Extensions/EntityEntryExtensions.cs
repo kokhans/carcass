@@ -43,6 +43,10 @@ public static class EntityEntryExtensions
     ///     Converts an <see cref="EntityEntry" /> into an <see cref="AuditEntry" /> representing the audit details of the
     ///     tracked entity.
     /// </summary>
+    /// <remarks>
+    ///     This overload resolves dependencies from the compatibility <see cref="ServiceProviderLocator" />.
+    ///     Prefer the overload that accepts explicit dependencies when using dependency injection.
+    /// </remarks>
     /// <param name="entityEntry">
     ///     The <see cref="EntityEntry" /> being converted, which contains the entity and its change
     ///     state.
@@ -60,7 +64,38 @@ public static class EntityEntryExtensions
     {
         ArgumentVerifier.NotNull(entityEntry, nameof(entityEntry));
 
-        TimeProvider timeProvider = ServiceProviderLocator.Current.GetRequiredService<TimeProvider>();
+        return entityEntry.ToAuditEntry(
+            ServiceProviderLocator.Current.GetRequiredService<TimeProvider>(),
+            ServiceProviderLocator.Current.GetRequiredService<ICorrelationIdAccessor>()
+        );
+    }
+
+    /// <summary>
+    ///     Converts an <see cref="EntityEntry" /> into an <see cref="AuditEntry" /> using the specified dependencies.
+    /// </summary>
+    /// <param name="entityEntry">
+    ///     The <see cref="EntityEntry" /> being converted, which contains the entity and its change
+    ///     state.
+    /// </param>
+    /// <param name="timeProvider">The time provider used to timestamp the audit entry.</param>
+    /// <param name="correlationIdAccessor">The accessor used to attach the current correlation identifier.</param>
+    /// <returns>
+    ///     An <see cref="AuditEntry" /> containing audit information or null if the entity's state is not Added, Modified, or
+    ///     Deleted.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">
+    ///     Thrown when <paramref name="entityEntry" />, <paramref name="timeProvider" />, or
+    ///     <paramref name="correlationIdAccessor" /> is null.
+    /// </exception>
+    public static AuditEntry? ToAuditEntry(
+        this EntityEntry entityEntry,
+        TimeProvider timeProvider,
+        ICorrelationIdAccessor correlationIdAccessor
+    )
+    {
+        ArgumentVerifier.NotNull(entityEntry, nameof(entityEntry));
+        ArgumentVerifier.NotNull(timeProvider, nameof(timeProvider));
+        ArgumentVerifier.NotNull(correlationIdAccessor, nameof(correlationIdAccessor));
 
         AuditEntry auditEntry = new()
         {
@@ -119,8 +154,6 @@ public static class EntityEntryExtensions
         if (!string.IsNullOrWhiteSpace(transactionId?.ToString()))
             auditEntry.Metadata.Add("TransactionId", transactionId);
 
-        ICorrelationIdAccessor correlationIdAccessor =
-            ServiceProviderLocator.Current.GetRequiredService<ICorrelationIdAccessor>();
         string? correlationId = correlationIdAccessor.TryGetCorrelationId();
         if (!string.IsNullOrWhiteSpace(correlationId))
             auditEntry.Metadata.Add("CorrelationId", correlationId);

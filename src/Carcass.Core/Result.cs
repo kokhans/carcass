@@ -35,7 +35,6 @@ public sealed class Result<T>
     ///     Represents the result of an operation, encapsulating success or failure states with optional payload and failure
     ///     details.
     /// </summary>
-    /// <typeparam name="T">The type of the payload associated with a successful result.</typeparam>
     [JsonConstructor]
     private Result(
         T? payload = default,
@@ -109,7 +108,6 @@ public sealed class Result<T>
     /// <summary>
     ///     Creates a failed <see cref="Result{T}" /> object with the specified failure details.
     /// </summary>
-    /// <typeparam name="T">The type of the payload in the result.</typeparam>
     /// <param name="failureException">The exception that caused the failure, if any.</param>
     /// <param name="failureReason">The reason for the failure, as a string.</param>
     /// <param name="failureType">The type associated with additional failure data.</param>
@@ -143,7 +141,6 @@ public sealed class Result<T>
     /// <summary>
     ///     Creates a successful result with the specified payload.
     /// </summary>
-    /// <typeparam name="T">The type of the payload.</typeparam>
     /// <param name="payload">The payload to encapsulate in the result. Can be null.</param>
     /// <returns>A <see cref="Result{T}" /> object representing a successful operation.</returns>
     public static Result<T> Success(T? payload) => new(payload);

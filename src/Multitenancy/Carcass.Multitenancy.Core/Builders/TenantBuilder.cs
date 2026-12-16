@@ -54,7 +54,6 @@ public sealed class TenantBuilder<TTenant> where TTenant : class, ITenant
     /// <summary>
     ///     Builds and configures multitenancy components for a given tenant type.
     /// </summary>
-    /// <typeparam name="TTenant">The type of tenant, implementing the <see cref="ITenant" /> interface.</typeparam>
     public TenantBuilder(IServiceCollection services)
     {
         ArgumentVerifier.NotNull(services, nameof(services));

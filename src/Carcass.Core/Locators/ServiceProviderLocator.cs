@@ -33,38 +33,25 @@ namespace Carcass.Core.Locators;
 public sealed class ServiceProviderLocator
 {
     /// <summary>
-    ///     Provides access to the current instance of <see cref="ServiceProviderLocator" />.
-    ///     This allows resolving services using a static context.
+    ///     Holds the current instance of <see cref="ServiceProviderLocator" /> in a thread-safe manner.
     /// </summary>
-    /// <exception cref="InvalidOperationException">
-    ///     Thrown when attempting to access the current instance before it has been initialized
-    ///     with a valid <see cref="ServiceProvider" />.
-    /// </exception>
     private static ServiceProviderLocator? _current;
 
     /// <summary>
-    ///     Represents an instance of the <see cref="ServiceProvider" /> used to resolve
+    ///     Represents an instance of the <see cref="IServiceProvider" /> used to resolve
     ///     service dependencies within the application.
     /// </summary>
-    /// <remarks>
-    ///     This field is set during the initialization of the <see cref="ServiceProviderLocator" />
-    ///     and is utilized to retrieve services from the IoC container.
-    /// </remarks>
-    /// <exception cref="InvalidOperationException">
-    ///     Thrown if the <see cref="ServiceProvider" /> is not properly initialized or
-    ///     if required services are not registered.
-    /// </exception>
-    private readonly ServiceProvider _serviceProvider;
+    private readonly IServiceProvider _serviceProvider;
 
     /// <summary>
-    ///     A locator class for resolving services from the underlying <see cref="ServiceProvider" />.
+    ///     A locator class for resolving services from the underlying <see cref="IServiceProvider" />.
     ///     Acts as a mechanism to access services in cases where direct dependency injection is not feasible.
     /// </summary>
     /// <remarks>
     ///     This class is designed to provide service resolution functionalities and is meant to be used sparingly.
     ///     Direct dependency injection should be preferred whenever possible.
     /// </remarks>
-    private ServiceProviderLocator(ServiceProvider serviceProvider)
+    private ServiceProviderLocator(IServiceProvider serviceProvider)
     {
         ArgumentVerifier.NotNull(serviceProvider, nameof(serviceProvider));
 
@@ -80,12 +67,19 @@ public sealed class ServiceProviderLocator
     {
         get
         {
-            if (_current is null)
-                throw new InvalidOperationException($"{nameof(ServiceProvider)} is not set.");
+            ServiceProviderLocator? current = Volatile.Read(ref _current);
+            if (current is null)
+                throw new InvalidOperationException($"{nameof(IServiceProvider)} is not set.");
 
-            return _current;
+            return current;
         }
     }
+
+    /// <summary>
+    ///     Gets the current instance of <see cref="ServiceProviderLocator" /> if it has been set.
+    /// </summary>
+    /// <returns>The current locator instance, or <c>null</c> if it has not been set.</returns>
+    public static ServiceProviderLocator? CurrentOrNull => Volatile.Read(ref _current);
 
     /// <summary>
     ///     Retrieves an optional service of the specified type from the service provider.
@@ -110,10 +104,12 @@ public sealed class ServiceProviderLocator
     /// </summary>
     /// <typeparam name="TService">The type of the service to retrieve.</typeparam>
     /// <returns>The resolved service instance of type <typeparamref name="TService" />, or null if not found.</returns>
-    /// <exception cref="InvalidOperationException">
-    ///     Thrown if the service provider is not properly configured or the service cannot be instantiated.
-    /// </exception>
-    public TService? GetOptionalService<TService>() => _serviceProvider.GetService<TService>();
+    public TService? GetOptionalService<TService>()
+    {
+        object? service = _serviceProvider.GetService(typeof(TService));
+
+        return service is null ? default : (TService) service;
+    }
 
     /// <summary>
     ///     Retrieves a service object of the specified type from the service provider.
@@ -140,9 +136,9 @@ public sealed class ServiceProviderLocator
     /// </exception>
     public TService GetRequiredService<TService>() where TService : notnull
     {
-        TService? service = _serviceProvider.GetService<TService>();
+        object? service = _serviceProvider.GetService(typeof(TService));
         if (service is not null)
-            return service;
+            return (TService) service;
 
         throw new InvalidOperationException(
             $"No required service of type {typeof(TService).Name} is registered."
@@ -157,9 +153,6 @@ public sealed class ServiceProviderLocator
     /// <returns>
     ///     A read-only collection of services of type <typeparamref name="TService" /> if any are registered; otherwise, null.
     /// </returns>
-    /// <exception cref="InvalidOperationException">
-    ///     Thrown if the current service provider is not properly initialized or set.
-    /// </exception>
     public IReadOnlyCollection<TService>? GetOptionalServices<TService>()
     {
         IList<TService> services = _serviceProvider.GetServices<TService>().ToList();
@@ -187,17 +180,25 @@ public sealed class ServiceProviderLocator
     }
 
     /// <summary>
-    ///     Initializes the static service provider locator with the provided <see cref="ServiceProvider" /> instance.
+    ///     Initializes the static service provider locator with the provided <see cref="IServiceProvider" /> instance.
     /// </summary>
     /// <param name="serviceProvider">
-    ///     The <see cref="ServiceProvider" /> used to initialize the service provider locator.
+    ///     The <see cref="IServiceProvider" /> used to initialize the service provider locator.
     ///     Cannot be null.
     /// </param>
     /// <exception cref="ArgumentNullException">Thrown if <paramref name="serviceProvider" /> is null.</exception>
-    public static void Set(ServiceProvider serviceProvider)
+    public static void Set(IServiceProvider serviceProvider)
     {
         ArgumentVerifier.NotNull(serviceProvider, nameof(serviceProvider));
 
-        _current = new ServiceProviderLocator(serviceProvider);
+        Volatile.Write(ref _current, new ServiceProviderLocator(serviceProvider));
     }
+
+    /// <summary>
+    ///     Clears the current service provider locator instance.
+    /// </summary>
+    /// <remarks>
+    ///     The locator does not own the provider and does not dispose it.
+    /// </remarks>
+    public static void Reset() => Volatile.Write(ref _current, null);
 }

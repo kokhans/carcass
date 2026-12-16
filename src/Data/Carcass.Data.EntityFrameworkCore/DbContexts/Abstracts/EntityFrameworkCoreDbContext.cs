@@ -20,6 +20,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Carcass.Core.Accessors.CorrelationId.Abstracts;
 using Carcass.Core.Accessors.UserId.Abstracts;
 using Carcass.Core.Locators;
 using Carcass.Data.EntityFrameworkCore.Audit;
@@ -49,17 +50,64 @@ public abstract class EntityFrameworkCoreDbContext<TDbContext> : DbContext where
     ///     It is set during the construction of the database context and provides access to the
     ///     configuration and extensions required while initializing or configuring the database context.
     /// </remarks>
-    /// <typeparam name="TDbContext">The type of the DbContext being configured.</typeparam>
     private readonly DbContextOptions<TDbContext> _dbContextOptions;
+
+    /// <summary>
+    ///     The injected time provider, or null when resolved from the compatibility locator.
+    /// </summary>
+    private readonly TimeProvider? _timeProvider;
+
+    /// <summary>
+    ///     The injected user identifier accessor, or null when resolved from the compatibility locator.
+    /// </summary>
+    private readonly IUserIdAccessor? _userIdAccessor;
+
+    /// <summary>
+    ///     The injected JSON provider, or null when resolved from the compatibility locator.
+    /// </summary>
+    private readonly IJsonProvider? _jsonProvider;
+
+    /// <summary>
+    ///     The injected correlation identifier accessor, or null when resolved from the compatibility locator.
+    /// </summary>
+    private readonly ICorrelationIdAccessor? _correlationIdAccessor;
 
     /// <summary>
     ///     Represents an abstract base class for an Entity Framework Core database context
     ///     with built-in support for audit logging and model configuration extensions.
     /// </summary>
-    /// <typeparam name="TDbContext">The specific type of the DbContext that inherits this class.</typeparam>
-    protected EntityFrameworkCoreDbContext(DbContextOptions<TDbContext> options) : base(options)
+    /// <remarks>
+    ///     This constructor uses the compatibility <see cref="ServiceProviderLocator" /> to resolve audit dependencies.
+    ///     Prefer the overload that accepts explicit dependencies when using dependency injection.
+    /// </remarks>
+    /// <param name="options">The options used to configure the database context.</param>
+    protected EntityFrameworkCoreDbContext(DbContextOptions<TDbContext> options)
+        : this(options, null, null, null, null)
+    {
+    }
+
+    /// <summary>
+    ///     Represents an abstract base class for an Entity Framework Core database context
+    ///     with built-in support for audit logging and model configuration extensions.
+    /// </summary>
+    /// <param name="options">The options used to configure the database context.</param>
+    /// <param name="timeProvider">The time provider used for audit timestamps.</param>
+    /// <param name="userIdAccessor">The user identifier accessor used for audit metadata.</param>
+    /// <param name="jsonProvider">The JSON provider used to configure audit entry serialization.</param>
+    /// <param name="correlationIdAccessor">The correlation identifier accessor used for audit metadata.</param>
+    protected EntityFrameworkCoreDbContext(
+        DbContextOptions<TDbContext> options,
+        TimeProvider? timeProvider,
+        IUserIdAccessor? userIdAccessor,
+        IJsonProvider? jsonProvider,
+        ICorrelationIdAccessor? correlationIdAccessor
+    ) : base(options)
     {
         _dbContextOptions = options;
+        _timeProvider = timeProvider;
+        _userIdAccessor = userIdAccessor;
+        _jsonProvider = jsonProvider;
+        _correlationIdAccessor = correlationIdAccessor;
 
         ChangeTracker.LazyLoadingEnabled = false;
     }
@@ -81,8 +129,9 @@ public abstract class EntityFrameworkCoreDbContext<TDbContext> : DbContext where
 
         if (auditEntryOptionsExtension is not null)
             optionsBuilder.AddInterceptors(new AuditInterceptor(
-                ServiceProviderLocator.Current.GetRequiredService<TimeProvider>(),
-                ServiceProviderLocator.Current.GetRequiredService<IUserIdAccessor>(),
+                _timeProvider ?? ServiceProviderLocator.Current.GetRequiredService<TimeProvider>(),
+                _userIdAccessor ?? ServiceProviderLocator.Current.GetRequiredService<IUserIdAccessor>(),
+                _correlationIdAccessor ?? ServiceProviderLocator.Current.GetRequiredService<ICorrelationIdAccessor>(),
                 auditEntryOptionsExtension
             ));
     }
@@ -106,7 +155,7 @@ public abstract class EntityFrameworkCoreDbContext<TDbContext> : DbContext where
             modelBuilder.Entity<AuditEntry>(etb =>
             {
                 AuditEntryConfiguration configuration = new(
-                    ServiceProviderLocator.Current.GetRequiredService<IJsonProvider>(),
+                    _jsonProvider ?? ServiceProviderLocator.Current.GetRequiredService<IJsonProvider>(),
                     auditEntryOptionsExtension
                 );
                 configuration.Configure(etb);

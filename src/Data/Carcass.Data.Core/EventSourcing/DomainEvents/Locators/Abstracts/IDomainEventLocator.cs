@@ -22,7 +22,15 @@
 
 namespace Carcass.Data.Core.EventSourcing.DomainEvents.Locators.Abstracts;
 
+/// <summary>
+///     Defines a contract for locating domain event types by name.
+/// </summary>
 public interface IDomainEventLocator
 {
+    /// <summary>
+    ///     Gets the domain event type associated with the specified domain event name.
+    /// </summary>
+    /// <param name="domainEventName">The name of the domain event.</param>
+    /// <returns>The matching domain event type, or null if not found.</returns>
     Type? GetDomainEventType(string domainEventName);
 }

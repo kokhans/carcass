@@ -46,7 +46,6 @@ public sealed class TenantMiddleware<TTenant> where TTenant : class, ITenant
     ///     Middleware responsible for tenant resolution in a multi-tenant application.
     ///     Processes incoming HTTP requests and ensures tenant-related logic is applied.
     /// </summary>
-    /// <typeparam name="TTenant">The type representing a tenant, constrained to implement the ITenant interface.</typeparam>
     public TenantMiddleware(RequestDelegate next)
     {
         ArgumentVerifier.NotNull(next, nameof(next));
@@ -58,7 +57,6 @@ public sealed class TenantMiddleware<TTenant> where TTenant : class, ITenant
     ///     Middleware to manage tenants in the application by resolving and setting the tenant information
     ///     into the current HTTP context.
     /// </summary>
-    /// <typeparam name="TTenant">The type of the tenant entity which implements <see cref="ITenant" />.</typeparam>
     /// <param name="httpContext">The current HTTP context associated with the middleware pipeline.</param>
     /// <returns>A <see cref="Task" /> representing the completion of the middleware's processing logic.</returns>
     /// <exception cref="ArgumentNullException">

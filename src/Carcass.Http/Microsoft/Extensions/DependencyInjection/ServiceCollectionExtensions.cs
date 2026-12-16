@@ -27,6 +27,8 @@ using Carcass.Http.Accessors.UserId.Abstracts;
 using Carcass.Http.Providers.UserId;
 using Carcass.Http.Providers.UserId.Abstracts;
 using Carcass.Http.Settings;
+using Carcass.Logging.Adapters.Abstracts;
+using Microsoft.AspNetCore.Http;
 
 // ReSharper disable UnusedMember.Global
 // ReSharper disable CheckNamespace
@@ -62,8 +64,14 @@ public static class ServiceCollectionExtensions
 
         return services
             .AddSingleton(settings)
-            .AddSingleton<IHttpUserIdentityProviderFactory, HttpUserIdentityProviderFactory>()
-            .AddSingleton<IHttpUserIdentityProvider, HttpUserIdentityProvider>();
+            .AddSingleton<IHttpUserIdentityProvider, HttpUserIdentityProvider>()
+            .AddSingleton<IHttpUserIdentityProviderFactory>(serviceProvider =>
+                new HttpUserIdentityProviderFactory(
+                    serviceProvider.GetRequiredService<ILoggerAdapterFactory>(),
+                    serviceProvider.GetService<IHttpContextAccessor>(),
+                    serviceProvider.GetService<IHttpUserIdentityProvider>()
+                )
+            );
     }
 
     /// <summary>

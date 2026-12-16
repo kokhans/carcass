@@ -10,8 +10,4 @@
     <ProjectReference Include="..\Carcass.Json.Core\Carcass.Json.Core.csproj"/>
   </ItemGroup>
 
-  <ItemGroup>
-    <PackageReference Update="Microsoft.SourceLink.GitHub" Version="11.0.101"/>
-  </ItemGroup>
-
 </Project>

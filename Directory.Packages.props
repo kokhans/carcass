@@ -1,0 +1,27 @@
+<Project>
+
+    <PropertyGroup>
+        <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageVersion Include="IdentityModel" Version="7.0.0" />
+        <PackageVersion Include="MediatR" Version="15.0.0" />
+        <PackageVersion Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.EntityFrameworkCore.Tools" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+        <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="11.0.101" />
+        <PackageVersion Include="MongoDB.Driver" Version="3.14.1" />
+        <PackageVersion Include="Shouldly" Version="4.3.0" />
+        <PackageVersion Include="Swashbuckle.AspNetCore" Version="11.0.1" />
+        <PackageVersion Include="Swashbuckle.AspNetCore.Newtonsoft" Version="11.0.1" />
+        <PackageVersion Include="xunit" Version="2.9.3" />
+        <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
+        <PackageVersion Include="YamlDotNet" Version="18.1.1" />
+    </ItemGroup>
+
+</Project>

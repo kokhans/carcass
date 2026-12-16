@@ -44,15 +44,11 @@ public sealed class InMemoryTenantStore<TTenant> : ITenantStore<TTenant>
     ///     This collection is intended to store tenant instances in a concurrent and thread-safe manner using a
     ///     <see cref="ConcurrentBag{T}" />.
     /// </remarks>
-    /// <typeparam name="TTenant">
-    ///     The type of tenant being managed, which must implement the <see cref="ITenant" /> interface.
-    /// </typeparam>
     private readonly ConcurrentBag<TTenant> _tenants = [];
 
     /// <summary>
     ///     Asynchronously loads a tenant by its identifier from the in-memory tenant store.
     /// </summary>
-    /// <typeparam name="TTenant">The type of the tenant implementing the <see cref="ITenant" /> interface.</typeparam>
     /// <param name="tenantId">The identifier of the tenant to load. Cannot be null.</param>
     /// <param name="cancellationToken">A cancellation token to observe while waiting for the task to complete.</param>
     /// <returns>A task representing the operation. The task result may contain the tenant or null if the tenant is not found.</returns>

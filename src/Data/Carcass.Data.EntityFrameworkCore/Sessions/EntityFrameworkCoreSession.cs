@@ -74,10 +74,6 @@ public sealed class EntityFrameworkCoreSession<TDbContext> : IEntityFrameworkCor
     ///     Provides an implementation of the <see cref="IEntityFrameworkCoreSession" /> interface to manage
     ///     entity persistence using a specified Entity Framework Core DbContext.
     /// </summary>
-    /// <typeparam name="TDbContext">
-    ///     The type of the DbContext used by this session, constrained to inherit from
-    ///     <see cref="EntityFrameworkCoreDbContext{TDbContext}" />.
-    /// </typeparam>
     public EntityFrameworkCoreSession(TDbContext dbContext)
     {
         ArgumentVerifier.NotNull(dbContext, nameof(dbContext));

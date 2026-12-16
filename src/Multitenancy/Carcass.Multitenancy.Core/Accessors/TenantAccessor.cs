@@ -57,7 +57,6 @@ public sealed class TenantAccessor<TTenant> : ITenantAccessor<TTenant> where TTe
     ///     Provides methods to access tenant-related information, such as retrieving the tenant or its identifier,
     ///     from the current HTTP context.
     /// </summary>
-    /// <typeparam name="TTenant">The tenant type that implements the <see cref="ITenant" /> interface.</typeparam>
     public TenantAccessor(IHttpContextAccessor httpContextAccessor)
     {
         ArgumentVerifier.NotNull(httpContextAccessor, nameof(httpContextAccessor));
@@ -79,9 +78,6 @@ public sealed class TenantAccessor<TTenant> : ITenantAccessor<TTenant> where TTe
     /// <summary>
     ///     Attempts to retrieve the current tenant from the HTTP context.
     /// </summary>
-    /// <typeparam name="TTenant">
-    ///     The type of the tenant, which must implement the <see cref="ITenant" /> interface.
-    /// </typeparam>
     /// <returns>
     ///     The current tenant of type <typeparamref name="TTenant" /> if found; otherwise, null.
     /// </returns>

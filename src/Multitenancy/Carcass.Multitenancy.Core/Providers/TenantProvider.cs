@@ -43,9 +43,6 @@ public sealed class TenantProvider<TTenant> : ITenantProvider<TTenant>
     /// <summary>
     ///     Represents the data store responsible for managing tenant information.
     /// </summary>
-    /// <typeparam name="TTenant">
-    ///     The type that represents a tenant entity, constrained to implement the <see cref="ITenant" /> interface.
-    /// </typeparam>
     /// <remarks>
     ///     The tenant store provides functionality to load tenant information from a persistent storage,
     ///     ensuring tenant-specific data can be retrieved when needed in a multitenant application.
@@ -58,9 +55,6 @@ public sealed class TenantProvider<TTenant> : ITenantProvider<TTenant>
     /// <summary>
     ///     Provides functionality to resolve and manage tenants.
     /// </summary>
-    /// <typeparam name="TTenant">
-    ///     The type of the tenant, which must implement the <see cref="ITenant" /> interface.
-    /// </typeparam>
     public TenantProvider(ITenantResolutionStrategy tenantResolutionStrategy, ITenantStore<TTenant> tenantStore)
     {
         ArgumentVerifier.NotNull(tenantResolutionStrategy, nameof(tenantResolutionStrategy));
@@ -73,7 +67,6 @@ public sealed class TenantProvider<TTenant> : ITenantProvider<TTenant>
     /// <summary>
     ///     Asynchronously retrieves the current tenant instance based on the tenant resolution strategy and store.
     /// </summary>
-    /// <typeparam name="TTenant">The tenant type that implements the <see cref="ITenant" /> interface.</typeparam>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
     /// <returns>
     ///     The tenant instance of type <typeparamref name="TTenant" /> if successfully resolved and loaded; otherwise,

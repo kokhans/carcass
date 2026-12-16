@@ -129,14 +129,26 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
-    ///     Registers a global service provider instance to enable service location functionality.
+    ///     Sets the global service provider instance used by the compatibility service locator.
     /// </summary>
-    /// <param name="services">The service collection to use for building the service provider. It must not be null.</param>
-    /// <exception cref="ArgumentNullException">Thrown when the <paramref name="services" /> parameter is null.</exception>
-    public static void AddCarcassServiceProviderLocator(this IServiceCollection services)
+    /// <param name="services">The service collection associated with the service provider. It must not be null.</param>
+    /// <param name="serviceProvider">
+    ///     The application's built <see cref="IServiceProvider" />. The collection does not build a duplicate provider.
+    /// </param>
+    /// <returns>The updated <see cref="IServiceCollection" />.</returns>
+    /// <exception cref="ArgumentNullException">
+    ///     Thrown when <paramref name="services" /> or <paramref name="serviceProvider" /> is null.
+    /// </exception>
+    public static IServiceCollection AddCarcassServiceProviderLocator(
+        this IServiceCollection services,
+        IServiceProvider serviceProvider
+    )
     {
         ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(serviceProvider, nameof(serviceProvider));
 
-        ServiceProviderLocator.Set(services.BuildServiceProvider());
+        ServiceProviderLocator.Set(serviceProvider);
+
+        return services;
     }
 }

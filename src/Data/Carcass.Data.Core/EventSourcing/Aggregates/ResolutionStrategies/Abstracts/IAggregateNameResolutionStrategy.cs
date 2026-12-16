@@ -22,7 +22,15 @@
 
 namespace Carcass.Data.Core.EventSourcing.Aggregates.ResolutionStrategies.Abstracts;
 
+/// <summary>
+///     Defines a strategy for resolving the name of an aggregate from its type name.
+/// </summary>
 public interface IAggregateNameResolutionStrategy
 {
+    /// <summary>
+    ///     Resolves the aggregate name for the specified aggregate type name.
+    /// </summary>
+    /// <param name="aggregateTypeName">The type name of the aggregate.</param>
+    /// <returns>The resolved aggregate name.</returns>
     string GetAggregateName(string aggregateTypeName);
 }
