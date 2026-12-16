@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -23,7 +23,9 @@
 using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using Carcass.Core;
+using Carcass.Core.Accessors.TenantId.Abstracts;
 using Carcass.Metadata.Stores.Abstracts;
+using Carcass.Metadata.Validation.Abstracts;
 
 namespace Carcass.Metadata.Stores;
 
@@ -46,6 +48,29 @@ public sealed class InMemoryMetadataStore : IMetadataStore
     ///     Thrown if a null or invalid key is provided in operations where the key is required.
     /// </exception>
     private readonly ConcurrentDictionary<string, object?> _metadata = new();
+    private readonly IMetadataValidator? _validator;
+    private readonly ITenantIdAccessor? _tenantIdAccessor;
+
+    /// <summary>
+    ///     Initializes an in-memory metadata store without validation or tenant scoping.
+    /// </summary>
+    public InMemoryMetadataStore() : this(null, null)
+    {
+    }
+
+    /// <summary>
+    ///     Initializes an in-memory metadata store with optional validation and tenant scoping.
+    /// </summary>
+    /// <param name="validator">The optional metadata validator.</param>
+    /// <param name="tenantIdAccessor">The optional tenant identifier accessor used to isolate tenant metadata.</param>
+    public InMemoryMetadataStore(
+        IMetadataValidator? validator,
+        ITenantIdAccessor? tenantIdAccessor
+    )
+    {
+        _validator = validator;
+        _tenantIdAccessor = tenantIdAccessor;
+    }
 
     /// <summary>
     ///     Adds or updates a metadata entry in the store with the specified key and value.
@@ -64,8 +89,10 @@ public sealed class InMemoryMetadataStore : IMetadataStore
         cancellationToken.ThrowIfCancellationRequested();
 
         ArgumentVerifier.NotNull(key, nameof(key));
+        _validator?.ValidateKey(key);
+        _validator?.ValidateValue(key, value);
 
-        _metadata.AddOrUpdate(key, value, (_, _) => value);
+        _metadata.AddOrUpdate(GetScopedKey(key), value, (_, _) => value);
 
         return Task.CompletedTask;
     }
@@ -83,14 +110,15 @@ public sealed class InMemoryMetadataStore : IMetadataStore
         cancellationToken.ThrowIfCancellationRequested();
 
         ArgumentVerifier.NotNull(key, nameof(key));
+        _validator?.ValidateKey(key);
 
-        _metadata.TryRemove(key, out _);
+        _metadata.TryRemove(GetScopedKey(key), out _);
 
         return Task.CompletedTask;
     }
 
     /// <summary>
-    ///     Retrieves all metadata entries as a read-only dictionary.
+    ///     Retrieves all metadata entries for the current tenant scope as a read-only dictionary.
     /// </summary>
     /// <param name="cancellationToken">
     ///     A token to monitor for the operation cancellation request.
@@ -106,6 +134,23 @@ public sealed class InMemoryMetadataStore : IMetadataStore
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        return Task.FromResult(new ReadOnlyDictionary<string, object?>(_metadata));
+        string scopePrefix = GetScopePrefix();
+        Dictionary<string, object?> snapshot = new();
+        foreach (KeyValuePair<string, object?> entry in _metadata)
+        {
+            if (entry.Key.StartsWith(scopePrefix, StringComparison.Ordinal))
+                snapshot[entry.Key[scopePrefix.Length..]] = entry.Value;
+        }
+
+        return Task.FromResult(new ReadOnlyDictionary<string, object?>(snapshot));
     }
+
+    private string GetScopePrefix()
+    {
+        string? tenantId = _tenantIdAccessor?.TryGetTenantId();
+
+        return string.IsNullOrWhiteSpace(tenantId) ? "global:" : $"tenant:{tenantId}:";
+    }
+
+    private string GetScopedKey(string key) => GetScopePrefix() + key;
 }

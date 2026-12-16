@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -113,8 +113,31 @@ public sealed class AuditInterceptor : SaveChangesInterceptor
         CancellationToken cancellationToken = default
     )
     {
+        InterceptionResult<int> auditedResult = ApplyAuditing(eventData, result);
+
+        return base.SavingChangesAsync(eventData, auditedResult, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Intercepts the synchronous save changes operation in the DbContext and applies audit logic.
+    /// </summary>
+    /// <param name="eventData">Contextual event data for the save changes operation.</param>
+    /// <param name="result">The interception result that can be modified or returned.</param>
+    /// <returns>The interception result after applying audit logic.</returns>
+    public override InterceptionResult<int> SavingChanges(
+        DbContextEventData eventData,
+        InterceptionResult<int> result
+    )
+    {
+        InterceptionResult<int> auditedResult = ApplyAuditing(eventData, result);
+
+        return base.SavingChanges(eventData, auditedResult);
+    }
+
+    private InterceptionResult<int> ApplyAuditing(DbContextEventData eventData, InterceptionResult<int> result)
+    {
         if (eventData.Context is null)
-            return new ValueTask<InterceptionResult<int>>(result);
+            return result;
 
         DateTime timestamp = _timeProvider.GetUtcNow().UtcDateTime;
         string? userId = _userIdAccessor.TryGetUserId();
@@ -141,6 +164,8 @@ public sealed class AuditInterceptor : SaveChangesInterceptor
                         case ISoftDeletableEntity:
                             entityEntry.State = EntityState.Modified;
                             entityEntry.CurrentValues[nameof(ISoftDeletable<Guid>.IsDeleted)] = true;
+                            if (entityEntry.Entity is IAuditableEntity)
+                                SetAuditBeforeUpdate(entityEntry, userId, timestamp);
                             break;
                         case IAuditableEntity:
                             SetAuditBeforeDelete(entityEntry, userId, timestamp);
@@ -165,7 +190,7 @@ public sealed class AuditInterceptor : SaveChangesInterceptor
             auditEntries.Clear();
         }
 
-        return base.SavingChangesAsync(eventData, result, cancellationToken);
+        return result;
     }
 
     /// <summary>

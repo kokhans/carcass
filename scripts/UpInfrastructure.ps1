@@ -1,6 +1,6 @@
 # MIT License
 #
-# Copyright (c) 2022-2025 Serhii Kokhan
+# Copyright (c) 2022-2026 Serhii Kokhan
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -20,4 +20,32 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-docker-compose stop; docker-compose rm -f; docker-compose -f docker-compose.yaml up
+param (
+    [string]$ComposeFile = (Join-Path -Path $PSScriptRoot -ChildPath "docker-compose.yaml"),
+    [switch]$Detached
+)
+
+$ErrorActionPreference = "Stop"
+
+if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
+    throw "Docker CLI was not found. Install Docker Desktop or Docker Engine and retry."
+}
+
+if (-not (Test-Path -Path $ComposeFile)) {
+    throw "Compose file was not found at '$ComposeFile'."
+}
+
+docker compose -f $ComposeFile down --remove-orphans
+if ($LASTEXITCODE -ne 0) {
+    throw "docker compose down failed with exit code $LASTEXITCODE."
+}
+
+$UpArguments = @("compose", "-f", $ComposeFile, "up")
+if ($Detached) {
+    $UpArguments += "--detach"
+}
+
+docker @UpArguments
+if ($LASTEXITCODE -ne 0) {
+    throw "docker compose up failed with exit code $LASTEXITCODE."
+}

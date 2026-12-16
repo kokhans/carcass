@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -30,27 +30,23 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Carcass.SignalR.Dispatchers;
 
 /// <summary>
-///     A class that provides in-memory dispatching of messages to a specific SignalR hub.
+///     Dispatches messages to SignalR hubs using registered <see cref="HubPublisher{THub,TMessage}" /> instances.
 /// </summary>
-public sealed class InMemoryMessageDispatcher : IMessageDispatcher
+public sealed class SignalRMessageDispatcher : IMessageDispatcher
 {
     /// <summary>
-    ///     Represents a factory to create IServiceScope instances for resolving scoped services.
+    ///     The service provider used to resolve singleton hub publishers.
     /// </summary>
-    /// <remarks>
-    ///     Used to create a scope that provides dependency injection for resolving services,
-    ///     ensuring proper lifetime management of scoped dependencies during message dispatch.
-    /// </remarks>
-    private readonly IServiceScopeFactory _serviceScopeFactory;
+    private readonly IServiceProvider _serviceProvider;
 
     /// <summary>
-    ///     Provides an in-memory implementation for dispatching messages to SignalR hubs.
+    ///     Provides an implementation for dispatching messages to SignalR hubs.
     /// </summary>
-    public InMemoryMessageDispatcher(IServiceScopeFactory serviceScopeFactory)
+    public SignalRMessageDispatcher(IServiceProvider serviceProvider)
     {
-        ArgumentVerifier.NotNull(serviceScopeFactory, nameof(serviceScopeFactory));
+        ArgumentVerifier.NotNull(serviceProvider, nameof(serviceProvider));
 
-        _serviceScopeFactory = serviceScopeFactory;
+        _serviceProvider = serviceProvider;
     }
 
     /// <summary>
@@ -80,8 +76,7 @@ public sealed class InMemoryMessageDispatcher : IMessageDispatcher
 
         ArgumentVerifier.NotNull(message, nameof(message));
 
-        using IServiceScope serviceScope = _serviceScopeFactory.CreateScope();
-        HubPublisher<THub, TMessage> hubPublisher = serviceScope.ServiceProvider
+        HubPublisher<THub, TMessage> hubPublisher = _serviceProvider
             .GetRequiredService<HubPublisher<THub, TMessage>>();
 
         await hubPublisher.SendAsync(message, cancellationToken);

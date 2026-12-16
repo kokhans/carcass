@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -79,12 +79,12 @@ public sealed class MongoDbCheckpointRepository : ICheckpointRepository
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        ArgumentVerifier.NotNull(streamName, streamName);
-        ArgumentVerifier.NotNull(groupName, groupName);
+        ArgumentVerifier.NotNull(streamName, nameof(streamName));
+        ArgumentVerifier.NotNull(groupName, nameof(groupName));
 
         IList<CheckpointDocument> checkpoints = await _mongoDbSession.QueryAsync<CheckpointDocument>(
-            cd => cd.StreamName.Equals(streamName, StringComparison.InvariantCultureIgnoreCase) &&
-                  cd.GroupName.Equals(groupName, StringComparison.InvariantCultureIgnoreCase),
+            cd => cd.StreamName.Equals(streamName, StringComparison.OrdinalIgnoreCase) &&
+                  cd.GroupName.Equals(groupName, StringComparison.OrdinalIgnoreCase),
             cancellationToken
         );
 
@@ -113,12 +113,12 @@ public sealed class MongoDbCheckpointRepository : ICheckpointRepository
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        ArgumentVerifier.NotNull(streamName, streamName);
-        ArgumentVerifier.NotNull(groupName, groupName);
+        ArgumentVerifier.NotNull(streamName, nameof(streamName));
+        ArgumentVerifier.NotNull(groupName, nameof(groupName));
 
         IList<CheckpointDocument> checkpoints = await _mongoDbSession.QueryAsync<CheckpointDocument>(
-            cd => cd.StreamName.Equals(streamName, StringComparison.InvariantCultureIgnoreCase) &&
-                  cd.GroupName.Equals(groupName, StringComparison.InvariantCultureIgnoreCase),
+            cd => cd.StreamName.Equals(streamName, StringComparison.OrdinalIgnoreCase) &&
+                  cd.GroupName.Equals(groupName, StringComparison.OrdinalIgnoreCase),
             cancellationToken
         );
 

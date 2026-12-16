@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -134,8 +134,11 @@ public static partial class StringExtensions
         if (string.IsNullOrWhiteSpace(value))
             return value;
 
-        return RemoveLeadingUnderscoreRegex().Match(value) +
-               CamelToSnakeCaseRegex().Replace(value, "$1_$2").ToLower();
+        string result = RemoveLeadingUnderscoreRegex().Replace(value, string.Empty);
+        result = AcronymToSnakeCaseRegex().Replace(result, "$1_$2");
+        result = CamelToSnakeCaseRegex().Replace(result, "$1_$2");
+
+        return result.ToLowerInvariant();
     }
 
     /// <summary>
@@ -167,20 +170,10 @@ public static partial class StringExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="source" /> is null.</exception>
     public static string? ToCommaSeparated(this IList<string>? source)
     {
-        if (source is null || !source.Any())
+        if (source is null || source.Count == 0)
             return null;
 
-        StringBuilder stringBuilder = new();
-        int count = source.Count;
-
-        for (int i = 0; i < count; i++)
-        {
-            stringBuilder.Append(source[i]);
-            if (i != count - 1)
-                stringBuilder.Append(',');
-        }
-
-        return stringBuilder.ToString();
+        return string.Join(",", source);
     }
 
     /// <summary>
@@ -197,15 +190,20 @@ public static partial class StringExtensions
     /// </exception>
     public static string? ToSlug(this string? value, int maxLength = 128)
     {
+        if (maxLength < 1)
+            throw new ArgumentOutOfRangeException(nameof(maxLength), maxLength, "Max length must be at least 1.");
         if (string.IsNullOrWhiteSpace(value))
             return value;
 
         int length = value.Length;
         bool prevDash = false;
-        StringBuilder stringBuilder = new(length);
+        StringBuilder stringBuilder = new(Math.Min(length, maxLength));
 
         for (int i = 0; i < length; i++)
         {
+            if (stringBuilder.Length >= maxLength)
+                break;
+
             char c = value[i];
             switch (c)
             {
@@ -220,7 +218,7 @@ public static partial class StringExtensions
                     break;
                 case ' ' or ',' or '.' or '/' or '\\' or '-' or '_' or '=':
                 {
-                    if (!prevDash && stringBuilder.Length > 0)
+                    if (!prevDash && stringBuilder.Length > 0 && stringBuilder.Length < maxLength)
                     {
                         stringBuilder.Append('-');
                         prevDash = true;
@@ -232,18 +230,21 @@ public static partial class StringExtensions
                 {
                     if (c >= 128)
                     {
-                        int prevLength = stringBuilder.Length;
-                        stringBuilder.Append(c.ToAscii());
-                        if (prevLength != stringBuilder.Length)
+                        string ascii = c.ToAscii();
+                        foreach (char asciiChar in ascii)
+                        {
+                            if (stringBuilder.Length >= maxLength)
+                                break;
+                            stringBuilder.Append(asciiChar);
+                        }
+
+                        if (ascii.Length > 0)
                             prevDash = false;
                     }
 
                     break;
                 }
             }
-
-            if (i == maxLength)
-                break;
         }
 
         return prevDash ? stringBuilder.ToString()[..(stringBuilder.Length - 1)] : stringBuilder.ToString();
@@ -260,6 +261,13 @@ public static partial class StringExtensions
     /// </exception>
     [GeneratedRegex("^_+")]
     private static partial Regex RemoveLeadingUnderscoreRegex();
+
+    /// <summary>
+    ///     Matches acronym-to-word transitions such as <c>HTMLParser</c>.
+    /// </summary>
+    /// <returns>A regular expression that matches acronym-to-word boundaries.</returns>
+    [GeneratedRegex("([A-Z]+)([A-Z][a-z])")]
+    private static partial Regex AcronymToSnakeCaseRegex();
 
     /// <summary>
     ///     Matches camel case string patterns to transform them into snake case.

@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -36,9 +36,9 @@ public sealed class TenantProvider<TTenant> : ITenantProvider<TTenant>
     where TTenant : class, ITenant
 {
     /// <summary>
-    ///     A strategy used to determine the current tenant's identifier in a multitenant application.
+    ///     Strategies used to determine the current tenant's identifier, evaluated in registration order.
     /// </summary>
-    private readonly ITenantResolutionStrategy _tenantResolutionStrategy;
+    private readonly IReadOnlyList<ITenantResolutionStrategy> _tenantResolutionStrategies;
 
     /// <summary>
     ///     Represents the data store responsible for managing tenant information.
@@ -53,19 +53,43 @@ public sealed class TenantProvider<TTenant> : ITenantProvider<TTenant>
     private readonly ITenantStore<TTenant> _tenantStore;
 
     /// <summary>
-    ///     Provides functionality to resolve and manage tenants.
+    ///     Provides functionality to resolve and manage tenants using one or more resolution strategies.
     /// </summary>
-    public TenantProvider(ITenantResolutionStrategy tenantResolutionStrategy, ITenantStore<TTenant> tenantStore)
+    /// <param name="tenantResolutionStrategies">
+    ///     The strategies used to resolve the tenant identifier, evaluated in order until one returns a value.
+    /// </param>
+    /// <param name="tenantStore">The store used to load tenant information.</param>
+    public TenantProvider(
+        IEnumerable<ITenantResolutionStrategy> tenantResolutionStrategies,
+        ITenantStore<TTenant> tenantStore
+    )
     {
-        ArgumentVerifier.NotNull(tenantResolutionStrategy, nameof(tenantResolutionStrategy));
+        ArgumentVerifier.NotNull(tenantResolutionStrategies, nameof(tenantResolutionStrategies));
         ArgumentVerifier.NotNull(tenantStore, nameof(tenantStore));
 
-        _tenantResolutionStrategy = tenantResolutionStrategy;
+        List<ITenantResolutionStrategy> strategies = tenantResolutionStrategies.ToList();
+        if (strategies.Count == 0)
+            throw new ArgumentException("At least one tenant resolution strategy is required.", nameof(tenantResolutionStrategies));
+        if (strategies.Any(s => s is null))
+            throw new ArgumentException("Tenant resolution strategies cannot contain null.", nameof(tenantResolutionStrategies));
+
+        _tenantResolutionStrategies = strategies;
         _tenantStore = tenantStore;
     }
 
     /// <summary>
-    ///     Asynchronously retrieves the current tenant instance based on the tenant resolution strategy and store.
+    ///     Provides functionality to resolve and manage tenants using a single resolution strategy.
+    /// </summary>
+    /// <param name="tenantResolutionStrategy">The strategy used to resolve the tenant identifier.</param>
+    /// <param name="tenantStore">The store used to load tenant information.</param>
+    public TenantProvider(ITenantResolutionStrategy tenantResolutionStrategy, ITenantStore<TTenant> tenantStore)
+        : this([tenantResolutionStrategy], tenantStore)
+    {
+        ArgumentVerifier.NotNull(tenantResolutionStrategy, nameof(tenantResolutionStrategy));
+    }
+
+    /// <summary>
+    ///     Asynchronously retrieves the current tenant instance by evaluating resolution strategies in order.
     /// </summary>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
     /// <returns>
@@ -80,10 +104,13 @@ public sealed class TenantProvider<TTenant> : ITenantProvider<TTenant>
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        string? tenantId = await _tenantResolutionStrategy.GetTenantIdAsync(cancellationToken);
+        foreach (ITenantResolutionStrategy strategy in _tenantResolutionStrategies)
+        {
+            string? tenantId = await strategy.GetTenantIdAsync(cancellationToken);
+            if (!string.IsNullOrWhiteSpace(tenantId))
+                return await _tenantStore.LoadTenantAsync(tenantId, cancellationToken);
+        }
 
-        return tenantId is not null
-            ? await _tenantStore.LoadTenantAsync(tenantId, cancellationToken)
-            : null;
+        return null;
     }
 }

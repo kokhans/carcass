@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -39,15 +39,13 @@ public interface ITenant
     string Id { get; }
 
     /// <summary>
-    ///     Represents a unique identifier for a tenant within a multitenant application.
+    ///     Gets the tenant identifier. This is a compatibility alias for <see cref="Id" />; prefer using
+    ///     <see cref="Id" /> in new code.
     /// </summary>
     /// <value>
     ///     The unique string that identifies the tenant. This property is read-only.
     /// </value>
-    /// <exception cref="InvalidOperationException">
-    ///     Thrown if the identifier cannot be resolved or accessed for the tenant.
-    /// </exception>
-    string Identifier { get; }
+    string Identifier => Id;
 
     /// <summary>
     ///     Gets or sets a collection of key-value pairs associated with the tenant.

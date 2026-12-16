@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -142,11 +142,9 @@ public interface IEntityFrameworkCoreSession :
     /// </summary>
     /// <typeparam name="TIdentifiableEntity">The entity type to query.</typeparam>
     /// <param name="asNoTracking">Whether to bypass change tracking.</param>
-    /// <param name="cancellationToken">A token to observe while creating the query.</param>
     /// <returns>A queryable over the entity type.</returns>
     IQueryable<TIdentifiableEntity> Query<TIdentifiableEntity>(
-        bool asNoTracking = false,
-        CancellationToken cancellationToken = default
+        bool asNoTracking = false
     ) where TIdentifiableEntity : class, IIdentifiableEntity;
 
     /// <summary>
@@ -155,11 +153,9 @@ public interface IEntityFrameworkCoreSession :
     /// <typeparam name="TTenantifiableEntity">The tenant-aware entity type to query.</typeparam>
     /// <param name="tenantId">The tenant identifier.</param>
     /// <param name="asNoTracking">Whether to bypass change tracking.</param>
-    /// <param name="cancellationToken">A token to observe while creating the query.</param>
     /// <returns>A queryable over the entity type.</returns>
     IQueryable<TTenantifiableEntity> Query<TTenantifiableEntity>(
         string? tenantId,
-        bool asNoTracking = false,
-        CancellationToken cancellationToken = default
+        bool asNoTracking = false
     ) where TTenantifiableEntity : class, ITenantifiableEntity;
 }

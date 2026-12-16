@@ -1,6 +1,6 @@
-﻿# MIT License
+# MIT License
 #
-# Copyright (c) 2022-2025 Serhii Kokhan
+# Copyright (c) 2022-2026 Serhii Kokhan
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -22,111 +22,108 @@
 
 param (
     [Parameter(Mandatory = $true)]
-    [string]$V
+    [Alias("V")]
+    [string]$Version,
+
+    [string]$Source = "",
+
+    [string]$ApiKey = "",
+
+    [switch]$SkipRestore
 )
 
-$RootPath = (Resolve-Path -Path "$PSScriptRoot\..").Path
+$ErrorActionPreference = "Stop"
+
+$RootPath = (Resolve-Path -Path (Join-Path $PSScriptRoot "..")).Path
 $SrcPath = Join-Path -Path $RootPath -ChildPath "src"
 $OutputDir = Join-Path -Path $RootPath -ChildPath "nupkgs"
-Set-Variable -Name NuGetSource -Option Constant -Value "C:\NuGet\packages"
-
-if (-not (Test-Path -Path $OutputDir)) {
-    New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
-}
+$SolutionPath = Join-Path -Path $RootPath -ChildPath "Carcass.slnx"
 
 function Write-Log {
     param (
         [string]$Message,
         [string]$Level = "INFO"
     )
-    $Prefix = "[{0}]: {1}" -f $Level.ToUpper(), $Message
-    Write-Host $Prefix
+
+    Write-Host ("[{0}]: {1}" -f $Level.ToUpperInvariant(), $Message)
 }
 
 function Validate-Version {
     param (
-        [string]$V
+        [string]$Value
     )
-    if (-not $V -or $V -notmatch '^\d+\.\d+\.\d+(-[a-zA-Z0-9]+)?$') {
-        Write-Error "Invalid version format. Provide a valid semantic version (e.g., '1.0.0' or '1.0.0-beta1')."
-        exit 1
+
+    if (-not $Value -or $Value -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$') {
+        throw "Invalid version format. Provide a valid semantic version (for example, '1.0.0' or '1.0.0-beta1')."
     }
 }
 
-function PackAndPublish-Project {
-    param (
-        [string]$ProjectPath,
-        [string]$PackageVersion
+Validate-Version -Value $Version
+
+if (-not (Test-Path -Path $OutputDir)) {
+    New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
+}
+
+if (-not $SkipRestore) {
+    Write-Log "Restoring solution: $SolutionPath"
+    dotnet restore $SolutionPath --nologo
+    if ($LASTEXITCODE -ne 0) {
+        throw "dotnet restore failed with exit code $LASTEXITCODE."
+    }
+}
+
+$Projects = Get-ChildItem -Path $SrcPath -Recurse -Filter "*.csproj" | Sort-Object FullName
+if (-not $Projects) {
+    throw "No projects were found under '$SrcPath'."
+}
+
+foreach ($Project in $Projects) {
+    Write-Log "Packing project: $($Project.BaseName)"
+    dotnet pack $Project.FullName `
+        --configuration Release `
+        --no-restore `
+        --output $OutputDir `
+        --nologo `
+        -p:PackageVersion=$Version
+    if ($LASTEXITCODE -ne 0) {
+        throw "dotnet pack failed for '$($Project.FullName)' with exit code $LASTEXITCODE."
+    }
+}
+
+$Packages = Get-ChildItem -Path $OutputDir -Filter "*.$Version.nupkg" | Sort-Object Name
+if (-not $Packages) {
+    throw "No packages matching version '$Version' were produced in '$OutputDir'."
+}
+
+if (-not $Source) {
+    $Source = Join-Path -Path $RootPath -ChildPath "local-feed"
+}
+
+if ($Source -notmatch '^https?://') {
+    if (-not (Test-Path -Path $Source)) {
+        New-Item -ItemType Directory -Force -Path $Source | Out-Null
+    }
+}
+
+foreach ($Package in $Packages) {
+    Write-Log "Publishing $($Package.Name) to $Source"
+    $PushArguments = @(
+        "nuget",
+        "push",
+        $Package.FullName,
+        "--source",
+        $Source,
+        "--skip-duplicate",
+        "--nologo"
     )
-    $ProjectName = (Split-Path $ProjectPath -Leaf).Replace(".csproj", "")
-    Write-Log "Packing project: $ProjectName" "INFO"
-    Write-Host ("-" * 80)
-
-    $PackCommand = "dotnet pack --include-symbols --include-source $ProjectPath -p:PackageVersion=$PackageVersion --output $OutputDir"
-
-    try {
-        Invoke-Expression $PackCommand | ForEach-Object {
-            $_ -replace "with content hash.*", ""
-        }
-    } catch {
-        Write-Log "Failed to pack project $ProjectName" "ERROR"
-        return
+    if ($ApiKey) {
+        $PushArguments += @("--api-key", $ApiKey)
     }
 
-    $PackageFile = Join-Path -Path $OutputDir -ChildPath "$ProjectName.$PackageVersion.nupkg"
-    if (-Not (Test-Path $PackageFile)) {
-        Write-Log "Package file not found for $ProjectName after packing" "ERROR"
-        return
-    }
-
-    $NuGetAddCommand = "nuget add $PackageFile -source $NuGetSource"
-    try {
-        Invoke-Expression $NuGetAddCommand | ForEach-Object {
-            $_ -replace "with content hash.*", ""
-        }
-    } catch {
-        Write-Log "Failed to add package $ProjectName to NuGet source" "ERROR"
-    }
-
-    Write-Host ("=" * 80)
-}
-
-function Process-Projects-In-Folder {
-    param (
-        [string]$BasePath,
-        [string]$PackageVersion
-    )
-    $AllProjects = Get-ChildItem -Path $BasePath -Recurse -Filter *.csproj
-    if (-Not $AllProjects) {
-        Write-Log "No projects found in folder: $BasePath" "WARNING"
-        return
-    }
-
-    $GroupedProjects = $AllProjects | Group-Object { (Split-Path $_.DirectoryName -Leaf) }
-
-    foreach ($Group in $GroupedProjects) {
-        $CoreProjects = $Group.Group | Where-Object { $_.Name -match "\.Core\.csproj$" }
-        $OtherProjects = $Group.Group | Where-Object { $_.Name -notmatch "\.Core\.csproj$" }
-
-        foreach ($Project in $CoreProjects) {
-            PackAndPublish-Project -ProjectPath $Project.FullName -PackageVersion $PackageVersion
-        }
-
-        foreach ($Project in $OtherProjects) {
-            PackAndPublish-Project -ProjectPath $Project.FullName -PackageVersion $PackageVersion
-        }
+    & dotnet @PushArguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "dotnet nuget push failed for '$($Package.FullName)' with exit code $LASTEXITCODE."
     }
 }
 
-Validate-Version -V $V
-
-Write-Log "Processing projects in folder: $SrcPath" "INFO"
-Write-Host ("=" * 80)
-
-try {
-    Process-Projects-In-Folder -BasePath $SrcPath -PackageVersion $V
-    Write-Log "Completed processing of all projects." "INFO"
-} catch {
-    Write-Log "An error occurred during execution of the script." "ERROR"
-    exit 1
-}
+Write-Log "Completed packing and publishing $($Packages.Count) package(s) for version $Version."

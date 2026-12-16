@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <Description>Domain-Driven Design, CQRS, and Event Sourcing built with MongoDB.</Description>
-    <PackageTags>carcass, data, ddd, cqrs, event-sourcing mongodb</PackageTags>
+    <PackageTags>carcass, data, ddd, cqrs, event-sourcing, mongodb</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>

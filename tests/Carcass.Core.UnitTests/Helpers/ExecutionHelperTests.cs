@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -159,7 +159,7 @@ public sealed class ExecutionHelperTests
         Task.FromException(new InvalidOperationException("Original")).FireAndForget(_ =>
         {
             called.TrySetResult(true);
-            throw new ApplicationException("Handler failure");
+            throw new InvalidOperationException("Handler failure");
         });
 
         // Assert

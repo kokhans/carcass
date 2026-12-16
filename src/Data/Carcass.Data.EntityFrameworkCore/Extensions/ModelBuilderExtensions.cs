@@ -1,6 +1,6 @@
-﻿// MIT License
+// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -55,28 +55,42 @@ public static class ModelBuilderExtensions
 
         foreach (IMutableEntityType mutableEntityType in modelBuilder.Model.GetEntityTypes())
         {
-            string? tableName = mutableEntityType.GetTableName()?.ToSnakeCase();
-            string? schema = mutableEntityType.GetSchema();
-
-            if (string.IsNullOrWhiteSpace(tableName))
+            string? rawTableName = mutableEntityType.GetTableName();
+            if (string.IsNullOrWhiteSpace(rawTableName))
                 throw new InvalidOperationException(
                     $"Entity type {mutableEntityType.Name} is not mapped to the table.");
 
+            string tableName = rawTableName.ToSnakeCase()!;
+            string? schema = mutableEntityType.GetSchema();
             mutableEntityType.SetTableName(tableName);
 
             foreach (IMutableProperty mutableProperty in mutableEntityType.GetProperties())
-                mutableProperty.SetColumnName(
-                    mutableProperty.GetColumnName(StoreObjectIdentifier.Table(tableName, schema)).ToSnakeCase()
-                );
+            {
+                string? columnName = mutableProperty.GetColumnName(StoreObjectIdentifier.Table(tableName, schema));
+                if (!string.IsNullOrWhiteSpace(columnName))
+                    mutableProperty.SetColumnName(columnName.ToSnakeCase()!);
+            }
 
             foreach (IMutableKey mutableKey in mutableEntityType.GetKeys())
-                mutableKey.SetName(mutableKey.GetName().ToSnakeCase());
+            {
+                string? keyName = mutableKey.GetName();
+                if (!string.IsNullOrWhiteSpace(keyName))
+                    mutableKey.SetName(keyName.ToSnakeCase()!);
+            }
 
             foreach (IMutableForeignKey mutableForeignKey in mutableEntityType.GetForeignKeys())
-                mutableForeignKey.SetConstraintName(mutableForeignKey.GetConstraintName().ToSnakeCase());
+            {
+                string? constraintName = mutableForeignKey.GetConstraintName();
+                if (!string.IsNullOrWhiteSpace(constraintName))
+                    mutableForeignKey.SetConstraintName(constraintName.ToSnakeCase()!);
+            }
 
             foreach (IMutableIndex mutableIndex in mutableEntityType.GetIndexes())
-                mutableIndex.SetDatabaseName(mutableIndex.GetDatabaseName().ToSnakeCase());
+            {
+                string? databaseName = mutableIndex.GetDatabaseName();
+                if (!string.IsNullOrWhiteSpace(databaseName))
+                    mutableIndex.SetDatabaseName(databaseName.ToSnakeCase()!);
+            }
         }
 
         return modelBuilder;
@@ -105,10 +119,11 @@ public static class ModelBuilderExtensions
                 throw new InvalidOperationException(
                     $"Entity type {mutableEntityType.Name} is not mapped to the table.");
 
-            string? newTableName = tableName.StartsWith(tableNamePrefix)
+            string newTableName = tableName.StartsWith(tableNamePrefix, StringComparison.Ordinal)
                 ? tableName[tableNamePrefix.Length..]
-                : mutableEntityType.GetTableName();
-            mutableEntityType.SetTableName(newTableName);
+                : tableName;
+            if (!string.IsNullOrWhiteSpace(newTableName))
+                mutableEntityType.SetTableName(newTableName);
         }
 
         return modelBuilder;
@@ -121,12 +136,8 @@ public static class ModelBuilderExtensions
     /// <param name="modelBuilder">
     ///     The <see cref="ModelBuilder" /> used to apply the query filter to the entity types.
     /// </param>
-    /// <returns>
-    ///     The modified <see cref="ModelBuilder" /> for further configuration.
-    /// </returns>
-    /// <exception cref="ArgumentNullException">
-    ///     Thrown if <paramref name="modelBuilder" /> is null.
-    /// </exception>
+    /// <returns>The modified <see cref="ModelBuilder" /> for further configuration.</returns>
+    /// <exception cref="ArgumentNullException">Thrown if <paramref name="modelBuilder" /> is null.</exception>
     public static ModelBuilder ApplyIsDeletedQueryFilter(this ModelBuilder modelBuilder)
     {
         ArgumentVerifier.NotNull(modelBuilder, nameof(modelBuilder));
@@ -139,7 +150,7 @@ public static class ModelBuilderExtensions
                 mutableProperty.PropertyInfo is null) continue;
             ParameterExpression parameterExpression = Expression.Parameter(
                 mutableEntityType.ClrType,
-                mutableEntityType.Name.ToLower()
+                mutableEntityType.Name.ToLowerInvariant()
             );
             LambdaExpression lambdaExpression = Expression.Lambda(
                 Expression.Equal(
@@ -154,9 +165,6 @@ public static class ModelBuilderExtensions
 
     /// <summary>
     ///     Applies entity type configurations from the specified assembly to the <see cref="ModelBuilder" /> instance.
-    ///     This method scans for all implementation types of <see cref="IEntityTypeConfiguration{TEntity}" /> within the
-    ///     provided assembly
-    ///     and applies them to the model builder.
     /// </summary>
     /// <param name="modelBuilder">
     ///     The <see cref="ModelBuilder" /> instance used to apply the configurations.
@@ -164,42 +172,15 @@ public static class ModelBuilderExtensions
     /// <param name="assembly">
     ///     The assembly to scan for <see cref="IEntityTypeConfiguration{TEntity}" /> implementations.
     /// </param>
-    /// <returns>
-    ///     The updated <see cref="ModelBuilder" /> instance with the configurations applied.
-    /// </returns>
+    /// <returns>The updated <see cref="ModelBuilder" /> instance with the configurations applied.</returns>
     /// <exception cref="ArgumentNullException">
-    ///     Thrown if the <paramref name="modelBuilder" /> or <paramref name="assembly" /> is null.
+    ///     Thrown if <paramref name="modelBuilder" /> or <paramref name="assembly" /> is null.
     /// </exception>
     public static ModelBuilder ApplyEntityConfigurations(this ModelBuilder modelBuilder, Assembly assembly)
     {
         ArgumentVerifier.NotNull(modelBuilder, nameof(modelBuilder));
         ArgumentVerifier.NotNull(assembly, nameof(assembly));
 
-        Type entityTypeConfigurationType = typeof(IEntityTypeConfiguration<>);
-        MethodInfo? applyConfigurationMethodInfo = modelBuilder.GetType().GetMethods().FirstOrDefault(mi =>
-            mi.Name.Equals("ApplyConfiguration", StringComparison.InvariantCultureIgnoreCase) &&
-            mi.GetParameters().Any(pi =>
-                pi.ParameterType.IsGenericType &&
-                pi.ParameterType.GetGenericTypeDefinition() == entityTypeConfigurationType
-            )
-        );
-        if (applyConfigurationMethodInfo is null)
-            return modelBuilder;
-
-        foreach (Type type in assembly.GetTypes().Where(
-                     t1 => t1 is {IsClass: true, IsAbstract: false, ContainsGenericParameters: false}
-                 )
-                )
-        foreach (Type @interface in type.GetInterfaces().Where(
-                     t2 => t2.IsGenericType && t2.GetGenericTypeDefinition() == entityTypeConfigurationType
-                 )
-                )
-        {
-            MethodInfo applyConcreteMethod = applyConfigurationMethodInfo
-                .MakeGenericMethod(@interface.GenericTypeArguments.First());
-            applyConcreteMethod.Invoke(modelBuilder, [Activator.CreateInstance(type)]);
-        }
-
-        return modelBuilder;
+        return modelBuilder.ApplyConfigurationsFromAssembly(assembly);
     }
 }

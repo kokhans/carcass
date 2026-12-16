@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -31,26 +31,25 @@ namespace Carcass.Http.Extensions;
 public static class ClaimExtensions
 {
     /// <summary>
-    ///     Retrieves a claim value with the specified claim type from the provided list of claims.
+    ///     Retrieves the first claim value with the specified claim type from the provided claims.
     /// </summary>
-    /// <param name="source">The list of claims to search within. Can be null.</param>
+    /// <param name="source">The claims to search within. Can be null.</param>
     /// <param name="claimType">The type of claim to search for. Cannot be null or empty.</param>
     /// <returns>
-    ///     The value of the claim if found, or null if the list is null, empty,
-    ///     or if the specified claim type is not found.
+    ///     The first matching claim value if found and non-whitespace; otherwise, null.
     /// </returns>
     /// <exception cref="ArgumentNullException">
     ///     Thrown if <paramref name="claimType" /> is null or whitespace.
     /// </exception>
-    public static string? TryGetClaim(this IList<Claim>? source, string claimType)
+    public static string? TryGetClaim(this IEnumerable<Claim>? source, string claimType)
     {
         ArgumentVerifier.NotNull(claimType, nameof(claimType));
 
-        if (source is null || source.Count == 0)
+        if (source is null)
             return null;
 
-        string? claim = source.SingleOrDefault(c =>
-            c.Type.Equals(claimType, StringComparison.InvariantCultureIgnoreCase)
+        string? claim = source.FirstOrDefault(c =>
+            c.Type.Equals(claimType, StringComparison.OrdinalIgnoreCase)
         )?.Value;
 
         return !string.IsNullOrWhiteSpace(claim) ? claim : null;

@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -39,7 +39,7 @@ public sealed class ShortCodeTests
         });
 
         // Assert
-        Assert.Contains("Length must be greater than 0.", exception.Message);
+        Assert.Contains("Length must be greater than 1.", exception.Message);
     }
 
     [Fact]

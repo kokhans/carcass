@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -22,7 +22,8 @@
 
 using Carcass.Core;
 using Carcass.Multitenancy.Core.Entities.Abstracts;
-using Carcass.Multitenancy.Core.Providers;
+using Carcass.Multitenancy.Core.Features;
+using Carcass.Multitenancy.Core.Providers.Abstracts;
 using Microsoft.AspNetCore.Http;
 
 namespace Carcass.Multitenancy.Core.Middlewares;
@@ -58,19 +59,20 @@ public sealed class TenantMiddleware<TTenant> where TTenant : class, ITenant
     ///     into the current HTTP context.
     /// </summary>
     /// <param name="httpContext">The current HTTP context associated with the middleware pipeline.</param>
+    /// <param name="tenantProvider">The tenant provider used to resolve the current tenant.</param>
     /// <returns>A <see cref="Task" /> representing the completion of the middleware's processing logic.</returns>
     /// <exception cref="ArgumentNullException">
-    ///     Thrown when <paramref name="httpContext" /> is null.
+    ///     Thrown when <paramref name="httpContext" /> or <paramref name="tenantProvider" /> is null.
     /// </exception>
-    public async Task Invoke(HttpContext httpContext)
+    public async Task InvokeAsync(HttpContext httpContext, ITenantProvider<TTenant> tenantProvider)
     {
         ArgumentVerifier.NotNull(httpContext, nameof(httpContext));
+        ArgumentVerifier.NotNull(tenantProvider, nameof(tenantProvider));
 
-        if (!httpContext.Items.ContainsKey("Tenant"))
+        if (httpContext.Features.Get<TenantFeature<TTenant>>() is null)
         {
-            if (httpContext.RequestServices.GetService(typeof(TenantProvider<TTenant>))
-                is TenantProvider<TTenant> tenantAccessService
-               ) httpContext.Items.Add("Tenant", await tenantAccessService.GetTenantAsync());
+            TTenant? tenant = await tenantProvider.GetTenantAsync(httpContext.RequestAborted);
+            httpContext.Features.Set(new TenantFeature<TTenant> {Tenant = tenant});
         }
 
         await _next(httpContext);

@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -22,6 +22,7 @@
 
 using Carcass.Core;
 using Carcass.Multitenancy.Core.Entities.Abstracts;
+using Carcass.Multitenancy.Core.Features;
 using Microsoft.AspNetCore.Http;
 
 namespace Carcass.Multitenancy.Core.Extensions;
@@ -50,9 +51,6 @@ public static class HttpContextExtensions
     {
         ArgumentVerifier.NotNull(httpContext, nameof(httpContext));
 
-        if (!httpContext.Items.TryGetValue("Tenant", out object? item))
-            return null;
-
-        return item as TTenant;
+        return httpContext.Features.Get<TenantFeature<TTenant>>()?.Tenant;
     }
 }

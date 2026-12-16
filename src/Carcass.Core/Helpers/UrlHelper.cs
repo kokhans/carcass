@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -43,5 +43,5 @@ public static class UrlHelper
     ///     Thrown if an error occurs during the decoding process.
     /// </exception>
     public static string? Decode(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : HttpUtility.UrlDecode(value).Replace(' ', '+');
+        string.IsNullOrWhiteSpace(value) ? null : HttpUtility.UrlDecode(value);
 }

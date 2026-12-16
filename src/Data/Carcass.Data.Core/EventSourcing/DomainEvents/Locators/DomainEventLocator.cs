@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -58,7 +58,7 @@ public sealed partial class DomainEventLocator : IDomainEventLocator
                 .Where(t => DomainEventNameRegex().IsMatch(t.Name))
             )
             .Select(t => t.AsType())
-            .ToDictionary(t => t.Name.ToLower());
+            .ToDictionary(t => t.Name.ToLowerInvariant());
     }
 
     /// <summary>
@@ -76,7 +76,7 @@ public sealed partial class DomainEventLocator : IDomainEventLocator
     {
         ArgumentVerifier.NotNull(domainEventName, nameof(domainEventName));
 
-        string lowercasedEventName = domainEventName.ToLower();
+        string lowercasedEventName = domainEventName.ToLowerInvariant();
 
         return _domainEventsMap.GetValueOrDefault(lowercasedEventName);
     }

@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -62,10 +62,10 @@ public static class EnumHelper
         foreach (FieldInfo field in type.GetFields())
             if (Attribute.GetCustomAttribute(field, typeof(DescriptionAttribute)) is DescriptionAttribute attribute)
             {
-                if (string.Equals(attribute.Description, value, StringComparison.InvariantCultureIgnoreCase))
+                if (string.Equals(attribute.Description, value, StringComparison.OrdinalIgnoreCase))
                     return (TEnum?) field.GetValue(null);
             }
-            else if (string.Equals(field.Name, value, StringComparison.InvariantCultureIgnoreCase))
+            else if (string.Equals(field.Name, value, StringComparison.OrdinalIgnoreCase))
                 return (TEnum?) field.GetValue(null);
 
         return default;

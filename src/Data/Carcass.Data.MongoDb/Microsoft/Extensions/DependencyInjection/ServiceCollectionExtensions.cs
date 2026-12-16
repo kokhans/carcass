@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -30,9 +30,6 @@ using Carcass.Data.MongoDb.Sessions.Abstracts;
 using Carcass.Data.MongoDb.Snapshotting.Repositories;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
-using MongoDB.Bson;
-using MongoDB.Bson.Serialization;
-using MongoDB.Bson.Serialization.Serializers;
 using MongoDB.Driver;
 
 // ReSharper disable UnusedMember.Global
@@ -85,10 +82,6 @@ public static class ServiceCollectionExtensions
         ArgumentVerifier.NotNull(configuration, nameof(configuration));
 
         services.Configure<MongoDbOptions>(configuration.GetSection("Carcass:MongoDb"));
-
-        BsonSerializer.RegisterSerializer(new DecimalSerializer(BsonType.Decimal128));
-        BsonSerializer.RegisterSerializer(new NullableSerializer<decimal>(new DecimalSerializer(BsonType.Decimal128))
-        );
 
         // Register MongoClient.
         if (mongoClientFactory is null)
@@ -156,17 +149,18 @@ public static class ServiceCollectionExtensions
     ///     The <see cref="IServiceCollection" /> to add the service to.
     /// </param>
     /// <param name="lifetime">
-    ///     The lifetime of the service. Defaults to <see cref="ServiceLifetime.Singleton" />.
+    ///     The lifetime of the service. Defaults to <see cref="ServiceLifetime.Scoped" /> because the session holds
+    ///     per-transaction state.
     /// </param>
     /// <returns>
     ///     The updated <see cref="IServiceCollection" /> instance.
     /// </returns>
     /// <exception cref="ArgumentNullException">
-    ///     Thrown if the <paramref name="services" /> argument is null.
+    ///     Thrown when the <paramref name="services" /> argument is null.
     /// </exception>
     public static IServiceCollection AddCarcassMongoDbSession(
         this IServiceCollection services,
-        ServiceLifetime lifetime = ServiceLifetime.Singleton
+        ServiceLifetime lifetime = ServiceLifetime.Scoped
     )
     {
         ArgumentVerifier.NotNull(services, nameof(services));

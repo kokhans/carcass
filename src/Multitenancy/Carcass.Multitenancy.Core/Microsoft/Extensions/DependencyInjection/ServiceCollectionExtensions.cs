@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -25,8 +25,10 @@ using Carcass.Multitenancy.Core.Builders;
 using Carcass.Multitenancy.Core.Entities.Abstracts;
 using Carcass.Multitenancy.Core.Providers;
 using Carcass.Multitenancy.Core.Providers.Abstracts;
+using Carcass.Multitenancy.Core.ResolutionStrategies.Abstracts;
 using Carcass.Multitenancy.Core.Stores;
 using Carcass.Multitenancy.Core.Stores.Abstracts;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 // ReSharper disable UnusedMember.Global
 // ReSharper disable CheckNamespace
@@ -76,7 +78,16 @@ public static class ServiceCollectionExtensions
     {
         ArgumentVerifier.NotNull(services, nameof(services));
 
-        return services.AddSingleton<ITenantProvider<TTenant>, TenantProvider<TTenant>>();
+        services.TryAddTransient(serviceProvider => new TenantProvider<TTenant>(
+                serviceProvider.GetServices<ITenantResolutionStrategy>(),
+                serviceProvider.GetRequiredService<ITenantStore<TTenant>>()
+            )
+        );
+        services.TryAddTransient<ITenantProvider<TTenant>>(serviceProvider =>
+            serviceProvider.GetRequiredService<TenantProvider<TTenant>>()
+        );
+
+        return services;
     }
 
     /// <summary>

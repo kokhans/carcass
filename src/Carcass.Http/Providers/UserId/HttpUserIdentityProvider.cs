@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -100,9 +100,9 @@ public sealed class HttpUserIdentityProvider : IHttpUserIdentityProvider
     {
         ArgumentVerifier.NotNull(claimType, nameof(claimType));
 
-        string? claim = _httpContextAccessor.HttpContext?.User.Claims.ToList().TryGetClaim(claimType);
+        string? claim = _httpContextAccessor.HttpContext?.User.Claims.TryGetClaim(claimType);
         if (string.IsNullOrWhiteSpace(claim))
-            _loggerAdapter.LogWarning("Claim {0} not found.", claimType);
+            _loggerAdapter.LogDebug("Claim {0} not found.", claimType);
 
         return claim;
     }

@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -42,7 +42,7 @@ public abstract class HubPublisher<THub, TMessage>
     ///     Provides functionalities to send messages, manage groups, and interact with clients connected to the hub.
     /// </summary>
     // ReSharper disable once NotAccessedField.Global
-    protected readonly IHubContext<THub> HubContext;
+    protected IHubContext<THub> HubContext { get; }
 
     /// <summary>
     ///     Represents a base class to facilitate sending messages to SignalR hubs with specific types of hubs and messages.

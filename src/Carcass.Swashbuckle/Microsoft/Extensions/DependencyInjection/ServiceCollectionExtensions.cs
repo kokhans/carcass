@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -67,27 +67,30 @@ public static class ServiceCollectionExtensions
         ArgumentVerifier.NotNull(configuration, nameof(configuration));
 
         services.Configure<SwashbuckleOptions>(configuration.GetSection("Carcass:Swashbuckle"));
-
-        ServiceProvider serviceProvider = services.BuildServiceProvider(true);
-
-        IOptions<SwashbuckleOptions> optionsAccessor =
-            serviceProvider.GetRequiredService<IOptions<SwashbuckleOptions>>();
-
-        return services
-            .AddSwaggerGen(sgo =>
+        services.AddSwaggerGen();
+        services.AddOptions<SwaggerGenOptions>()
+            .Configure<IOptions<SwashbuckleOptions>>((swaggerGenOptions, optionsAccessor) =>
                 {
-                    sgo.SchemaFilter<SwashbuckleExcludeSchemaFilter>();
-                    sgo.SwaggerDoc(
-                        optionsAccessor.Value.Version,
+                    SwashbuckleOptions options = optionsAccessor.Value;
+                    if (string.IsNullOrWhiteSpace(options.Name) || string.IsNullOrWhiteSpace(options.Version))
+                        throw new InvalidOperationException(
+                            "Swashbuckle Name and Version must be configured in the 'Carcass:Swashbuckle' section."
+                        );
+
+                    swaggerGenOptions.SchemaFilter<SwashbuckleExcludeSchemaFilter>();
+                    swaggerGenOptions.SwaggerDoc(
+                        options.Version,
                         new OpenApiInfo
                         {
-                            Title = optionsAccessor.Value.Name,
-                            Version = optionsAccessor.Value.Version
+                            Title = options.Name,
+                            Version = options.Version
                         }
                     );
-                    sgo.CustomSchemaIds(t => t.FullName?.Replace("+", "."));
-                    configure?.Invoke(sgo);
+                    swaggerGenOptions.CustomSchemaIds(t => t.FullName?.Replace("+", "."));
+                    configure?.Invoke(swaggerGenOptions);
                 }
-            ).AddSwaggerGenNewtonsoftSupport();
+            );
+
+        return services;
     }
 }

@@ -1,24 +1,38 @@
-﻿name: Release
+name: Release
 
 on:
   push:
     tags:
       - '[0-9]+.[0-9]+.[0-9]*'
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
-      - name: Install .NET Core SDK 11.0.x
-        uses: actions/setup-dotnet@v3
+      - name: Install .NET SDK 11.0.x
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 11.0.x
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+
+      - name: Restore and audit dependencies
+        run: dotnet restore Carcass.slnx --locked-mode --nologo -p:TreatWarningsAsErrors=true
+
+      - name: Build Solution
+        run: dotnet build Carcass.slnx -c Release --no-restore --nologo
+
+      - name: Run Tests
+        run: dotnet test Carcass.slnx -c Release --no-build --nologo
 
       - name: Pack NuGet
-        run: dotnet pack -c Release -p:PackageVersion=${{ github.ref_name }} -o ./artifacts/nupkgs --nologo
+        run: dotnet pack Carcass.slnx -c Release --no-build -p:PackageVersion=${{ github.ref_name }} -o ./artifacts/nupkgs --nologo
 
       - name: Push NuGet
         run: dotnet nuget push './artifacts/nupkgs/*.nupkg' -k ${{ secrets.NUGET_API_KEY }} -s https://api.nuget.org/v3/index.json --skip-duplicate

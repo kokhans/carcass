@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -20,6 +20,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using Carcass.Core;
 using Carcass.Metadata.Accessors.AdHoc.Abstracts;
@@ -50,7 +51,7 @@ public sealed class AdHocMetadataAccessor : IAdHocMetadataAccessor
     ///     ad-hoc metadata, and the resolution strategy is set to
     ///     <see cref="AdHocMetadataResolutionStrategy.ThrowsException" />.
     /// </exception>
-    private readonly Dictionary<string, object?> _adHocMetadata;
+    private readonly ConcurrentDictionary<string, object?> _adHocMetadata;
 
     /// <summary>
     ///     Represents an instance of <see cref="IMetadataStore" /> used for managing metadata storage and retrieval.
@@ -91,7 +92,7 @@ public sealed class AdHocMetadataAccessor : IAdHocMetadataAccessor
 
         _optionsAccessor = optionsAccessor;
         _metadataStore = metadataStore;
-        _adHocMetadata = new Dictionary<string, object?>();
+        _adHocMetadata = new ConcurrentDictionary<string, object?>();
     }
 
     /// <summary>
@@ -105,7 +106,7 @@ public sealed class AdHocMetadataAccessor : IAdHocMetadataAccessor
     {
         ArgumentVerifier.NotNull(key, nameof(key));
 
-        _adHocMetadata.Add(key, value);
+        _adHocMetadata[key] = value;
 
         return this;
     }
@@ -129,10 +130,10 @@ public sealed class AdHocMetadataAccessor : IAdHocMetadataAccessor
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        ReadOnlyDictionary<string, object?> metadata = await _metadataStore.GetMetadataAsync(cancellationToken);
+        ReadOnlyDictionary<string, object?> metadata =
+            await _metadataStore.GetMetadataAsync(cancellationToken).ConfigureAwait(false);
 
-        if (_adHocMetadata.Count == 0)
-            return metadata;
+        Dictionary<string, object?> result = new(_adHocMetadata);
 
         foreach (KeyValuePair<string, object?> item in metadata)
         {
@@ -143,15 +144,15 @@ public sealed class AdHocMetadataAccessor : IAdHocMetadataAccessor
                     case AdHocMetadataResolutionStrategy.ReplaceWithAdHoc:
                         continue;
                     case AdHocMetadataResolutionStrategy.LeavePersisted:
-                        _adHocMetadata[item.Key] = item.Value;
+                        result[item.Key] = item.Value;
                         continue;
                     case AdHocMetadataResolutionStrategy.ThrowsException:
                         throw new InvalidOperationException($"Ad hoc metadata contains duplicate key {item.Key}.");
                 }
 
-            _adHocMetadata.Add(item.Key, item.Value);
+            result[item.Key] = item.Value;
         }
 
-        return new ReadOnlyDictionary<string, object?>(_adHocMetadata);
+        return new ReadOnlyDictionary<string, object?>(result);
     }
 }

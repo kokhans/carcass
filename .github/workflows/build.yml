@@ -8,20 +8,38 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
-      - name: Install .NET Core SDK 11.0.x
-        uses: actions/setup-dotnet@v3
+      - name: Install .NET SDK 11.0.x
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 11.0.x
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+
+      - name: Restore and audit dependencies
+        run: dotnet restore Carcass.slnx --locked-mode --nologo -p:TreatWarningsAsErrors=true
+
+      - name: Check code style
+        run: dotnet format style Carcass.slnx --verify-no-changes --no-restore --verbosity minimal
 
       - name: Build Solution
-        run: dotnet build -c Release --nologo
+        run: dotnet build Carcass.slnx -c Release --no-restore --nologo
 
-      - name: Run Tests
-        run: dotnet test --no-restore --nologo
+      - name: Run Tests with Coverage
+        run: dotnet test Carcass.slnx -c Release --no-build --nologo --collect:"XPlat Code Coverage" --results-directory ./coverage
+
+      - name: Upload Coverage Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage
+          if-no-files-found: error

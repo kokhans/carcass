@@ -1,6 +1,6 @@
-﻿// MIT License
+// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -24,11 +24,13 @@ using Carcass.Core;
 using Carcass.Core.Accessors.UserId.Abstracts;
 using Carcass.Http.Accessors.UserId;
 using Carcass.Http.Accessors.UserId.Abstracts;
+using Carcass.Http.Options;
 using Carcass.Http.Providers.UserId;
 using Carcass.Http.Providers.UserId.Abstracts;
 using Carcass.Http.Settings;
 using Carcass.Logging.Adapters.Abstracts;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 // ReSharper disable UnusedMember.Global
 // ReSharper disable CheckNamespace
@@ -44,15 +46,12 @@ public static class ServiceCollectionExtensions
 {
     /// <summary>
     ///     Registers the HttpUserIdentityProvider services, settings, and related dependencies into the service collection.
-    ///     This method configures dependencies required for handling user identity based on HTTP context.
     /// </summary>
     /// <param name="services">The service collection to add the dependencies to.</param>
     /// <param name="settings">The settings required to configure the HttpUserIdentityProvider.</param>
-    /// <returns>
-    ///     The original service collection with the registered dependencies.
-    /// </returns>
+    /// <returns>The original service collection with the registered dependencies.</returns>
     /// <exception cref="ArgumentNullException">
-    ///     Thrown when the <paramref name="services" /> or <paramref name="settings" /> arguments are null.
+    ///     Thrown when <paramref name="services" /> or <paramref name="settings" /> is null.
     /// </exception>
     public static IServiceCollection AddCarcassHttpUserIdentityProvider(
         this IServiceCollection services,
@@ -76,17 +75,64 @@ public static class ServiceCollectionExtensions
 
     /// <summary>
     ///     Registers the HTTP-specific user ID accessor implementations in the service collection.
-    ///     The method adds dependencies for retrieving user identity-related data via HTTP contexts.
     /// </summary>
-    /// <param name="services">The service collection to which the required services are added. Must not be null.</param>
+    /// <param name="services">The service collection to which the required services are added.</param>
     /// <returns>The updated service collection with the user ID accessor services registered.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when the <paramref name="services" /> parameter is null.</exception>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="services" /> is null.</exception>
     public static IServiceCollection AddCarcassHttpUserIdAccessor(this IServiceCollection services)
     {
         ArgumentVerifier.NotNull(services, nameof(services));
 
-        return services
-            .AddSingleton<IUserIdAccessor, HttpUserIdAccessor>()
-            .AddSingleton<IHttpUserIdAccessor, HttpUserIdAccessor>();
+        services.TryAddSingleton(serviceProvider =>
+            new HttpUserIdAccessor(serviceProvider.GetService<IHttpUserIdentityProvider>())
+        );
+        services.TryAddSingleton<IUserIdAccessor>(serviceProvider =>
+            serviceProvider.GetRequiredService<HttpUserIdAccessor>()
+        );
+        services.TryAddSingleton<IHttpUserIdAccessor>(serviceProvider =>
+            serviceProvider.GetRequiredService<HttpUserIdAccessor>()
+        );
+
+        return services;
+    }
+
+    /// <summary>
+    ///     Registers a CORS policy using the specified CORS options.
+    /// </summary>
+    /// <param name="services">The service collection to add CORS services to.</param>
+    /// <param name="options">The CORS options containing allowed origins.</param>
+    /// <param name="policyName">The name of the CORS policy to register.</param>
+    /// <returns>The updated service collection.</returns>
+    /// <exception cref="ArgumentNullException">
+    ///     Thrown when <paramref name="services" /> or <paramref name="options" /> is null.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    ///     Thrown when no allowed origins are configured or an origin is blank.
+    /// </exception>
+    public static IServiceCollection AddCarcassCors(
+        this IServiceCollection services,
+        CorsOptions options,
+        string policyName = "Carcass"
+    )
+    {
+        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(options, nameof(options));
+        ArgumentVerifier.NotNull(policyName, nameof(policyName));
+
+        if (options.AllowedOrigins is null || options.AllowedOrigins.Length == 0)
+            throw new ArgumentException("At least one allowed origin must be configured.", nameof(options));
+        if (options.AllowedOrigins.Any(string.IsNullOrWhiteSpace))
+            throw new ArgumentException("Allowed origins cannot be null or whitespace.", nameof(options));
+
+        services.AddCors(cors =>
+            cors.AddPolicy(policyName, policy =>
+                policy
+                    .WithOrigins(options.AllowedOrigins)
+                    .AllowAnyHeader()
+                    .AllowAnyMethod()
+            )
+        );
+
+        return services;
     }
 }

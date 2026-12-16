@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -57,9 +57,13 @@ public sealed class SwashbuckleExcludeSchemaFilter : ISchemaFilter
             .Where(pi => pi.GetCustomAttribute<SwashbuckleExcludeAttribute>() is not null)
             .ToList();
 
-        foreach (string lowerCasePropertyInfoName in propertyInfos
-                     .Select(pi => pi.Name.ToLower())
-                     .Where(s => schema.Properties.ContainsKey(s)))
-            schema.Properties.Remove(lowerCasePropertyInfoName);
+        foreach (PropertyInfo propertyInfo in propertyInfos)
+        {
+            string? schemaPropertyName = schema.Properties.Keys.FirstOrDefault(key =>
+                key.Equals(propertyInfo.Name, StringComparison.OrdinalIgnoreCase)
+            );
+            if (schemaPropertyName is not null)
+                schema.Properties.Remove(schemaPropertyName);
+        }
     }
 }

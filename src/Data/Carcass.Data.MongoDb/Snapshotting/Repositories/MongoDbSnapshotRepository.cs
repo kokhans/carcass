@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -107,7 +107,7 @@ public sealed class MongoDbSnapshotRepository : ISnapshotRepository
         string snapshotCollectionName = _snapshotNameResolutionStrategy.GetSnapshotName(aggregateKey);
         IList<SnapshotDocument> snapshots = await _mongoDbSession.QueryAsync<SnapshotDocument>(
             snapshotCollectionName,
-            sd => sd.AggregateKey.Equals(aggregateKey, StringComparison.InvariantCultureIgnoreCase),
+            sd => sd.AggregateKey.Equals(aggregateKey, StringComparison.OrdinalIgnoreCase),
             cancellationToken
         );
         SnapshotDocument? snapshotDocument = snapshots.SingleOrDefault();
@@ -153,7 +153,7 @@ public sealed class MongoDbSnapshotRepository : ISnapshotRepository
 
         IList<SnapshotDocument> snapshots = await _mongoDbSession.QueryAsync<SnapshotDocument>(
             _snapshotNameResolutionStrategy.GetSnapshotName(aggregateKey),
-            sd => sd.AggregateKey.Equals(aggregateKey, StringComparison.InvariantCultureIgnoreCase),
+            sd => sd.AggregateKey.Equals(aggregateKey, StringComparison.OrdinalIgnoreCase),
             cancellationToken
         );
 

@@ -1,0 +1,35 @@
+<Solution>
+  <Folder Name="/scripts/">
+    <File Path="scripts/docker-compose.yaml" />
+    <File Path="scripts/NuGetPackAndPublish.ps1" />
+    <File Path="scripts/UpInfrastructure.ps1" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Carcass.Core/Carcass.Core.csproj" />
+    <Project Path="src/Carcass.Http/Carcass.Http.csproj" />
+    <Project Path="src/Carcass.Logging/Carcass.Logging.csproj" />
+    <Project Path="src/Carcass.Metadata/Carcass.Metadata.csproj" />
+    <Project Path="src/Carcass.SignalR/Carcass.SignalR.csproj" />
+    <Project Path="src/Carcass.Swashbuckle/Carcass.Swashbuckle.csproj" />
+  </Folder>
+  <Folder Name="/src/Data/">
+    <Project Path="src/Data/Carcass.Data.Core/Carcass.Data.Core.csproj" />
+    <Project Path="src/Data/Carcass.Data.EntityFrameworkCore/Carcass.Data.EntityFrameworkCore.csproj" />
+    <Project Path="src/Data/Carcass.Data.MongoDb/Carcass.Data.MongoDb.csproj" />
+  </Folder>
+  <Folder Name="/src/Json/">
+    <Project Path="src/Json/Carcass.Json.Core/Carcass.Json.Core.csproj" />
+    <Project Path="src/Json/Carcass.Json.SystemTextJson/Carcass.Json.SystemTextJson.csproj" />
+  </Folder>
+  <Folder Name="/src/Multitenancy/">
+    <Project Path="src/Multitenancy/Carcass.Multitenancy.Core/Carcass.Multitenancy.Core.csproj" />
+  </Folder>
+  <Folder Name="/src/Yaml/">
+    <Project Path="src/Yaml/Carcass.Yaml.Core/Carcass.Yaml.Core.csproj" />
+    <Project Path="src/Yaml/Carcass.Yaml.YamlDotNet/Carcass.Yaml.YamlDotNet.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Carcass.Core.UnitTests/Carcass.Core.UnitTests.csproj" />
+    <Project Path="tests/Carcass.Modules.UnitTests/Carcass.Modules.UnitTests.csproj" />
+  </Folder>
+</Solution>

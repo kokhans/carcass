@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -35,7 +35,7 @@ namespace Microsoft.Extensions.DependencyInjection;
 ///     Provides extension methods for registering services related to SignalR publishers
 ///     and message dispatchers in an <see cref="IServiceCollection" />.
 /// </summary>
-public static class ServiceCollectionExtension
+public static class ServiceCollectionExtensions
 {
     /// <summary>
     ///     Registers a SignalR publisher of type <typeparamref name="TPublisher" /> in the service collection.
@@ -77,15 +77,26 @@ public static class ServiceCollectionExtension
     }
 
     /// <summary>
-    ///     Registers the InMemoryMessageDispatcher as the implementation of IMessageDispatcher in the service collection.
+    ///     Registers the <see cref="SignalRMessageDispatcher" /> as the implementation of
+    ///     <see cref="IMessageDispatcher" />.
     /// </summary>
     /// <param name="services">The IServiceCollection instance used to register the service.</param>
     /// <returns>The updated IServiceCollection instance to allow for method chaining.</returns>
     /// <exception cref="ArgumentNullException">Thrown when the <paramref name="services" /> parameter is null.</exception>
-    public static IServiceCollection AddCarcassInMemoryMessageDispatcher(this IServiceCollection services)
+    public static IServiceCollection AddCarcassSignalRMessageDispatcher(this IServiceCollection services)
     {
         ArgumentVerifier.NotNull(services, nameof(services));
 
-        return services.AddSingleton<IMessageDispatcher, InMemoryMessageDispatcher>();
+        return services.AddSingleton<IMessageDispatcher, SignalRMessageDispatcher>();
     }
+
+    /// <summary>
+    ///     Registers the SignalR message dispatcher. This method is retained for compatibility.
+    /// </summary>
+    /// <param name="services">The IServiceCollection instance used to register the service.</param>
+    /// <returns>The updated IServiceCollection instance to allow for method chaining.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when the <paramref name="services" /> parameter is null.</exception>
+    [Obsolete("Use AddCarcassSignalRMessageDispatcher instead.")]
+    public static IServiceCollection AddCarcassInMemoryMessageDispatcher(this IServiceCollection services) =>
+        services.AddCarcassSignalRMessageDispatcher();
 }

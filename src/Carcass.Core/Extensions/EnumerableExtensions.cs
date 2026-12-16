@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -49,6 +49,10 @@ public static class EnumerableExtensions
         TKey key,
         TValue? value) where TKey : notnull
     {
+        ArgumentVerifier.NotNull(dictionary, nameof(dictionary));
+        if (key is null)
+            throw new ArgumentNullException(nameof(key));
+
         ref TValue? valueRef = ref CollectionsMarshal.GetValueRefOrAddDefault(dictionary, key, out bool exists);
         if (exists)
             return valueRef;
@@ -75,6 +79,10 @@ public static class EnumerableExtensions
         TKey key,
         TValue value) where TKey : notnull
     {
+        ArgumentVerifier.NotNull(dictionary, nameof(dictionary));
+        if (key is null)
+            throw new ArgumentNullException(nameof(key));
+
         ref TValue valueRef = ref CollectionsMarshal.GetValueRefOrNullRef(dictionary, key);
         if (Unsafe.IsNullRef(ref valueRef))
             return false;
@@ -90,19 +98,17 @@ public static class EnumerableExtensions
     /// <typeparam name="T">The type of elements in the list.</typeparam>
     /// <param name="source">The list from which to select a random element.</param>
     /// <returns>
-    ///     The randomly selected element, or the default value of the type
-    ///     if the list is null or empty.
+    ///     The randomly selected element, or the default value of the type if the list is empty.
     /// </returns>
     /// <exception cref="ArgumentNullException">Thrown when the source list is null.</exception>
     public static T? Random<T>(this IList<T>? source)
     {
-        if (source is null || !source.Any())
+        ArgumentVerifier.NotNull(source, nameof(source));
+
+        if (source.Count == 0)
             return default;
 
-        Random random = new();
-        int index = random.Next(0, source.Count);
-
-        return source[index];
+        return source[System.Random.Shared.Next(0, source.Count)];
     }
 
     /// <summary>
@@ -115,32 +121,27 @@ public static class EnumerableExtensions
     /// <exception cref="OverflowException">Thrown if the product exceeds the range of an integer.</exception>
     public static int? Multiply(this IList<int>? source)
     {
-        if (source is null || !source.Any())
+        if (source is null || source.Count == 0)
             return null;
 
-        return source.Aggregate(1, (lhs, rhs) => lhs * rhs);
+        int product = 1;
+        foreach (int value in source)
+            product *= value;
+
+        return product;
     }
 
     /// <summary>
     ///     Determines whether the elements in the provided list follow a sequential order, where each element is incremented
     ///     by one relative to the previous element.
     /// </summary>
-    /// <param name="source">The list of elements to check for sequential order. Accepts null or an empty list.</param>
+    /// <param name="source">The list of byte elements to check for sequential order.</param>
     /// <returns>
     ///     Returns <c>true</c> if all elements in the list are in sequential order, <c>false</c> if they are not, and
     ///     <c>null</c> if the list is null or empty.
     /// </returns>
-    /// <exception cref="System.ArgumentNullException">
-    ///     Thrown if the list is null in cases where validation is added
-    ///     externally.
-    /// </exception>
-    public static bool? IsSequential(this IList<byte>? source)
-    {
-        if (source is null || !source.Any())
-            return null;
-
-        return source.Zip(source.Skip(1), (lhs, rhs) => lhs + 1 == rhs).All(b => b);
-    }
+    public static bool? IsSequential(this IList<byte>? source) =>
+        IsSequentialCore(source, value => value);
 
     /// <summary>
     ///     Determines whether the elements in the given list of integers are in sequential order.
@@ -150,13 +151,8 @@ public static class EnumerableExtensions
     ///     True if all elements in the list are in a sequential, incremental order.
     ///     False if elements are not sequential. Null if the input list is null or empty.
     /// </returns>
-    public static bool? IsSequential(this IList<int>? source)
-    {
-        if (source is null || !source.Any())
-            return null;
-
-        return source.Zip(source.Skip(1), (lhs, rhs) => lhs + 1 == rhs).All(b => b);
-    }
+    public static bool? IsSequential(this IList<int>? source) =>
+        IsSequentialCore(source, value => value);
 
     /// <summary>
     ///     Determines whether the elements in the provided list are sequentially ordered, with each element being
@@ -166,12 +162,21 @@ public static class EnumerableExtensions
     /// <returns>
     ///     True if the elements in the list are sequentially ordered; false if not. Null if the list is null or empty.
     /// </returns>
-    public static bool? IsSequential(this IList<long>? source)
+    public static bool? IsSequential(this IList<long>? source) =>
+        IsSequentialCore(source, value => value);
+
+    private static bool? IsSequentialCore<T>(IList<T>? source, Func<T, long> selector)
     {
-        if (source is null || !source.Any())
+        if (source is null || source.Count == 0)
             return null;
 
-        return source.Zip(source.Skip(1), (lhs, rhs) => lhs + 1 == rhs).All(b => b);
+        for (int i = 1; i < source.Count; i++)
+        {
+            if (selector(source[i]) != selector(source[i - 1]) + 1)
+                return false;
+        }
+
+        return true;
     }
 
     /// <summary>

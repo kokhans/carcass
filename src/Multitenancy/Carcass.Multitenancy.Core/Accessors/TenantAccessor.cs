@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -73,7 +73,7 @@ public sealed class TenantAccessor<TTenant> : ITenantAccessor<TTenant> where TTe
     /// <exception cref="InvalidOperationException">
     ///     Thrown if the tenant instance is invalid or the identifier is inaccessible.
     /// </exception>
-    public string? TryGetTenantId() => TryGetTenant()?.Identifier;
+    public string? TryGetTenantId() => TryGetTenant()?.Id;
 
     /// <summary>
     ///     Attempts to retrieve the current tenant from the HTTP context.

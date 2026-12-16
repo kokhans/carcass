@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -20,6 +20,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Carcass.Core;
@@ -77,8 +78,24 @@ public sealed class TimeOnlyJsonConverter(string? serializationFormat) : JsonCon
         ArgumentVerifier.NotNull(typeToConvert, nameof(typeToConvert));
         ArgumentVerifier.NotNull(options, nameof(options));
 
+        if (reader.TokenType != JsonTokenType.String)
+            throw new JsonException("TimeOnly value must be a JSON string.");
+
         string? value = reader.GetString();
-        return TimeOnly.Parse(value!);
+        if (string.IsNullOrWhiteSpace(value))
+            throw new JsonException("TimeOnly value cannot be null or empty.");
+
+        try
+        {
+            return TimeOnly.ParseExact(value, _serializationFormat, CultureInfo.InvariantCulture);
+        }
+        catch (FormatException exception)
+        {
+            throw new JsonException(
+                $"Unable to parse '{value}' as a TimeOnly using format '{_serializationFormat}'.",
+                exception
+            );
+        }
     }
 
     /// <summary>
@@ -96,6 +113,6 @@ public sealed class TimeOnlyJsonConverter(string? serializationFormat) : JsonCon
     {
         ArgumentVerifier.NotNull(options, nameof(options));
 
-        writer.WriteStringValue(value.ToString(_serializationFormat));
+        writer.WriteStringValue(value.ToString(_serializationFormat, CultureInfo.InvariantCulture));
     }
 }

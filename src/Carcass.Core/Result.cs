@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 using System.Text.Json.Serialization;
+using Carcass.Core.Serialization;
 
 namespace Carcass.Core;
 
@@ -41,12 +42,29 @@ public sealed class Result<T>
         string? failureReason = null,
         Exception? failureException = null,
         KeyValuePair<Type, object>? failureData = null
+    ) : this(
+        payload,
+        failureReason,
+        failureException,
+        failureData,
+        failureException is null && string.IsNullOrWhiteSpace(failureReason)
+    )
+    {
+    }
+
+    private Result(
+        T? payload,
+        string? failureReason,
+        Exception? failureException,
+        KeyValuePair<Type, object>? failureData,
+        bool isSuccess
     )
     {
         Payload = payload;
         FailureReason = failureReason;
         FailureException = failureException;
         FailureData = failureData;
+        IsSuccess = isSuccess;
     }
 
     /// <summary>
@@ -80,7 +98,7 @@ public sealed class Result<T>
     ///     It provides detailed information about the error condition, which may be useful for debugging or logging.
     /// </remarks>
     /// <value>An <see cref="Exception" /> instance if the operation failed due to an exception; otherwise, null.</value>
-    /// <exception cref="InvalidOperationException">Thrown if invoked in an invalid state of the Result object.</exception>
+    [JsonIgnore]
     public Exception? FailureException { get; }
 
     /// <summary>
@@ -95,15 +113,16 @@ public sealed class Result<T>
     ///     the type of the failure data and the value is the associated object. Returns null
     ///     if no failure data is specified.
     /// </returns>
+    [JsonConverter(typeof(ResultFailureDataJsonConverter))]
     public KeyValuePair<Type, object>? FailureData { get; }
 
     /// <summary>
     ///     Indicates whether the operation represented by the <see cref="Result{T}" /> instance completed successfully.
     /// </summary>
-    /// <returns>
-    ///     <c>true</c> if the operation succeeded and no failure reason is specified; otherwise, <c>false</c>.
-    /// </returns>
-    public bool IsSuccess => string.IsNullOrWhiteSpace(FailureReason);
+    /// <value>
+    ///     <c>true</c> when the result was created as successful; otherwise, <c>false</c>.
+    /// </value>
+    public bool IsSuccess { get; }
 
     /// <summary>
     ///     Creates a failed <see cref="Result{T}" /> object with the specified failure details.
@@ -114,8 +133,8 @@ public sealed class Result<T>
     /// <param name="failureData">The additional failure data associated with the specified failure type.</param>
     /// <returns>A failed <see cref="Result{T}" /> containing failure details.</returns>
     /// <exception cref="ArgumentException">
-    ///     Thrown when both <paramref name="failureException" /> and
-    ///     <paramref name="failureReason" /> are null.
+    ///     Thrown when both <paramref name="failureException" /> and a non-whitespace
+    ///     <paramref name="failureReason" /> are missing.
     /// </exception>
     public static Result<T> Fail(
         Exception? failureException = null,
@@ -125,16 +144,25 @@ public sealed class Result<T>
     )
     {
         ArgumentVerifier.Requires(
-            failureException is not null || failureReason is not null,
+            failureException is not null || !string.IsNullOrWhiteSpace(failureReason),
             $"{nameof(failureException)} and {nameof(failureReason)} must not be null."
         );
 
+        string? resolvedFailureReason = !string.IsNullOrWhiteSpace(failureReason)
+            ? failureReason
+            : failureException?.GetBaseException().Message;
+
+        if (string.IsNullOrWhiteSpace(resolvedFailureReason) && failureException is not null)
+            resolvedFailureReason = failureException.GetBaseException().GetType().Name;
+
         return new Result<T>(
-            failureReason: failureReason ?? failureException?.GetBaseException().Message,
-            failureException: failureException,
-            failureData: failureType is not null && failureData is not null
+            default,
+            resolvedFailureReason,
+            failureException,
+            failureType is not null && failureData is not null
                 ? new KeyValuePair<Type, object>(failureType, failureData)
-                : null
+                : null,
+            false
         );
     }
 
@@ -143,5 +171,140 @@ public sealed class Result<T>
     /// </summary>
     /// <param name="payload">The payload to encapsulate in the result. Can be null.</param>
     /// <returns>A <see cref="Result{T}" /> object representing a successful operation.</returns>
-    public static Result<T> Success(T? payload) => new(payload);
+    public static Result<T> Success(T? payload) => new(payload, null, null, null, true);
+
+    /// <summary>
+    ///     Maps the payload of a successful result to a new payload.
+    /// </summary>
+    /// <typeparam name="TNew">The mapped payload type.</typeparam>
+    /// <param name="mapper">The mapping function.</param>
+    /// <returns>A mapped result or a failed result preserving failure details.</returns>
+    public Result<TNew> Map<TNew>(Func<T?, TNew?> mapper)
+    {
+        ArgumentVerifier.NotNull(mapper, nameof(mapper));
+
+        if (!IsSuccess)
+            return Result<TNew>.Fail(
+                FailureException,
+                FailureReason,
+                FailureData?.Key,
+                FailureData?.Value
+            );
+
+        try
+        {
+            return Result<TNew>.Success(mapper(Payload));
+        }
+        catch (Exception exception)
+        {
+            return Result<TNew>.Fail(exception);
+        }
+    }
+
+    /// <summary>
+    ///     Binds the payload of a successful result to another result.
+    /// </summary>
+    /// <typeparam name="TNew">The resulting payload type.</typeparam>
+    /// <param name="binder">The binding function.</param>
+    /// <returns>The bound result or a failed result preserving failure details.</returns>
+    public Result<TNew> Bind<TNew>(Func<T?, Result<TNew>> binder)
+    {
+        ArgumentVerifier.NotNull(binder, nameof(binder));
+
+        if (!IsSuccess)
+            return Result<TNew>.Fail(
+                FailureException,
+                FailureReason,
+                FailureData?.Key,
+                FailureData?.Value
+            );
+
+        try
+        {
+            Result<TNew> bound = binder(Payload)
+                                 ?? throw new InvalidOperationException("The binder returned null.");
+
+            return bound;
+        }
+        catch (Exception exception)
+        {
+            return Result<TNew>.Fail(exception);
+        }
+    }
+
+    /// <summary>
+    ///     Executes either the success or failure selector for this result.
+    /// </summary>
+    /// <typeparam name="TResult">The matched result type.</typeparam>
+    /// <param name="onSuccess">The selector invoked for successful results.</param>
+    /// <param name="onFailure">The selector invoked for failed results.</param>
+    /// <returns>The selected value.</returns>
+    public TResult Match<TResult>(
+        Func<T?, TResult> onSuccess,
+        Func<Result<T>, TResult> onFailure
+    )
+    {
+        ArgumentVerifier.NotNull(onSuccess, nameof(onSuccess));
+        ArgumentVerifier.NotNull(onFailure, nameof(onFailure));
+
+        return IsSuccess ? onSuccess(Payload) : onFailure(this);
+    }
+}
+
+/// <summary>
+///     Represents a result without a payload.
+/// </summary>
+public sealed class Result
+{
+    private Result(bool isSuccess, Exception? failureException, string? failureReason)
+    {
+        IsSuccess = isSuccess;
+        FailureException = failureException;
+        FailureReason = failureReason;
+    }
+
+    /// <summary>
+    ///     Gets a value indicating whether the operation succeeded.
+    /// </summary>
+    public bool IsSuccess { get; }
+
+    /// <summary>
+    ///     Gets the exception that caused the failure, if any.
+    /// </summary>
+    public Exception? FailureException { get; }
+
+    /// <summary>
+    ///     Gets the failure reason, if any.
+    /// </summary>
+    public string? FailureReason { get; }
+
+    /// <summary>
+    ///     Creates a successful result.
+    /// </summary>
+    /// <returns>A successful result.</returns>
+    public static Result Success() => new(true, null, null);
+
+    /// <summary>
+    ///     Creates a failed result.
+    /// </summary>
+    /// <param name="failureException">The exception that caused the failure, if any.</param>
+    /// <param name="failureReason">The failure reason, if any.</param>
+    /// <returns>A failed result.</returns>
+    /// <exception cref="ArgumentException">Thrown when no failure details are provided.</exception>
+    public static Result Fail(Exception? failureException = null, string? failureReason = null)
+    {
+        ArgumentVerifier.Requires(
+            failureException is not null || !string.IsNullOrWhiteSpace(failureReason),
+            $"{nameof(failureException)} and {nameof(failureReason)} must not be null."
+        );
+
+        string? resolvedFailureReason = !string.IsNullOrWhiteSpace(failureReason)
+            ? failureReason
+            : failureException?.GetBaseException().Message;
+
+        if (string.IsNullOrWhiteSpace(resolvedFailureReason) && failureException is not null)
+            resolvedFailureReason = failureException.GetBaseException().GetType().Name;
+
+        return new Result(false, failureException, resolvedFailureReason);
+    }
 }

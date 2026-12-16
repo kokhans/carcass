@@ -1,6 +1,6 @@
-﻿// MIT License
+// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -20,6 +20,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using Carcass.Core;
 using Carcass.Json.SystemTextJson.Providers.Abstracts;
@@ -32,16 +33,6 @@ namespace Carcass.Json.SystemTextJson.Providers;
 /// </summary>
 public sealed class SystemTextJsonProvider : ISystemTextJsonProvider
 {
-    /// <summary>
-    ///     Represents the JSON serialization and deserialization options used throughout the provider.
-    /// </summary>
-    /// <remarks>
-    ///     This variable stores configuration settings for JSON serialization and deserialization,
-    ///     such as property naming policies, converters, and other behavior settings.
-    /// </remarks>
-    /// <exception cref="ArgumentNullException">
-    ///     Thrown if the value assigned to this variable is null during initialization.
-    /// </exception>
     private readonly JsonSerializerOptions _jsonSerializerOptions;
 
     /// <summary>
@@ -56,51 +47,113 @@ public sealed class SystemTextJsonProvider : ISystemTextJsonProvider
 
     /// <summary>
     ///     Attempts to deserialize the provided JSON string into an object of the specified type.
-    ///     Returns null if deserialization fails or the JSON represents a null value.
+    ///     Returns default if deserialization fails or the JSON represents a null value.
     /// </summary>
-    /// <typeparam name="T">The type of the object to deserialize the JSON string into. Must be a reference type.</typeparam>
+    /// <typeparam name="T">The type of the object to deserialize the JSON string into.</typeparam>
     /// <param name="json">The JSON string to be deserialized.</param>
-    /// <returns>
-    ///     An instance of type <typeparamref name="T" /> if deserialization is successful; otherwise, null.
-    /// </returns>
-    /// <exception cref="ArgumentNullException">
-    ///     Thrown when the <paramref name="json" /> parameter is null.
-    /// </exception>
-    public T? TryDeserialize<T>(string json) where T : class
+    /// <returns>The deserialized value, or default when deserialization fails.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="json" /> is null.</exception>
+    public T? TryDeserialize<T>(string json)
     {
         ArgumentVerifier.NotNull(json, nameof(json));
 
-        return JsonSerializer.Deserialize<T>(json, _jsonSerializerOptions);
+        return TryDeserialize<T>(json, out T? value) ? value : default;
+    }
+
+    /// <summary>
+    ///     Attempts to deserialize a JSON string into an object of the specified type.
+    /// </summary>
+    /// <typeparam name="T">The type of the object to deserialize.</typeparam>
+    /// <param name="json">The JSON string to deserialize.</param>
+    /// <param name="value">The deserialized value when successful.</param>
+    /// <returns><c>true</c> if deserialization succeeded; otherwise, <c>false</c>.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="json" /> is null.</exception>
+    public bool TryDeserialize<T>(string json, [MaybeNullWhen(false)] out T value)
+    {
+        ArgumentVerifier.NotNull(json, nameof(json));
+
+        try
+        {
+            T? result = JsonSerializer.Deserialize<T>(json, _jsonSerializerOptions);
+            if (result is null)
+            {
+                value = default!;
+                return false;
+            }
+
+            value = result;
+            return true;
+        }
+        catch (JsonException)
+        {
+            value = default!;
+            return false;
+        }
+        catch (NotSupportedException)
+        {
+            value = default!;
+            return false;
+        }
     }
 
     /// <summary>
     ///     Attempts to deserialize a JSON string into an object of the specified type.
     /// </summary>
     /// <param name="json">The JSON string to deserialize.</param>
-    /// <param name="type">The type of the object to deserialize into.</param>
-    /// <returns>
-    ///     Returns an object of the specified type, or null if deserialization fails.
-    /// </returns>
+    /// <param name="type">The target type to deserialize into.</param>
+    /// <returns>The deserialized object if successful, or null when deserialization fails.</returns>
     /// <exception cref="ArgumentNullException">
-    ///     Thrown when the <paramref name="json" /> or <paramref name="type" /> parameter is null.
+    ///     Thrown when <paramref name="json" /> or <paramref name="type" /> is null.
     /// </exception>
     public object? TryDeserialize(string json, Type type)
     {
         ArgumentVerifier.NotNull(json, nameof(json));
         ArgumentVerifier.NotNull(type, nameof(type));
 
-        return JsonSerializer.Deserialize(json, type, _jsonSerializerOptions);
+        return TryDeserialize(json, type, out object? value) ? value : null;
+    }
+
+    /// <summary>
+    ///     Attempts to deserialize a JSON string into an object of the specified type.
+    /// </summary>
+    /// <param name="json">The JSON string to deserialize.</param>
+    /// <param name="type">The target type to deserialize into.</param>
+    /// <param name="value">The deserialized value when successful.</param>
+    /// <returns><c>true</c> if deserialization succeeded; otherwise, <c>false</c>.</returns>
+    /// <exception cref="ArgumentNullException">
+    ///     Thrown when <paramref name="json" /> or <paramref name="type" /> is null.
+    /// </exception>
+    public bool TryDeserialize(string json, Type type, out object? value)
+    {
+        ArgumentVerifier.NotNull(json, nameof(json));
+        ArgumentVerifier.NotNull(type, nameof(type));
+
+        try
+        {
+            value = JsonSerializer.Deserialize(json, type, _jsonSerializerOptions);
+            return value is not null;
+        }
+        catch (JsonException)
+        {
+            value = null;
+            return false;
+        }
+        catch (NotSupportedException)
+        {
+            value = null;
+            return false;
+        }
     }
 
     /// <summary>
     ///     Deserializes a JSON string into an object of the specified type.
     /// </summary>
-    /// <typeparam name="T">The type of the object to deserialize. It must be a reference type.</typeparam>
+    /// <typeparam name="T">The type of the object to deserialize.</typeparam>
     /// <param name="json">The JSON string to deserialize.</param>
-    /// <returns>The deserialized object of type <typeparamref name="T" />.</returns>
-    /// <exception cref="ArgumentNullException">Thrown if the <paramref name="json" /> parameter is null.</exception>
-    /// <exception cref="InvalidOperationException">Thrown if the deserialization yields a null object.</exception>
-    public T Deserialize<T>(string json) where T : class
+    /// <returns>The deserialized object.</returns>
+    /// <exception cref="ArgumentNullException">Thrown if <paramref name="json" /> is null.</exception>
+    /// <exception cref="InvalidOperationException">Thrown if deserialization yields a null object.</exception>
+    public T Deserialize<T>(string json)
     {
         ArgumentVerifier.NotNull(json, nameof(json));
 
@@ -108,31 +161,97 @@ public sealed class SystemTextJsonProvider : ISystemTextJsonProvider
     }
 
     /// <summary>
-    ///     Deserializes the specified JSON string into an object of the given type.
+    ///     Deserializes a JSON string into an object of the specified type.
     /// </summary>
     /// <param name="json">The JSON string to deserialize.</param>
-    /// <param name="type">The type of the object to deserialize into.</param>
-    /// <returns>An object of the specified type populated with the data from the JSON string.</returns>
-    /// <exception cref="ArgumentNullException">Thrown if <paramref name="json" /> is null.</exception>
+    /// <param name="type">The target type to deserialize into.</param>
+    /// <returns>The deserialized object.</returns>
+    /// <exception cref="ArgumentNullException">
+    ///     Thrown when <paramref name="json" /> or <paramref name="type" /> is null.
+    /// </exception>
     /// <exception cref="InvalidOperationException">Thrown if deserialization results in a null object.</exception>
     public object Deserialize(string json, Type type)
     {
         ArgumentVerifier.NotNull(json, nameof(json));
+        ArgumentVerifier.NotNull(type, nameof(type));
 
-        return TryDeserialize(json, type) ?? throw new InvalidOperationException("Data is null.");
+        if (!TryDeserialize(json, type, out object? value) || value is null)
+            throw new InvalidOperationException("Data is null.");
+
+        return value;
     }
 
     /// <summary>
-    ///     Serializes an object to a JSON-formatted string using the configured serialization options.
+    ///     Serializes an object to a JSON string using the configured serializer options.
     /// </summary>
-    /// <typeparam name="T">The type of the object to serialize. It must be a reference type.</typeparam>
-    /// <param name="data">The object to serialize. Must not be null.</param>
-    /// <returns>A JSON-formatted string representing the serialized object.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when the provided <paramref name="data" /> is null.</exception>
-    public string Serialize<T>(T data) where T : class
+    /// <typeparam name="T">The type of the object to serialize.</typeparam>
+    /// <param name="data">The object to serialize.</param>
+    /// <returns>A JSON string representing the serialized object.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="data" /> is null.</exception>
+    public string Serialize<T>(T data)
     {
-        ArgumentVerifier.NotNull(data, nameof(data));
+        if (data is null)
+            throw new ArgumentNullException(nameof(data));
 
         return JsonSerializer.Serialize(data, _jsonSerializerOptions);
+    }
+
+    /// <summary>
+    ///     Asynchronously attempts to deserialize JSON from a readable stream.
+    /// </summary>
+    /// <typeparam name="T">The type of the object to deserialize.</typeparam>
+    /// <param name="stream">The readable stream containing JSON.</param>
+    /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
+    /// <returns>The deserialized value, or default when deserialization fails.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="stream" /> is null.</exception>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="stream" /> is not readable.</exception>
+    public async Task<T?> TryDeserializeAsync<T>(
+        Stream stream,
+        CancellationToken cancellationToken = default
+    )
+    {
+        ArgumentVerifier.NotNull(stream, nameof(stream));
+        if (!stream.CanRead)
+            throw new ArgumentException("The stream must be readable.", nameof(stream));
+
+        try
+        {
+            return await JsonSerializer.DeserializeAsync<T>(stream, _jsonSerializerOptions, cancellationToken);
+        }
+        catch (JsonException)
+        {
+            return default;
+        }
+        catch (NotSupportedException)
+        {
+            return default;
+        }
+    }
+
+    /// <summary>
+    ///     Asynchronously serializes an object as JSON to a writable stream.
+    /// </summary>
+    /// <typeparam name="T">The type of the object to serialize.</typeparam>
+    /// <param name="data">The object to serialize.</param>
+    /// <param name="destination">The writable destination stream.</param>
+    /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
+    /// <returns>A task representing the asynchronous operation.</returns>
+    /// <exception cref="ArgumentNullException">
+    ///     Thrown when <paramref name="data" /> or <paramref name="destination" /> is null.
+    /// </exception>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="destination" /> is not writable.</exception>
+    public async Task SerializeAsync<T>(
+        T data,
+        Stream destination,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (data is null)
+            throw new ArgumentNullException(nameof(data));
+        ArgumentVerifier.NotNull(destination, nameof(destination));
+        if (!destination.CanWrite)
+            throw new ArgumentException("The destination stream must be writable.", nameof(destination));
+
+        await JsonSerializer.SerializeAsync(destination, data, _jsonSerializerOptions, cancellationToken);
     }
 }

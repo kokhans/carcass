@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -24,6 +24,7 @@ using Carcass.Core;
 using Carcass.Core.Accessors.CorrelationId.Abstracts;
 using Carcass.Core.Locators;
 using Carcass.Data.Core.Audit;
+using Carcass.Data.Core.Entities.Abstracts;
 using Carcass.Data.EntityFrameworkCore.Audit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -99,9 +100,12 @@ public static class EntityEntryExtensions
 
         AuditEntry auditEntry = new()
         {
-            EntityName = entityEntry.Metadata.GetTableName(),
+            EntityName = entityEntry.Metadata.GetTableName() ?? entityEntry.Metadata.ClrType.Name,
             Timestamp = timeProvider.GetUtcNow().UtcDateTime
         };
+
+        bool isSoftDeleted = entityEntry.State == EntityState.Modified
+                             && entityEntry.Entity is ISoftDeletable<Guid> {IsDeleted: true};
 
         switch (entityEntry.State)
         {
@@ -109,7 +113,7 @@ public static class EntityEntryExtensions
                 auditEntry.OperationType = OperationType.Created;
                 break;
             case EntityState.Modified:
-                auditEntry.OperationType = OperationType.Updated;
+                auditEntry.OperationType = isSoftDeleted ? OperationType.Deleted : OperationType.Updated;
                 break;
             case EntityState.Deleted:
                 auditEntry.OperationType = OperationType.Deleted;
@@ -119,18 +123,25 @@ public static class EntityEntryExtensions
                 return null;
         }
 
+        bool hasCompositeKey = entityEntry.Properties.Count(p => p.Metadata.IsPrimaryKey()) > 1;
+        List<string> primaryKeyParts = [];
+
         foreach (PropertyEntry propertyEntry in entityEntry.Properties)
         {
             object? currentValue = propertyEntry.CurrentValue;
+            object? originalValue = propertyEntry.OriginalValue;
 
             if (propertyEntry.Metadata.IsPrimaryKey())
             {
-                auditEntry.PrimaryKey = currentValue?.ToString();
+                primaryKeyParts.Add(
+                    hasCompositeKey
+                        ? $"{propertyEntry.Metadata.Name}={currentValue}"
+                        : currentValue?.ToString() ?? string.Empty
+                );
                 continue;
             }
 
             string propertyName = propertyEntry.Metadata.Name;
-            object? originalValue = propertyEntry.OriginalValue;
 
             switch (entityEntry.State)
             {
@@ -138,25 +149,29 @@ public static class EntityEntryExtensions
                     auditEntry.NewValues[propertyName] = currentValue;
                     break;
                 case EntityState.Modified:
-                    if (propertyEntry.IsModified)
-                        if (originalValue is not null && !originalValue.Equals(currentValue) ||
-                            originalValue is null && currentValue is not null)
-                        {
-                            auditEntry.OldValues[propertyName] = originalValue;
-                            auditEntry.NewValues[propertyName] = currentValue;
-                        }
+                    if (propertyEntry.IsModified && !Equals(originalValue, currentValue))
+                    {
+                        auditEntry.OldValues[propertyName] = originalValue;
+                        auditEntry.NewValues[propertyName] = currentValue;
+                    }
 
+                    break;
+                case EntityState.Deleted:
+                    auditEntry.OldValues[propertyName] = originalValue;
                     break;
             }
         }
 
+        if (primaryKeyParts.Count > 0)
+            auditEntry.PrimaryKey = string.Join(",", primaryKeyParts);
+
         Guid? transactionId = entityEntry.Context.Database.CurrentTransaction?.TransactionId;
         if (!string.IsNullOrWhiteSpace(transactionId?.ToString()))
-            auditEntry.Metadata.Add("TransactionId", transactionId);
+            auditEntry.Metadata["TransactionId"] = transactionId;
 
         string? correlationId = correlationIdAccessor.TryGetCorrelationId();
         if (!string.IsNullOrWhiteSpace(correlationId))
-            auditEntry.Metadata.Add("CorrelationId", correlationId);
+            auditEntry.Metadata["CorrelationId"] = correlationId;
 
         return auditEntry;
     }

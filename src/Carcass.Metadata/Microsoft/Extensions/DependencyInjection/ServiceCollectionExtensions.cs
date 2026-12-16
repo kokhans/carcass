@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -21,11 +21,15 @@
 // SOFTWARE.
 
 using Carcass.Core;
+using Carcass.Core.Accessors.TenantId.Abstracts;
 using Carcass.Metadata.Accessors.AdHoc;
 using Carcass.Metadata.Accessors.AdHoc.Abstracts;
 using Carcass.Metadata.Options;
 using Carcass.Metadata.Stores;
 using Carcass.Metadata.Stores.Abstracts;
+using Carcass.Metadata.Validation;
+using Carcass.Metadata.Validation.Abstracts;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 // ReSharper disable UnusedMember.Global
 // ReSharper disable UnusedType.Global
@@ -37,7 +41,7 @@ namespace Microsoft.Extensions.DependencyInjection;
 ///     Provides extension methods to add and configure services related to Carcass metadata in the
 ///     dependency injection container.
 /// </summary>
-public static class ServiceCollectionExtension
+public static class ServiceCollectionExtensions
 {
     /// <summary>
     ///     Registers the InMemoryMetadataStore service for use as an implementation of IMetadataStore.
@@ -55,7 +59,15 @@ public static class ServiceCollectionExtension
     {
         ArgumentVerifier.NotNull(services, nameof(services));
 
-        return services.AddSingleton<IMetadataStore, InMemoryMetadataStore>();
+        services.TryAddSingleton<IMetadataValidator, MetadataValidator>();
+        services.AddSingleton<IMetadataStore>(serviceProvider =>
+            new InMemoryMetadataStore(
+                serviceProvider.GetService<IMetadataValidator>(),
+                serviceProvider.GetService<ITenantIdAccessor>()
+            )
+        );
+
+        return services;
     }
 
     /// <summary>

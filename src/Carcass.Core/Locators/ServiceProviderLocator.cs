@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -155,9 +155,9 @@ public sealed class ServiceProviderLocator
     /// </returns>
     public IReadOnlyCollection<TService>? GetOptionalServices<TService>()
     {
-        IList<TService> services = _serviceProvider.GetServices<TService>().ToList();
+        List<TService> services = _serviceProvider.GetServices<TService>().ToList();
 
-        return services.Any() ? services.AsReadOnlyCollection() : null;
+        return services.Count > 0 ? services.AsReadOnlyCollection() : null;
     }
 
     /// <summary>
@@ -170,8 +170,8 @@ public sealed class ServiceProviderLocator
     /// </exception>
     public IReadOnlyCollection<TService> GetRequiredServices<TService>() where TService : notnull
     {
-        IList<TService> services = _serviceProvider.GetServices<TService>().ToList();
-        if (services.Any())
+        List<TService> services = _serviceProvider.GetServices<TService>().ToList();
+        if (services.Count > 0)
             return services.AsReadOnlyCollection();
 
         throw new InvalidOperationException(

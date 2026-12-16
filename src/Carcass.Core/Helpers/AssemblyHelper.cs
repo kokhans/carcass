@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -55,11 +55,68 @@ public static class AssemblyHelper
     {
         ArgumentVerifier.NotNull(searchPattern, nameof(searchPattern));
 
-        return Directory
-            .GetFiles(AppDomain.CurrentDomain.BaseDirectory, searchPattern)
-            .Select(AssemblyLoadContext.Default.LoadFromAssemblyPath)
-            .ToList()
-            .AsReadOnlyCollection();
+        string baseDirectory = AppDomain.CurrentDomain.BaseDirectory;
+        if (!Directory.Exists(baseDirectory))
+            return new List<Assembly>().AsReadOnlyCollection();
+
+        Dictionary<string, Assembly> assembliesByName = AppDomain.CurrentDomain.GetAssemblies()
+            .Where(assembly => !assembly.IsDynamic && !string.IsNullOrWhiteSpace(assembly.GetName().Name))
+            .GroupBy(assembly => assembly.GetName().Name!, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                group => group.Key,
+                group => group.First(),
+                StringComparer.OrdinalIgnoreCase
+            );
+
+        List<Assembly> result = [];
+        foreach (string path in Directory.EnumerateFiles(baseDirectory, searchPattern))
+        {
+            if (!string.Equals(Path.GetExtension(path), ".dll", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            AssemblyName assemblyName;
+            try
+            {
+                assemblyName = AssemblyName.GetAssemblyName(Path.GetFullPath(path));
+            }
+            catch (Exception exception) when (
+                exception is BadImageFormatException or FileLoadException or IOException or UnauthorizedAccessException
+            )
+            {
+                continue;
+            }
+
+            string? name = assemblyName.Name;
+            if (string.IsNullOrWhiteSpace(name))
+                continue;
+
+            if (assembliesByName.TryGetValue(name, out Assembly? loadedAssembly))
+            {
+                if (!result.Contains(loadedAssembly))
+                    result.Add(loadedAssembly);
+                continue;
+            }
+
+            try
+            {
+                Assembly assembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.GetFullPath(path));
+                assembliesByName[name] = assembly;
+                result.Add(assembly);
+            }
+            catch (Exception exception) when (
+                exception is FileLoadException or BadImageFormatException or IOException or UnauthorizedAccessException
+            )
+            {
+                Assembly? loaded = AppDomain.CurrentDomain.GetAssemblies()
+                    .FirstOrDefault(assembly =>
+                        string.Equals(assembly.GetName().Name, name, StringComparison.OrdinalIgnoreCase)
+                    );
+                if (loaded is not null && !result.Contains(loaded))
+                    result.Add(loaded);
+            }
+        }
+
+        return result.AsReadOnlyCollection();
     }
 
     /// <summary>
@@ -83,17 +140,34 @@ public static class AssemblyHelper
         Func<TypeInfo, bool>? filter = null
     )
     {
-        if (source is null || !source.Any())
+        if (source is null || source.Count == 0)
             return null;
 
-        ArgumentVerifier.NotNull(source, nameof(source));
+        List<TypeInfo> typeInfos = [];
+        foreach (Assembly assembly in source)
+        {
+            if (assembly is null)
+                continue;
 
-        IEnumerable<TypeInfo> query = source.SelectMany(a => a.DefinedTypes);
+            IEnumerable<Type> types;
+            try
+            {
+                types = assembly.GetTypes();
+            }
+            catch (ReflectionTypeLoadException exception)
+            {
+                types = exception.Types.OfType<Type>();
+            }
 
-        if (filter is not null)
-            query = query.Where(filter);
+            foreach (Type type in types)
+            {
+                TypeInfo typeInfo = type.GetTypeInfo();
+                if (filter is null || filter(typeInfo))
+                    typeInfos.Add(typeInfo);
+            }
+        }
 
-        return query.ToList().AsReadOnlyCollection();
+        return typeInfos.AsReadOnlyCollection();
     }
 
     /// <summary>
@@ -125,12 +199,13 @@ public static class AssemblyHelper
         Func<TypeInfo, bool>? filter = null
     )
     {
-        if (source is null || !source.Any() || string.IsNullOrWhiteSpace(value))
+        if (source is null || source.Count == 0 || string.IsNullOrWhiteSpace(value))
             return null;
 
         return GetTypeInfosFromLoadedAssemblies(source, filter)?
-            .SingleOrDefault(ti =>
-                ti.FullName is not null && ti.FullName.Equals(value, StringComparison.InvariantCultureIgnoreCase)
+            .FirstOrDefault(typeInfo =>
+                typeInfo.FullName is not null &&
+                typeInfo.FullName.Equals(value, StringComparison.OrdinalIgnoreCase)
             );
     }
 
@@ -214,23 +289,20 @@ public static class AssemblyHelper
     /// </exception>
     public static string? GetCallingClassNamespace()
     {
-        string? @namespace;
-        Type? declaringType;
-        int skipFrames = 2;
-        do
+        StackTrace stackTrace = new(1, false);
+        for (int i = 0; i < stackTrace.FrameCount; i++)
         {
-            MethodBase? method = new StackFrame(skipFrames, false).GetMethod();
+            MethodBase? method = stackTrace.GetFrame(i)?.GetMethod();
             if (method is null)
-                return null;
+                continue;
 
-            declaringType = method.DeclaringType;
-            if (declaringType is null)
-                return method.Name;
+            Type? declaringType = method.DeclaringType;
+            if (declaringType is null || declaringType == typeof(AssemblyHelper))
+                continue;
 
-            skipFrames++;
-            @namespace = declaringType.Namespace;
-        } while (declaringType.Module.Name.Equals("mscorlib.dll", StringComparison.OrdinalIgnoreCase));
+            return declaringType.Namespace;
+        }
 
-        return @namespace;
+        return null;
     }
 }

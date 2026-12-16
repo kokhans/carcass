@@ -1,6 +1,6 @@
-﻿// MIT License
+// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -20,8 +20,11 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Diagnostics.CodeAnalysis;
+using System.Text;
 using Carcass.Core;
 using Carcass.Yaml.YamlDotNet.Providers.Abstracts;
+using YamlDotNet.Core;
 using YamlDotNet.Serialization;
 
 // ReSharper disable ReturnTypeCanBeNotNullable
@@ -34,23 +37,7 @@ namespace Carcass.Yaml.YamlDotNet.Providers;
 /// </summary>
 public sealed class YamlDotNetProvider : IYamlDotNetProvider
 {
-    /// <summary>
-    ///     Represents the deserialization functionality for YAML data.
-    ///     Used to convert YAML strings into C# objects.
-    /// </summary>
     private readonly IDeserializer _deserializer;
-
-    /// <summary>
-    ///     Represents the serializer instance used to convert objects into
-    ///     their YAML string representation within the context of the provider.
-    /// </summary>
-    /// <remarks>
-    ///     This field is utilized internally for serialization operations, leveraging
-    ///     the YamlDotNet library's implementation of ISerializer.
-    /// </remarks>
-    /// <exception cref="System.ArgumentNullException">
-    ///     Thrown during the provider's instantiation if the serializer dependency is null.
-    /// </exception>
     private readonly ISerializer _serializer;
 
     /// <summary>
@@ -68,42 +55,101 @@ public sealed class YamlDotNetProvider : IYamlDotNetProvider
     /// <summary>
     ///     Attempts to deserialize a YAML string into an object of the specified type.
     /// </summary>
-    /// <typeparam name="T">The type of the object to deserialize to. Must be a reference type.</typeparam>
+    /// <typeparam name="T">The type of the object to deserialize.</typeparam>
     /// <param name="yaml">The YAML string to deserialize.</param>
-    /// <returns>The deserialized object of type <typeparamref name="T" />, or null if deserialization fails.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when the <paramref name="yaml" /> parameter is null.</exception>
-    public T? TryDeserialize<T>(string yaml) where T : class
+    /// <returns>The deserialized value, or default when deserialization fails.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="yaml" /> is null.</exception>
+    public T? TryDeserialize<T>(string yaml)
     {
         ArgumentVerifier.NotNull(yaml, nameof(yaml));
 
-        return _deserializer.Deserialize<T>(yaml);
+        return TryDeserialize<T>(yaml, out T? value) ? value : default;
     }
 
     /// <summary>
     ///     Attempts to deserialize a YAML string into an object of the specified type.
     /// </summary>
-    /// <param name="yaml">The YAML string to be deserialized.</param>
-    /// <param name="type">The target type to deserialize into.</param>
-    /// <returns>
-    ///     An instance of the specified type if deserialization is successful; otherwise, null.
-    /// </returns>
-    /// <exception cref="ArgumentNullException">Thrown when the <paramref name="yaml" /> parameter is null.</exception>
-    public object? TryDeserialize(string yaml, Type type)
+    /// <typeparam name="T">The type of the object to deserialize.</typeparam>
+    /// <param name="yaml">The YAML string to deserialize.</param>
+    /// <param name="value">The deserialized value when successful.</param>
+    /// <returns><c>true</c> if deserialization succeeded; otherwise, <c>false</c>.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="yaml" /> is null.</exception>
+    public bool TryDeserialize<T>(string yaml, [MaybeNullWhen(false)] out T value)
     {
         ArgumentVerifier.NotNull(yaml, nameof(yaml));
 
-        return _deserializer.Deserialize(yaml, type);
+        try
+        {
+            T? result = _deserializer.Deserialize<T>(yaml);
+            if (result is null)
+            {
+                value = default!;
+                return false;
+            }
+
+            value = result;
+            return true;
+        }
+        catch (YamlException)
+        {
+            value = default!;
+            return false;
+        }
+    }
+
+    /// <summary>
+    ///     Attempts to deserialize a YAML string into an object of the specified type.
+    /// </summary>
+    /// <param name="yaml">The YAML string to deserialize.</param>
+    /// <param name="type">The target type for deserialization.</param>
+    /// <returns>The deserialized object if successful; otherwise, null.</returns>
+    /// <exception cref="ArgumentNullException">
+    ///     Thrown when <paramref name="yaml" /> or <paramref name="type" /> is null.
+    /// </exception>
+    public object? TryDeserialize(string yaml, Type type)
+    {
+        ArgumentVerifier.NotNull(yaml, nameof(yaml));
+        ArgumentVerifier.NotNull(type, nameof(type));
+
+        return TryDeserialize(yaml, type, out object? value) ? value : null;
+    }
+
+    /// <summary>
+    ///     Attempts to deserialize a YAML string into an object of the specified type.
+    /// </summary>
+    /// <param name="yaml">The YAML string to deserialize.</param>
+    /// <param name="type">The target type for deserialization.</param>
+    /// <param name="value">The deserialized value when successful.</param>
+    /// <returns><c>true</c> if deserialization succeeded; otherwise, <c>false</c>.</returns>
+    /// <exception cref="ArgumentNullException">
+    ///     Thrown when <paramref name="yaml" /> or <paramref name="type" /> is null.
+    /// </exception>
+    public bool TryDeserialize(string yaml, Type type, out object? value)
+    {
+        ArgumentVerifier.NotNull(yaml, nameof(yaml));
+        ArgumentVerifier.NotNull(type, nameof(type));
+
+        try
+        {
+            value = _deserializer.Deserialize(yaml, type);
+            return value is not null;
+        }
+        catch (YamlException)
+        {
+            value = null;
+            return false;
+        }
     }
 
     /// <summary>
     ///     Deserializes a YAML string into an object of the specified type.
     /// </summary>
-    /// <typeparam name="T">The type of object to deserialize the YAML string into.</typeparam>
-    /// <param name="yaml">The YAML string to be deserialized. Must not be null or empty.</param>
-    /// <returns>The deserialized object of type <typeparamref name="T" />.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when the <paramref name="yaml" /> parameter is null.</exception>
-    /// <exception cref="InvalidOperationException">Thrown when the deserialized data is null.</exception>
-    public T Deserialize<T>(string yaml) where T : class
+    /// <typeparam name="T">The type of object to deserialize into.</typeparam>
+    /// <param name="yaml">The YAML string to deserialize.</param>
+    /// <returns>The deserialized object.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="yaml" /> is null.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when deserialization yields a null object.</exception>
+    public T Deserialize<T>(string yaml)
     {
         ArgumentVerifier.NotNull(yaml, nameof(yaml));
 
@@ -111,35 +157,103 @@ public sealed class YamlDotNetProvider : IYamlDotNetProvider
     }
 
     /// <summary>
-    ///     Deserializes a YAML-formatted string into an object of the specified type.
+    ///     Deserializes a YAML string into an object of the specified type.
     /// </summary>
-    /// <param name="yaml">The YAML string to deserialize. Cannot be null or empty.</param>
-    /// <param name="type">The target type to which the YAML string will be deserialized. Cannot be null.</param>
-    /// <returns>An object of the specified type representing the deserialized YAML string.</returns>
+    /// <param name="yaml">The YAML string to deserialize.</param>
+    /// <param name="type">The target type to deserialize into.</param>
+    /// <returns>The deserialized object.</returns>
     /// <exception cref="ArgumentNullException">
     ///     Thrown when <paramref name="yaml" /> or <paramref name="type" /> is null.
     /// </exception>
-    /// <exception cref="InvalidOperationException">
-    ///     Thrown when the deserialization process does not produce a valid object.
-    /// </exception>
+    /// <exception cref="InvalidOperationException">Thrown when deserialization produces a null object.</exception>
     public object Deserialize(string yaml, Type type)
     {
         ArgumentVerifier.NotNull(yaml, nameof(yaml));
+        ArgumentVerifier.NotNull(type, nameof(type));
 
-        return TryDeserialize(yaml, type) ?? throw new InvalidOperationException("Data is null.");
+        if (!TryDeserialize(yaml, type, out object? value) || value is null)
+            throw new InvalidOperationException("Data is null.");
+
+        return value;
     }
 
     /// <summary>
-    ///     Serializes an object of type <typeparamref name="T" /> into a YAML-formatted string.
+    ///     Serializes an object into a YAML string.
     /// </summary>
-    /// <typeparam name="T">The type of the object to serialize. The type must be a reference type.</typeparam>
-    /// <param name="data">The object to serialize. It must not be null.</param>
-    /// <returns>A string containing the YAML representation of the object.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when the <paramref name="data" /> is null.</exception>
-    public string Serialize<T>(T data) where T : class
+    /// <typeparam name="T">The type of the object to serialize.</typeparam>
+    /// <param name="data">The object to serialize.</param>
+    /// <returns>The YAML representation of the object.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="data" /> is null.</exception>
+    public string Serialize<T>(T data)
     {
-        ArgumentVerifier.NotNull(data, nameof(data));
+        if (data is null)
+            throw new ArgumentNullException(nameof(data));
 
         return _serializer.Serialize(data);
+    }
+
+    /// <summary>
+    ///     Asynchronously attempts to deserialize YAML from a readable stream.
+    /// </summary>
+    /// <typeparam name="T">The type to deserialize into.</typeparam>
+    /// <param name="stream">The readable stream containing YAML.</param>
+    /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
+    /// <returns>The deserialized value, or default when deserialization fails.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="stream" /> is null.</exception>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="stream" /> is not readable.</exception>
+    public async Task<T?> TryDeserializeAsync<T>(
+        Stream stream,
+        CancellationToken cancellationToken = default
+    )
+    {
+        ArgumentVerifier.NotNull(stream, nameof(stream));
+        if (!stream.CanRead)
+            throw new ArgumentException("The stream must be readable.", nameof(stream));
+
+        using StreamReader reader = new(
+            stream,
+            Encoding.UTF8,
+            detectEncodingFromByteOrderMarks: true,
+            bufferSize: 1024,
+            leaveOpen: true
+        );
+        string yaml = await reader.ReadToEndAsync(cancellationToken);
+
+        return TryDeserialize<T>(yaml);
+    }
+
+    /// <summary>
+    ///     Asynchronously serializes an object as YAML to a writable stream.
+    /// </summary>
+    /// <typeparam name="T">The type of the object to serialize.</typeparam>
+    /// <param name="data">The object to serialize.</param>
+    /// <param name="destination">The writable destination stream.</param>
+    /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
+    /// <returns>A task representing the asynchronous operation.</returns>
+    /// <exception cref="ArgumentNullException">
+    ///     Thrown when <paramref name="data" /> or <paramref name="destination" /> is null.
+    /// </exception>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="destination" /> is not writable.</exception>
+    public async Task SerializeAsync<T>(
+        T data,
+        Stream destination,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (data is null)
+            throw new ArgumentNullException(nameof(data));
+        ArgumentVerifier.NotNull(destination, nameof(destination));
+        if (!destination.CanWrite)
+            throw new ArgumentException("The destination stream must be writable.", nameof(destination));
+
+        string yaml = _serializer.Serialize(data);
+        using StreamWriter writer = new(
+            destination,
+            new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
+            bufferSize: 1024,
+            leaveOpen: true
+        );
+        await writer.WriteAsync(yaml.AsMemory(), cancellationToken);
+        await writer.FlushAsync(cancellationToken);
     }
 }
