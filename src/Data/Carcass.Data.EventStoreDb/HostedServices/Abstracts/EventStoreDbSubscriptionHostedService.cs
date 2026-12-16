@@ -309,7 +309,11 @@ public abstract class EventStoreDbSubscriptionHostedService : IHostedService
                         List<ResolvedEvent> resolvedEvents = [];
                         try
                         {
-                            resolvedEvents = await readStreamResult.ToListAsync(cancellationToken);
+                            await foreach (ResolvedEvent resolvedEvent in readStreamResult.WithCancellation(
+                                               cancellationToken
+                                           )
+                                       )
+                                resolvedEvents.Add(resolvedEvent);
                         }
                         catch (StreamNotFoundException)
                         {

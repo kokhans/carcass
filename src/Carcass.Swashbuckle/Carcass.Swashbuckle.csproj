@@ -6,8 +6,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="7.2.0"/>
-    <PackageReference Include="Swashbuckle.AspNetCore.Newtonsoft" Version="7.2.0"/>
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="11.0.1"/>
+    <PackageReference Include="Swashbuckle.AspNetCore.Newtonsoft" Version="11.0.1"/>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="11.0.1"/>
   </ItemGroup>
 
   <ItemGroup>
@@ -15,7 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Update="Microsoft.SourceLink.GitHub" Version="8.0.0"/>
+    <PackageReference Update="Microsoft.SourceLink.GitHub" Version="11.0.101"/>
   </ItemGroup>
 
 </Project>

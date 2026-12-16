@@ -66,7 +66,11 @@ public static class EventStoreClientExtensions
 
         try
         {
-            return await readStreamResult.ToListAsync(cancellationToken);
+            List<ResolvedEvent> resolvedEvents = [];
+            await foreach (ResolvedEvent resolvedEvent in readStreamResult.WithCancellation(cancellationToken))
+                resolvedEvents.Add(resolvedEvent);
+
+            return resolvedEvents;
         }
         catch (StreamNotFoundException)
         {

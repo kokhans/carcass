@@ -6,9 +6,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="EventStore.Client.Grpc.PersistentSubscriptions" Version="23.3.8"/>
-    <PackageReference Include="EventStore.Client.Grpc.Streams" Version="23.3.8"/>
-    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="9.0.2"/>
+    <PackageReference Include="EventStore.Client.Grpc.PersistentSubscriptions" Version="23.3.9"/>
+    <PackageReference Include="EventStore.Client.Grpc.Streams" Version="23.3.9"/>
   </ItemGroup>
 
   <ItemGroup>
@@ -19,7 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Update="Microsoft.SourceLink.GitHub" Version="8.0.0"/>
+    <PackageReference Update="Microsoft.SourceLink.GitHub" Version="11.0.101"/>
   </ItemGroup>
 
 </Project>

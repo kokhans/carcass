@@ -21,7 +21,7 @@
 // SOFTWARE.
 
 using System.Reflection;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using Swashbuckle.AspNetCore.SwaggerGen;
 
 // ReSharper disable ClassNeverInstantiated.Global
@@ -47,7 +47,7 @@ public sealed class SwashbuckleExcludeSchemaFilter : ISchemaFilter
     ///     Thrown if the <paramref name="context" /> or its <see cref="SchemaFilterContext.Type" />
     ///     property is null.
     /// </exception>
-    public void Apply(OpenApiSchema? schema, SchemaFilterContext context)
+    public void Apply(IOpenApiSchema? schema, SchemaFilterContext context)
     {
         if (schema?.Properties is null)
             return;

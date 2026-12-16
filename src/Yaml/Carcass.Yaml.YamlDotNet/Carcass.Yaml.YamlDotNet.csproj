@@ -6,7 +6,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="YamlDotNet" Version="16.3.0"/>
+    <PackageReference Include="YamlDotNet" Version="18.1.1"/>
   </ItemGroup>
 
   <ItemGroup>
@@ -15,7 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Update="Microsoft.SourceLink.GitHub" Version="8.0.0"/>
+    <PackageReference Update="Microsoft.SourceLink.GitHub" Version="11.0.101"/>
   </ItemGroup>
 
 </Project>

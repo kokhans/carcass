@@ -22,7 +22,7 @@
 
 using Carcass.Core;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using Swashbuckle.AspNetCore.SwaggerGen;
 
 namespace Carcass.Swashbuckle.Security.Requirements;
@@ -48,19 +48,9 @@ public static class BearerSecurityRequirementDescriptor
     {
         ArgumentVerifier.NotNull(swaggerOptions, nameof(swaggerOptions));
 
-        swaggerOptions.AddSecurityRequirement(new OpenApiSecurityRequirement
+        swaggerOptions.AddSecurityRequirement(document => new OpenApiSecurityRequirement
             {
-                {
-                    new OpenApiSecurityScheme
-                    {
-                        Reference = new OpenApiReference
-                        {
-                            Type = ReferenceType.SecurityScheme,
-                            Id = "Bearer"
-                        }
-                    },
-                    new List<string>()
-                }
+                [new OpenApiSecuritySchemeReference("Bearer", document)] = []
             }
         );
     }

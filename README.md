@@ -1,8 +1,6 @@
-# Carcass [![GitHub](https://img.shields.io/github/license/kokhans/carcass?style=flat-square)](LICENSE)
+﻿# Carcass [![GitHub](https://img.shields.io/github/license/kokhans/carcass?style=flat-square)](LICENSE)
 
-**Carcass** is a **free, open-source, community-driven infrastructure framework** built on **.NET 9** for creating **modern, scalable applications**.
-
-<img src="./docs/images/carcass-logo.png" alt="Carcass Logo" />
+**Carcass** is a **free, open-source, community-driven infrastructure framework** built on **.NET 11** for creating **modern, scalable applications**.
 
 ## ✨ Features
 
@@ -42,13 +40,13 @@ Carcass includes **real-time capabilities** built with **SignalR**, enabling **i
 
 ### 🔒️ Security
 
-Carcass includes built-in **authentication, authorization**, and **data protection**, with support for **Firebase Authentication**, ensuring **robust security measures**.
+Carcass includes built-in **authentication, authorization**, and **data protection**, ensuring **robust security measures**.
 
 ## 🚀 Getting Started
 
 ### ✅ Prerequisites
 
-- [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0)
+- [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
 - [Visual Studio 2022](https://visualstudio.microsoft.com/vs/), [Rider](https://www.jetbrains.com/rider/),
   or [Visual Studio Code](https://code.visualstudio.com/)
 
@@ -73,47 +71,28 @@ To pack and publish NuGet packages locally, use the provided `NuGetPackAndPublis
 1. Open a **PowerShell terminal** at the root of the project.
 2. Run the following command:
 
-   ```powershell
-   ./scripts/NuGetPackAndPublish.ps1 -V '<Version>'
-   ```
+    ```powershell
+    ./scripts/NuGetPackAndPublish.ps1 -V '<Version>'
+    ```
 
-   Replace `<Version>` with the **package version** (e.g., `'1.0.0'`, `'1.0.0-beta1'`). **Note** the single quotes around the version.
+    Replace `<Version>` with the **package version** (e.g., `'1.0.0'`, `'1.0.0-beta1'`). **Note** the single quotes around the version.
 
 3. The packaged files will be saved in the `nupkgs` directory and added to the local **NuGet repository** (`C:/NuGet/packages` by default).
-
-### ⭐ Carcass Samples
-
-#### Carcass in Azure Functions
-
-An example of using the **Carcass framework** with **Azure Functions** can be found in the [`Carcass.Sample.AzureFunctions`](./samples/Carcass.Sample.AzureFunctions/README.md) project. This sample demonstrates how Carcass can be implemented with **Azure's serverless computing model**, including features like dependency injection, Entity Framework Core, Firebase Authentication, and the usage of Azure's `FunctionContext` accessor for working with the function's execution context.
 
 ## 📦 Packages
 
 - [Carcass.Core](https://www.nuget.org/packages/Carcass.Core) – Core **abstractions, interfaces, and types** used by **Carcass.\*** libraries.
 
-### Azure
-
-- [Carcass.Azure.Functions](https://www.nuget.org/packages/Carcass.Azure.Functions) – Features for **execution control, state management, and workflow coordination** in **Azure Functions**.
-
 ### Data
 
 - [Carcass.Data.Core](https://www.nuget.org/packages/Carcass.Data.Core) – **Domain-Driven Design, CQRS, and Event Sourcing** core **abstractions, interfaces, and types** used by **Carcass.Data.\*** libraries.
-- [Carcass.Data.Elasticsearch](https://www.nuget.org/packages/Carcass.Data.Elasticsearch) – **Domain-Driven Design, CQRS, and Event Sourcing** built with **Elasticsearch**.
 - [Carcass.Data.EntityFrameworkCore](https://www.nuget.org/packages/Carcass.Data.EntityFrameworkCore) – **Domain-Driven Design, CQRS, and Event Sourcing** built with **Entity Framework Core**.
 - [Carcass.Data.EventStoreDb](https://www.nuget.org/packages/Carcass.Data.EventStoreDb) – **Domain-Driven Design, CQRS, and Event Sourcing** built with **EventStoreDB**.
-- [Carcass.Data.Firestore](https://www.nuget.org/packages/Carcass.Data.Firestore) – **Domain-Driven Design, CQRS, and Event Sourcing** built with **Firebase Firestore**.
 - [Carcass.Data.MongoDb](https://www.nuget.org/packages/Carcass.Data.MongoDb) – **Domain-Driven Design, CQRS, and Event Sourcing** built with **MongoDB**.
-
-### Firebase
-
-- [Carcass.Firebase.Core](https://www.nuget.org/packages/Carcass.Firebase.Core) – **Firebase authentication** core **abstractions, interfaces, and types** used by **Carcass.Firebase.\*** libraries.
-- [Carcass.Firebase.AspNetCore](https://www.nuget.org/packages/Carcass.Firebase.AspNetCore) – **Firebase authentication** built with **ASP.NET Core**.
-- [Carcass.Firebase.AzureFunctions](https://www.nuget.org/packages/Carcass.Firebase.AzureFunctions) – **Firebase authentication** built with **Azure Functions**.
 
 ### JSON
 
 - [Carcass.Json.Core](https://www.nuget.org/packages/Carcass.Json.Core) – **JSON serialization, deserialization, and transformation** core **abstractions, interfaces, and types** used by **Carcass.Json.\*** libraries.
-- [Carcass.Json.NewtonsoftJson](https://www.nuget.org/packages/Carcass.Json.NewtonsoftJson) – **JSON serialization, deserialization, and transformation** built with **Newtonsoft.Json**.
 - [Carcass.Json.SystemTextJson](https://www.nuget.org/packages/Carcass.Json.SystemTextJson) – **JSON serialization, deserialization, and transformation** built with **System.Text.Json**.
 
 ### HTTP
@@ -123,12 +102,6 @@ An example of using the **Carcass framework** with **Azure Functions** can be fo
 ### Logging
 
 - [Carcass.Logging](https://www.nuget.org/packages/Carcass.Logging) – **High-performance logging adapter** built for **.NET Core logging infrastructure**.
-
-### Media
-
-- [Carcass.Media.Core](https://www.nuget.org/packages/Carcass.Media.Core) – **Media file storage, processing, and metadata management** core **abstractions, interfaces, and types** used by **Carcass.Media.\*** libraries.
-- [Carcass.Media.AzureBlobs](https://www.nuget.org/packages/Carcass.Media.AzureBlobs) – **Media file storage, processing, and metadata management** built with **Azure Blob Storage**.
-- [Carcass.Media.Cloudinary](https://www.nuget.org/packages/Carcass.Media.Cloudinary) – **Media file storage, processing, and metadata management** built with **Cloudinary**.
 
 ### Metadata
 
