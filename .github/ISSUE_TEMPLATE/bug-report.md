@@ -1,10 +1,9 @@
----
+﻿---
 name: Bug Report
 about: Report a bug or unexpected behavior in Carcass
 title: "[Bug]: "
 labels: bug
 assignees: kokhans
-
 ---
 
 ## Description
