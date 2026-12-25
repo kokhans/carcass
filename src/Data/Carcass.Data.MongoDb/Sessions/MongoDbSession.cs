@@ -91,6 +91,19 @@ public sealed partial class MongoDbSession : IMongoDbSession
     public BsonDocument? TransactionId { get; private set; }
 
     /// <summary>
+    ///     Gets a value indicating whether a transaction is currently active.
+    /// </summary>
+    public bool HasActiveTransaction => _clientSessionHandle is not null;
+
+    /// <summary>
+    ///     Begins a new transaction asynchronously using provider defaults.
+    /// </summary>
+    /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public Task BeginTransactionAsync(CancellationToken cancellationToken = default) =>
+        BeginTransactionAsync(null, null, cancellationToken);
+
+    /// <summary>
     ///     Begins a new transaction asynchronously in the MongoDB session with optional session and transaction settings.
     /// </summary>
     /// <param name="clientSessionOptions">Optional settings for configuring the client session.</param>
@@ -98,8 +111,8 @@ public sealed partial class MongoDbSession : IMongoDbSession
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
     public async Task BeginTransactionAsync(
-        ClientSessionOptions? clientSessionOptions = null,
-        TransactionOptions? transactionOptions = null,
+        ClientSessionOptions? clientSessionOptions,
+        TransactionOptions? transactionOptions,
         CancellationToken cancellationToken = default
     )
     {

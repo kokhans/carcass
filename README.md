@@ -23,8 +23,8 @@ The v3 release is native-only. Carcass does not ship Autofac packages, per-tenan
 
 ### Data Access
 
-- Provider-neutral sessions, unit of work, tenant data options, audit redaction, event sourcing, snapshots, checkpoints, outbox, inbox, and query specifications in `Carcass.Data.Core`.
-- Entity Framework Core provider with shared database, database-per-tenant, and schema-per-tenant isolation, global tenant filters, automatic assignment, protected updates, soft delete, audit v2, unit of work, event sourcing, snapshots, checkpoints, transactional outbox, and inbox in `Carcass.Data.EntityFrameworkCore`.
+- Provider-neutral transactional sessions, tenant data options, audit redaction, event sourcing, snapshots, checkpoints, outbox, inbox, and query specifications in `Carcass.Data.Core`.
+- Entity Framework Core provider with shared database, database-per-tenant, and schema-per-tenant isolation, global tenant filters, automatic assignment, protected updates, soft delete, audit v2, transactional sessions, event sourcing, snapshots, checkpoints, transactional outbox, and inbox in `Carcass.Data.EntityFrameworkCore`.
 - MongoDB provider with database-per-tenant and collection prefix isolation, tenant filters on every operation, soft delete, audit parity, event sourcing, snapshots, checkpoints, outbox, and inbox in `Carcass.Data.MongoDb`.
 
 ### HTTP and API Documentation

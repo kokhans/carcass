@@ -39,8 +39,8 @@ public interface IMongoDbTransactionSession : ITransactionalSession<BsonDocument
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
     Task BeginTransactionAsync(
-        ClientSessionOptions? clientSessionOptions = null,
-        TransactionOptions? transactionOptions = null,
+        ClientSessionOptions? clientSessionOptions,
+        TransactionOptions? transactionOptions,
         CancellationToken cancellationToken = default
     );
 }

@@ -1,6 +1,6 @@
 ﻿# Carcass.Data.EntityFrameworkCore
 
-Entity Framework Core provider for Carcass data contracts with tenant isolation, automatic filters, audit v2, soft delete, unit of work, event sourcing, snapshots, checkpoints, outbox, and inbox support.
+Entity Framework Core provider for Carcass data contracts with tenant isolation, automatic filters, audit v2, soft delete, transactional sessions, event sourcing, snapshots, checkpoints, outbox, and inbox support.
 
 ## Installation
 
@@ -84,7 +84,6 @@ services.AddScoped<AppDbContext>(serviceProvider =>
 });
 
 services.AddCarcassEntityFrameworkCoreSession<AppDbContext>();
-services.AddCarcassEntityFrameworkCoreUnitOfWork<AppDbContext>();
 services.AddCarcassEntityFrameworkCoreEventStore<AppDbContext>();
 services.AddCarcassEntityFrameworkCoreSnapshotRepository<AppDbContext>();
 services.AddCarcassEntityFrameworkCoreCheckpointRepository<AppDbContext>();

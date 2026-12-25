@@ -12,8 +12,8 @@ Carcass packages are designed to be composed through `Microsoft.Extensions.Depen
 | `Carcass.Metadata`                 | Validated, tenant-aware metadata and ad-hoc metadata                                                  | `AddCarcassInMemoryMetadataStore`, `AddCarcassAdHocMetadataAccessor`                                                                                                                                                     |
 | `Carcass.Multitenancy.Core`        | Tenant model, ambient context, scopes, stores, options, and resolution contracts                      | `AddCarcassMultitenancy<TTenant>`, `AddCarcassInMemoryTenantStore<TTenant>`, `AddCarcassTenantProvider<TTenant>`                                                                                                         |
 | `Carcass.Multitenancy.AspNetCore`  | ASP.NET Core strategies, middleware, request feature, and HTTP extensions                             | `AddCarcassMultitenancyAspNetCore<TTenant>`, `UseCarcassMultitenancy<TTenant>`                                                                                                                                           |
-| `Carcass.Data.Core`                | Sessions, unit of work, tenant data options, audit, event sourcing, outbox, inbox, and specifications | `AddCarcassTenantDataOptionsProvider`, `AddCarcassInMemoryOutboxStore`, `AddCarcassInMemoryInboxStore`, `AddCarcassEventSourcedAggregateRepository`                                                                      |
-| `Carcass.Data.EntityFrameworkCore` | Entity Framework Core provider with tenant isolation, audit, event sourcing, and outbox               | `AddCarcassEntityFrameworkCoreSession<TDbContext>`, `AddCarcassEntityFrameworkCoreUnitOfWork<TDbContext>`, `AddCarcassEntityFrameworkCoreEventStore<TDbContext>`, `AddCarcassEntityFrameworkCoreOutboxStore<TDbContext>` |
+| `Carcass.Data.Core`                | Transactional sessions, tenant data options, audit, event sourcing, outbox, inbox, and specifications | `AddCarcassTenantDataOptionsProvider`, `AddCarcassInMemoryOutboxStore`, `AddCarcassInMemoryInboxStore`, `AddCarcassEventSourcedAggregateRepository`                                                                      |
+| `Carcass.Data.EntityFrameworkCore` | Entity Framework Core provider with tenant isolation, audit, event sourcing, and outbox             | `AddCarcassEntityFrameworkCoreSession<TDbContext>`, `AddCarcassEntityFrameworkCoreEventStore<TDbContext>`, `AddCarcassEntityFrameworkCoreOutboxStore<TDbContext>` |
 | `Carcass.Data.MongoDb`             | MongoDB provider with tenant isolation, audit, event sourcing, and outbox                             | `AddCarcassMongoDb`, `AddCarcassMongoDbSession`, `AddCarcassMongoDbTenantSessionFactory`, `AddCarcassMongoDbOutboxStore`                                                                                                 |
 | `Carcass.OpenApi`                  | Native .NET 11 OpenAPI 3.2 documents, schemas, transformers, and UI index                             | `AddCarcassOpenApi`, `UseCarcassOpenApi`, `UseCarcassOpenApiUi`                                                                                                                                                          |
 | `Carcass.SignalR`                  | Typed hubs, publishers, envelopes, tenant targeting, outbox dispatch, and metrics                     | `AddCarcassSignalR`, `AddCarcassSignalRTenant<TTenant>`, `AddCarcassSignalRPublisher<THub>`                                                                                                                              |
@@ -166,7 +166,7 @@ services.AddCarcassInMemoryInboxStore();
 services.AddCarcassEventSourcedAggregateRepository();
 ```
 
-`Carcass.Data.Core` owns provider-neutral contracts for sessions, unit of work, tenant data options, audit redaction, event sourcing, snapshots, checkpoints, outbox, inbox, and query specifications.
+`Carcass.Data.Core` owns provider-neutral contracts for transactional sessions, tenant data options, audit redaction, event sourcing, snapshots, checkpoints, outbox, inbox, and query specifications.
 
 ### Entity Framework Core
 
@@ -175,7 +175,6 @@ using Carcass.Data.EntityFrameworkCore.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 
 services.AddCarcassEntityFrameworkCoreSession<MyDbContext>();
-services.AddCarcassEntityFrameworkCoreUnitOfWork<MyDbContext>();
 services.AddCarcassEntityFrameworkCoreEventStore<MyDbContext>();
 services.AddCarcassEntityFrameworkCoreSnapshotRepository<MyDbContext>();
 services.AddCarcassEntityFrameworkCoreCheckpointRepository<MyDbContext>();
@@ -196,7 +195,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 services.AddCarcassMongoDb(configuration);
 services.AddCarcassMongoDbSession();
-services.AddCarcassMongoDbUnitOfWork();
 services.AddCarcassMongoDbEventStore();
 services.AddCarcassMongoDbSnapshotRepository();
 services.AddCarcassMongoDbCheckpointRepository();

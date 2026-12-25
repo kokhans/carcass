@@ -40,7 +40,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 services.AddCarcassMongoDb(configuration);
 services.AddCarcassMongoDbSession();
-services.AddCarcassMongoDbUnitOfWork();
 services.AddCarcassMongoDbEventStore();
 services.AddCarcassMongoDbSnapshotRepository();
 services.AddCarcassMongoDbCheckpointRepository();
@@ -57,7 +56,7 @@ services.AddCarcassMongoDbTenantSessionFactory();
 
 - `AddCarcassMongoDb` registers `MongoClient` and `IMongoDatabase` from configuration.
 - `AddCarcassMongoDbSession` registers `IMongoDbSession` with scoped lifetime by default.
-- `AddCarcassMongoDbUnitOfWork`, `AddCarcassMongoDbEventStore`, `AddCarcassMongoDbOutboxStore`, and `AddCarcassMongoDbInboxStore` register Carcass data contracts.
+- `AddCarcassMongoDbEventStore`, `AddCarcassMongoDbOutboxStore`, and `AddCarcassMongoDbInboxStore` register Carcass data contracts.
 - `AddCarcassMongoDbSnapshotRepository` and `AddCarcassMongoDbCheckpointRepository` register snapshot and checkpoint repositories.
 - `AddCarcassMongoDbTenantSessionFactory` registers the tenant session factory.
 
@@ -84,7 +83,7 @@ services.AddCarcassMongoDbTenantSessionFactory();
 - `MongoDbSnapshotRepository` and `MongoDbCheckpointRepository` store snapshots and checkpoints.
 - `MongoDbOutboxStore` persists outbox messages and retries with attempt tracking.
 - `MongoDbInboxStore` provides idempotent message handling.
-- `MongoDbUnitOfWork` delegates transaction state to `IMongoDbSession` and exposes a non-empty transaction identifier while a transaction is active.
+- `IMongoDbSession` exposes `HasActiveTransaction`, `TransactionId`, `BeginTransactionAsync`, `CommitTransactionAsync`, and `RollbackTransactionAsync` as the transaction boundary for MongoDB operations.
 
 ## Limitations
 

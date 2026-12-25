@@ -33,7 +33,6 @@ using Carcass.Data.MongoDb.Outbox;
 using Carcass.Data.MongoDb.Sessions;
 using Carcass.Data.MongoDb.Sessions.Abstracts;
 using Carcass.Data.MongoDb.Tenancy;
-using Carcass.Data.MongoDb.UnitsOfWork;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using MongoDB.Bson;
@@ -358,38 +357,6 @@ public sealed class MongoDbTenantAndDataTests
         // Assert
         firstAttempt.ShouldBeTrue();
         duplicateAttempt.ShouldBeFalse();
-    }
-
-    [Fact]
-    public async Task GivenMongoUnitOfWork_WhenTransactionsRun_ThenShouldExposeTransactionState()
-    {
-        // Arrange
-        BsonDocument? transactionId = null;
-        Mock<IMongoDbSession> sessionMock = new();
-        sessionMock.SetupGet(session => session.TransactionId).Returns(() => transactionId);
-        sessionMock.Setup(session => session.BeginTransactionAsync(
-                It.IsAny<ClientSessionOptions?>(),
-                It.IsAny<TransactionOptions?>(),
-                It.IsAny<CancellationToken>()
-            ))
-            .Callback(() => transactionId = new BsonDocument("id", 1))
-            .Returns(Task.CompletedTask);
-        sessionMock.Setup(session => session.CommitTransactionAsync(It.IsAny<CancellationToken>()))
-            .Callback(() => transactionId = null)
-            .Returns(Task.CompletedTask);
-        using MongoDbUnitOfWork unitOfWork = new(sessionMock.Object);
-
-        // Act
-        await unitOfWork.BeginTransactionAsync();
-        Guid? observedTransactionId = unitOfWork.TransactionId;
-        bool active = unitOfWork.HasActiveTransaction;
-        await unitOfWork.CommitTransactionAsync();
-
-        // Assert
-        active.ShouldBeTrue();
-        observedTransactionId.ShouldNotBeNull();
-        unitOfWork.TransactionId.ShouldBeNull();
-        (await unitOfWork.SaveChangesAsync()).ShouldBe(0);
     }
 
     public sealed class TenantDocument : IIdentifiableDocument, ITenantifiableDocument, IMongoDbAuditableDocument, ISoftDeletableDocument

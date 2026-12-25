@@ -62,13 +62,26 @@ public sealed class EntityFrameworkCoreSession<TDbContext> : IEntityFrameworkCor
     public Guid? TransactionId { get; private set; }
 
     /// <summary>
+    ///     Gets a value indicating whether a transaction is currently active.
+    /// </summary>
+    public bool HasActiveTransaction => _dbContextTransaction is not null;
+
+    /// <summary>
+    ///     Begins a database transaction with the default isolation level.
+    /// </summary>
+    /// <param name="cancellationToken">A token to observe while waiting for the operation to complete.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public Task BeginTransactionAsync(CancellationToken cancellationToken = default) =>
+        BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
+
+    /// <summary>
     ///     Begins a database transaction with the specified isolation level.
     /// </summary>
     /// <param name="isolationLevel">The isolation level for the transaction.</param>
     /// <param name="cancellationToken">A token to observe while waiting for the operation to complete.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
     public async Task BeginTransactionAsync(
-        IsolationLevel isolationLevel = IsolationLevel.ReadCommitted,
+        IsolationLevel isolationLevel,
         CancellationToken cancellationToken = default
     )
     {

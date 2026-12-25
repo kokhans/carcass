@@ -36,8 +36,7 @@ public interface IRelationDatabaseTransactionalSession<out TTransactionId> : ITr
     ///     Begins a new database transaction asynchronously using the specified isolation level.
     /// </summary>
     /// <param name="isolationLevel">
-    ///     The isolation level for the transaction. Defaults to
-    ///     <see cref="System.Data.IsolationLevel.ReadCommitted" />.
+    ///     The isolation level for the transaction.
     /// </param>
     /// <param name="cancellationToken">
     ///     A cancellation token to observe while waiting for the task to complete. Defaults to
@@ -51,7 +50,7 @@ public interface IRelationDatabaseTransactionalSession<out TTransactionId> : ITr
     ///     Thrown if the operation is canceled via the cancellation token.
     /// </exception>
     Task BeginTransactionAsync(
-        IsolationLevel isolationLevel = IsolationLevel.ReadCommitted,
+        IsolationLevel isolationLevel,
         CancellationToken cancellationToken = default
     );
 }

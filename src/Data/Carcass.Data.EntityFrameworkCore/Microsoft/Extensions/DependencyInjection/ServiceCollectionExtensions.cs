@@ -29,7 +29,6 @@ using Carcass.Data.Core.Inbox.Abstracts;
 using Carcass.Data.Core.Outbox.Abstracts;
 using Carcass.Data.Core.Tenancy;
 using Carcass.Data.Core.Tenancy.Abstracts;
-using Carcass.Data.Core.UnitsOfWork.Abstracts;
 using Carcass.Data.EntityFrameworkCore.Checkpoints;
 using Carcass.Data.EntityFrameworkCore.DbContexts.Abstracts;
 using Carcass.Data.EntityFrameworkCore.EventStores;
@@ -40,7 +39,6 @@ using Carcass.Data.EntityFrameworkCore.Sessions.Abstracts;
 using Carcass.Data.EntityFrameworkCore.Snapshotting;
 using Carcass.Data.EntityFrameworkCore.Tenancy;
 using Carcass.Data.EntityFrameworkCore.Tenancy.Abstracts;
-using Carcass.Data.EntityFrameworkCore.UnitsOfWork;
 using Microsoft.EntityFrameworkCore;
 
 // ReSharper disable CheckNamespace
@@ -79,20 +77,6 @@ public static class ServiceCollectionExtensions
 
         return services
             .AddScoped<IEntityFrameworkCoreSession, EntityFrameworkCoreSession<TDbContext>>();
-    }
-
-    /// <summary>
-    ///     Registers the Entity Framework Core unit of work for the specified DbContext type.
-    /// </summary>
-    /// <typeparam name="TDbContext">The DbContext type.</typeparam>
-    /// <param name="services">The service collection.</param>
-    /// <returns>The same service collection.</returns>
-    public static IServiceCollection AddCarcassEntityFrameworkCoreUnitOfWork<TDbContext>(this IServiceCollection services)
-        where TDbContext : DbContext
-    {
-        ArgumentVerifier.NotNull(services, nameof(services));
-
-        return services.AddScoped<IUnitOfWork, EntityFrameworkCoreUnitOfWork<TDbContext>>();
     }
 
     /// <summary>

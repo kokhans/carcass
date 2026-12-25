@@ -43,6 +43,26 @@ public interface ITransactionalSession<out TTransactionId> : ISession
     /// </exception>
     TTransactionId? TransactionId { get; }
 
+    /// <summary>
+    ///     Gets a value indicating whether a transaction is currently active.
+    /// </summary>
+    bool HasActiveTransaction { get; }
+
+    // ReSharper disable once UnusedMember.Global
+    /// <summary>
+    ///     Begins a new transaction asynchronously using provider defaults.
+    /// </summary>
+    /// <param name="cancellationToken">
+    ///     A <see cref="CancellationToken" /> that can be used to observe while waiting for the operation to complete.
+    /// </param>
+    /// <returns>
+    ///     A task that represents the asynchronous operation.
+    /// </returns>
+    /// <exception cref="InvalidOperationException">
+    ///     Thrown if a transaction is already active.
+    /// </exception>
+    Task BeginTransactionAsync(CancellationToken cancellationToken = default);
+
     // ReSharper disable once UnusedMember.Global
     /// <summary>
     ///     Commits the current transaction asynchronously.

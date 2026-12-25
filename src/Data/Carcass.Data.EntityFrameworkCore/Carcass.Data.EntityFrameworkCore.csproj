@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <Description>Entity Framework Core provider with tenant isolation, automatic filters, audit v2, soft delete, unit of work, event sourcing, and outbox support.</Description>
+    <Description>Entity Framework Core provider with tenant isolation, automatic filters, audit v2, soft delete, transactional sessions, event sourcing, and outbox support.</Description>
     <PackageTags>carcass, data, entityframework, efcore, multitenancy, event-sourcing, outbox</PackageTags>
   </PropertyGroup>
 

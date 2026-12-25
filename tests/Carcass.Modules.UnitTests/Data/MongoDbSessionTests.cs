@@ -69,6 +69,17 @@ public sealed class MongoDbSessionTests
     }
 
     [Fact]
+    public void GivenNewSession_WhenInspectingTransactionState_ThenShouldBeInactive()
+    {
+        // Arrange
+        MongoDbSession session = CreateSession();
+
+        // Act & Assert
+        session.HasActiveTransaction.ShouldBeFalse();
+        session.TransactionId.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task GivenNoActiveTransaction_WhenCommitOrRollback_ThenShouldThrowInvalidOperationException()
     {
         // Arrange

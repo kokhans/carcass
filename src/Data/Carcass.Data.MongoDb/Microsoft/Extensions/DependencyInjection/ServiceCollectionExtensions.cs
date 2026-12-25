@@ -29,7 +29,6 @@ using Carcass.Data.Core.EventSourcing.Snapshotting.Repositories.Abstracts;
 using Carcass.Data.Core.Inbox.Abstracts;
 using Carcass.Data.Core.Outbox.Abstracts;
 using Carcass.Data.Core.Tenancy.Abstracts;
-using Carcass.Data.Core.UnitsOfWork.Abstracts;
 using Carcass.Data.MongoDb.Checkpoints.Repositories;
 using Carcass.Data.MongoDb.EventStores;
 using Carcass.Data.MongoDb.Inbox;
@@ -40,7 +39,6 @@ using Carcass.Data.MongoDb.Sessions.Abstracts;
 using Carcass.Data.MongoDb.Snapshotting.Repositories;
 using Carcass.Data.MongoDb.Tenancy;
 using Carcass.Data.MongoDb.Tenancy.Abstracts;
-using Carcass.Data.MongoDb.UnitsOfWork;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
@@ -247,18 +245,6 @@ public static class ServiceCollectionExtensions
         );
 
         return services;
-    }
-
-    /// <summary>
-    ///     Registers the MongoDB unit of work.
-    /// </summary>
-    /// <param name="services">The service collection.</param>
-    /// <returns>The same service collection.</returns>
-    public static IServiceCollection AddCarcassMongoDbUnitOfWork(this IServiceCollection services)
-    {
-        ArgumentVerifier.NotNull(services, nameof(services));
-
-        return services.AddScoped<IUnitOfWork, MongoDbUnitOfWork>();
     }
 
     /// <summary>

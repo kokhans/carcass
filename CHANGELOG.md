@@ -11,7 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - `Carcass.OpenApi` native .NET 11 OpenAPI 3.2 document generation with XML documentation, deprecation mapping, security schemes, tenant and correlation headers, schema conventions, multi-document support, transformer hooks, and a lightweight UI index.
-- Tenant-aware data contracts in `Carcass.Data.Core` for tenant data options, unit of work, specifications, audit redaction, event sourcing, snapshots, checkpoints, outbox, and inbox.
+- Tenant-aware data contracts in `Carcass.Data.Core` for transactional sessions, tenant data options, specifications, audit redaction, event sourcing, snapshots, checkpoints, outbox, and inbox.
 - Entity Framework Core shared database, database-per-tenant, and schema-per-tenant isolation with tenant filters, assignment, protected updates, soft delete, audit v2 metadata, event sourcing, snapshots, checkpoints, transactional outbox, and inbox support.
 - MongoDB database-per-tenant and collection prefix isolation with tenant filters, assignment, soft delete, audit parity, event sourcing, snapshots, checkpoints, outbox, and inbox support.
 - Native HTTP pipeline registration with correlation handling, security headers, ProblemDetails mapping, `Result` HTTP mapping, scoped identity accessors, claim and permission helpers, expanded CORS options, rate limiting, health checks, output cache, response compression, and OpenTelemetry semantic attributes.

@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <Description>Provider-neutral data contracts for sessions, unit of work, tenant data options, audit, event sourcing, outbox, inbox, and specifications.</Description>
+    <Description>Provider-neutral data contracts for transactional sessions, tenant data options, audit, event sourcing, outbox, inbox, and specifications.</Description>
     <PackageTags>carcass, data, ddd, cqrs, event-sourcing, outbox, specifications</PackageTags>
   </PropertyGroup>
 

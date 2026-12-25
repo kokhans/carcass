@@ -33,7 +33,6 @@ using Carcass.Data.Core.EventSourcing.EventStores;
 using Carcass.Data.Core.EventSourcing.Events;
 using Carcass.Data.Core.Outbox;
 using Carcass.Data.Core.Tenancy;
-using Carcass.Data.Core.UnitsOfWork.Abstracts;
 using Carcass.Data.EntityFrameworkCore.Audit;
 using Carcass.Data.EntityFrameworkCore.Checkpoints;
 using Carcass.Data.EntityFrameworkCore.DbContexts.Abstracts;
@@ -42,9 +41,9 @@ using Carcass.Data.EntityFrameworkCore.EventStores;
 using Carcass.Data.EntityFrameworkCore.Extensions;
 using Carcass.Data.EntityFrameworkCore.Inbox;
 using Carcass.Data.EntityFrameworkCore.Outbox;
+using Carcass.Data.EntityFrameworkCore.Sessions;
 using Carcass.Data.EntityFrameworkCore.Snapshotting;
 using Carcass.Data.EntityFrameworkCore.Tenancy;
-using Carcass.Data.EntityFrameworkCore.UnitsOfWork;
 using Carcass.Multitenancy.Core.Accessors;
 using Carcass.Multitenancy.Core.Extensions;
 using Carcass.Multitenancy.Core.Scopes.Abstracts;
@@ -284,33 +283,33 @@ public sealed class EntityFrameworkCoreTenantAndDataTests
     }
 
     [Fact]
-    public async Task GivenUnitOfWork_WhenCommittingAndRollingBack_ThenShouldManageTransactions()
+    public async Task GivenSession_WhenCommittingAndRollingBack_ThenShouldManageTransactions()
     {
         // Arrange
         using SqliteConnection connection = Testing.TestData.CreateSqliteConnection();
         using TenantTestDbContext context = CreateTenantContext(connection, "tenant-a");
         context.Database.EnsureCreated();
-        using EntityFrameworkCoreUnitOfWork<TenantTestDbContext> unitOfWork = new(context);
+        using EntityFrameworkCoreSession<TenantTestDbContext> session = new(context);
 
         // Act
-        await unitOfWork.BeginTransactionAsync(IsolationLevel.Serializable);
-        unitOfWork.HasActiveTransaction.ShouldBeTrue();
-        unitOfWork.TransactionId.ShouldNotBeNull();
-        await Should.ThrowAsync<InvalidOperationException>(() => unitOfWork.BeginTransactionAsync());
+        await session.BeginTransactionAsync(IsolationLevel.Serializable);
+        session.HasActiveTransaction.ShouldBeTrue();
+        session.TransactionId.ShouldNotBeNull();
+        await Should.ThrowAsync<InvalidOperationException>(() => session.BeginTransactionAsync());
         context.Items.Add(new TenantItem {Id = Guid.NewGuid(), Name = "committed"});
-        (await unitOfWork.SaveChangesAsync()).ShouldBeGreaterThan(0);
-        await unitOfWork.CommitTransactionAsync();
+        await session.SaveChangesAsync();
+        await session.CommitTransactionAsync();
 
         // Assert
-        unitOfWork.HasActiveTransaction.ShouldBeFalse();
-        unitOfWork.TransactionId.ShouldBeNull();
+        session.HasActiveTransaction.ShouldBeFalse();
+        session.TransactionId.ShouldBeNull();
         context.ChangeTracker.Clear();
         context.Items.Count().ShouldBe(1);
 
-        await unitOfWork.BeginTransactionAsync();
+        await session.BeginTransactionAsync();
         context.Items.Add(new TenantItem {Id = Guid.NewGuid(), Name = "rolled-back"});
-        await unitOfWork.SaveChangesAsync();
-        await unitOfWork.RollbackTransactionAsync();
+        await session.SaveChangesAsync();
+        await session.RollbackTransactionAsync();
         context.ChangeTracker.Clear();
         context.Items.Count().ShouldBe(1);
     }
