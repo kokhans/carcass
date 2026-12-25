@@ -85,7 +85,20 @@ Use `ServiceProviderLocator.Reset()` in test cleanup when replacing the static p
 
 ## Utilities
 
-`Carcass.Core` also provides `ArgumentVerifier`, `Disposable`, `ShortGuid`, `ShortCode`, string and enumerable extensions, `SlugHelper`, `UrlHelper`, `AsyncHelper`, and `HashCodeHelper`.
+`Carcass.Core` also provides `ArgumentVerifier`, `Disposable`, `ShortGuid`, `ShortCode`, `SlugHelper`, `UrlHelper`, `AsyncHelper`, and `HashCodeHelper`.
+
+## Extensions
+
+Extension methods live in the `Carcass.Core.Extensions` namespace and use only .NET APIs.
+
+- **Strings:** `NullIfWhiteSpace`, `EqualsIgnoreCase`, `ContainsIgnoreCase`, `StartsWithIgnoreCase`, `EndsWithIgnoreCase`, `Truncate`, `RemoveWhitespace`, `ToKebabCase`, `ToPascalCase`, `ToCamelCase`, `Mask`, `ToAscii`, `ToSnakeCase`, and `ToSlug`.
+- **Collections:** `IsNullOrEmpty`, `WhereNotNull`, `ContainsAny`, `ContainsAll`, `Partition`, `IndexOf`, `ForEachAsync`, `GetOrAdd`, `TryUpdate`, `AsReadOnlyCollection`, and `AsReadOnlyDictionary`.
+- **Dictionaries:** `GetRequiredValue`, `AddOrUpdate`, and `RemoveWhere`.
+- **Dates and times:** `StartOfDay`, `EndOfDay`, `StartOfMonth`, `EndOfMonth`, `StartOfWeek`, `EndOfWeek`, and `IsWeekend` for `DateTime`, `DateTimeOffset`, and `DateOnly`, plus `IsBetween` for comparable values.
+- **Numbers:** `IsPositive`, `IsNegative`, `IsZero`, and `AbsoluteDifference` through generic math.
+- **Types and objects:** `IsNullable`, `GetDefaultValue`, `IsNumeric`, `Implements<T>`, `GetFriendlyName`, and `IsDefault`.
+- **Exceptions:** `GetBaseMessage` and `IsCancellation`.
+- **HTTP status codes:** `IsSuccessHttpStatusCode`, `IsClientErrorsHttpStatusCode`, and `IsServerErrorsHttpStatusCode`.
 
 ## Configuration
 

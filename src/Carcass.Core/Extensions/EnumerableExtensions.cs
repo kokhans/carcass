@@ -31,7 +31,7 @@ namespace Carcass.Core.Extensions;
 /// <summary>
 ///     Provides a set of extension methods for IEnumerable, IList, IDictionary, and related collection types.
 /// </summary>
-public static class EnumerableExtensions
+public static partial class EnumerableExtensions
 {
     /// <summary>
     ///     Retrieves the value associated with the specified key. If the key is not found, adds the specified value to the
