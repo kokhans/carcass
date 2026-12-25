@@ -63,7 +63,7 @@ public class NotNullException : Exception
     /// </summary>
     public NotNullException(Dictionary<string, object?> metadata)
     {
-        ArgumentVerifier.NotNull(metadata, nameof(metadata));
+        ArgumentVerifier.NotNull(metadata);
 
         Metadata = metadata.AsReadOnlyDictionary();
     }

@@ -89,8 +89,8 @@ public static class ServiceCollectionExtensions
         ServiceLifetime lifetime = ServiceLifetime.Singleton
     )
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
-        ArgumentVerifier.NotNull(configuration, nameof(configuration));
+        ArgumentVerifier.NotNull(services);
+        ArgumentVerifier.NotNull(configuration);
 
         services.Configure<MongoDbOptions>(configuration.GetSection("Carcass:MongoDb"));
 
@@ -174,7 +174,7 @@ public static class ServiceCollectionExtensions
         ServiceLifetime lifetime = ServiceLifetime.Scoped
     )
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         services.Add(ServiceDescriptor.Describe(
                 typeof(IMongoDbSession),
@@ -208,7 +208,7 @@ public static class ServiceCollectionExtensions
         ServiceLifetime lifetime = ServiceLifetime.Singleton
     )
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         services.Add(ServiceDescriptor.Describe(
                 typeof(ICheckpointRepository),
@@ -235,7 +235,7 @@ public static class ServiceCollectionExtensions
         ServiceLifetime lifetime = ServiceLifetime.Singleton
     )
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         services.Add(ServiceDescriptor.Describe(
                 typeof(ISnapshotRepository),
@@ -254,7 +254,7 @@ public static class ServiceCollectionExtensions
     /// <returns>The same service collection.</returns>
     public static IServiceCollection AddCarcassMongoDbEventStore(this IServiceCollection services)
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         return services.AddScoped<IEventStore>(serviceProvider => new MongoDbEventStore(
                 serviceProvider.GetRequiredService<IMongoDbSession>(),
@@ -270,7 +270,7 @@ public static class ServiceCollectionExtensions
     /// <returns>The same service collection.</returns>
     public static IServiceCollection AddCarcassMongoDbOutboxStore(this IServiceCollection services)
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         return services.AddScoped<IOutboxStore, MongoDbOutboxStore>();
     }
@@ -282,7 +282,7 @@ public static class ServiceCollectionExtensions
     /// <returns>The same service collection.</returns>
     public static IServiceCollection AddCarcassMongoDbInboxStore(this IServiceCollection services)
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         return services.AddScoped<IInboxStore>(serviceProvider => new MongoDbInboxStore(
                 serviceProvider.GetRequiredService<IMongoDbSession>(),
@@ -298,7 +298,7 @@ public static class ServiceCollectionExtensions
     /// <returns>The same service collection.</returns>
     public static IServiceCollection AddCarcassMongoDbTenantSessionFactory(this IServiceCollection services)
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         return services.AddScoped<IMongoDbTenantSessionFactory>(serviceProvider => new MongoDbTenantSessionFactory(
                 serviceProvider.GetRequiredService<ITenantDataOptionsProvider>(),

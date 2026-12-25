@@ -81,7 +81,7 @@ public sealed class DomainEventUpgraderRegistrar
     /// <exception cref="ArgumentNullException">Thrown if the <paramref name="services" /> parameter is null.</exception>
     public void Register(IServiceCollection services)
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         foreach (KeyValuePair<string, Type> dependency in _dependencyStore.GetDependencies())
             services.AddSingleton(dependency.Value);

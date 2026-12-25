@@ -26,7 +26,7 @@ using Carcass.Core.Json.Converters;
 using Shouldly;
 using Xunit;
 
-namespace Carcass.Modules.UnitTests.Json;
+namespace Carcass.Core.UnitTests.Json;
 
 public sealed class DateOnlyTimeOnlyConverterTests
 {

@@ -20,7 +20,6 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Carcass.Core;
 using Carcass.Http.Accessors.UserId.Abstracts;
 using Carcass.Http.Providers.UserId.Abstracts;
 
@@ -44,10 +43,8 @@ public sealed class HttpUserIdAccessor : IHttpUserIdAccessor
     ///     accessing the user ID from HTTP user identity providers.
     /// </summary>
     /// <param name="httpUserIdentityProvider">The HTTP user identity provider, if registered.</param>
-    public HttpUserIdAccessor(IHttpUserIdentityProvider? httpUserIdentityProvider)
-    {
+    public HttpUserIdAccessor(IHttpUserIdentityProvider? httpUserIdentityProvider) =>
         _httpUserIdentityProvider = httpUserIdentityProvider;
-    }
 
     /// <summary>
     ///     Attempts to retrieve the user ID from the HTTP user identity provider, if available.

@@ -67,8 +67,8 @@ public sealed class TenantMiddleware<TTenant> where TTenant : class, ITenant
     /// <param name="options">The tenant resolution options.</param>
     public TenantMiddleware(RequestDelegate next, TenantResolutionOptions options)
     {
-        ArgumentVerifier.NotNull(next, nameof(next));
-        ArgumentVerifier.NotNull(options, nameof(options));
+        ArgumentVerifier.NotNull(next);
+        ArgumentVerifier.NotNull(options);
 
         _next = next;
         _options = options;
@@ -91,9 +91,9 @@ public sealed class TenantMiddleware<TTenant> where TTenant : class, ITenant
         ITenantScopeFactory<TTenant> tenantScopeFactory
     )
     {
-        ArgumentVerifier.NotNull(httpContext, nameof(httpContext));
-        ArgumentVerifier.NotNull(tenantProvider, nameof(tenantProvider));
-        ArgumentVerifier.NotNull(tenantScopeFactory, nameof(tenantScopeFactory));
+        ArgumentVerifier.NotNull(httpContext);
+        ArgumentVerifier.NotNull(tenantProvider);
+        ArgumentVerifier.NotNull(tenantScopeFactory);
 
         TenantFeature<TTenant>? feature = httpContext.Features.Get<TenantFeature<TTenant>>();
         if (feature is null)

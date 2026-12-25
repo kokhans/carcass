@@ -46,7 +46,7 @@ public static class ApplicationBuilderExtensions
     public static IApplicationBuilder UseCarcassMultitenancy<TTenant>(this IApplicationBuilder builder)
         where TTenant : class, ITenant
     {
-        ArgumentVerifier.NotNull(builder, nameof(builder));
+        ArgumentVerifier.NotNull(builder);
 
         return builder.UseMiddleware<TenantMiddleware<TTenant>>();
     }

@@ -53,9 +53,9 @@ public sealed class TenantHubFilter<TTenant> : IHubFilter where TTenant : class,
         ITenantScopeFactory<TTenant> tenantScopeFactory
     )
     {
-        ArgumentVerifier.NotNull(connectionTracker, nameof(connectionTracker));
-        ArgumentVerifier.NotNull(tenantStore, nameof(tenantStore));
-        ArgumentVerifier.NotNull(tenantScopeFactory, nameof(tenantScopeFactory));
+        ArgumentVerifier.NotNull(connectionTracker);
+        ArgumentVerifier.NotNull(tenantStore);
+        ArgumentVerifier.NotNull(tenantScopeFactory);
 
         _connectionTracker = connectionTracker;
         _tenantStore = tenantStore;

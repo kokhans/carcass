@@ -45,7 +45,7 @@ public sealed class TenantDataOptionsProvider : ITenantDataOptionsProvider
         ITenantIdAccessor? tenantIdAccessor = null
     )
     {
-        ArgumentVerifier.NotNull(optionsFactory, nameof(optionsFactory));
+        ArgumentVerifier.NotNull(optionsFactory);
 
         _optionsFactory = optionsFactory;
         _tenantIdAccessor = tenantIdAccessor;

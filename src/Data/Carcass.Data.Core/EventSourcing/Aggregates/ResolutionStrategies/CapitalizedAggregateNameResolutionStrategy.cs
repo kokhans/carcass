@@ -42,7 +42,7 @@ public sealed class CapitalizedAggregateNameResolutionStrategy : IAggregateNameR
     /// <exception cref="ArgumentNullException">Thrown when the provided <paramref name="aggregateTypeName" /> is null.</exception>
     public string GetAggregateName(string aggregateTypeName)
     {
-        ArgumentVerifier.NotNull(aggregateTypeName, nameof(aggregateTypeName));
+        ArgumentVerifier.NotNull(aggregateTypeName);
 
         List<string> words =
         [

@@ -37,7 +37,7 @@ public sealed class HttpUserIdentityProviderSettings
     /// </summary>
     public HttpUserIdentityProviderSettings(string userIdClaim)
     {
-        ArgumentVerifier.NotNull(userIdClaim, nameof(userIdClaim));
+        ArgumentVerifier.NotNull(userIdClaim);
 
         UserIdClaim = userIdClaim;
     }

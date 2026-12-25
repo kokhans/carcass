@@ -42,7 +42,7 @@ public sealed class EntityFrameworkCoreInboxStore<TDbContext> : IInboxStore wher
     /// <param name="timeProvider">The optional time provider.</param>
     public EntityFrameworkCoreInboxStore(TDbContext dbContext, TimeProvider? timeProvider = null)
     {
-        ArgumentVerifier.NotNull(dbContext, nameof(dbContext));
+        ArgumentVerifier.NotNull(dbContext);
 
         _dbContext = dbContext;
         _timeProvider = timeProvider ?? TimeProvider.System;

@@ -42,7 +42,7 @@ public sealed class InMemoryOutboxStore : IOutboxStore
     public Task AddAsync(OutboxMessage message, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        ArgumentVerifier.NotNull(message, nameof(message));
+        ArgumentVerifier.NotNull(message);
         if (string.IsNullOrWhiteSpace(message.Type))
             throw new ArgumentException("Outbox message type cannot be empty.", nameof(message));
 

@@ -46,7 +46,7 @@ public sealed class MetadataValidator : IMetadataValidator
     /// <param name="options">The validation limits.</param>
     public MetadataValidator(MetadataValidationOptions options)
     {
-        ArgumentVerifier.NotNull(options, nameof(options));
+        ArgumentVerifier.NotNull(options);
 
         _options = options;
     }
@@ -57,7 +57,7 @@ public sealed class MetadataValidator : IMetadataValidator
     /// <param name="key">The metadata key to validate.</param>
     public void ValidateKey(string key)
     {
-        ArgumentVerifier.NotNull(key, nameof(key));
+        ArgumentVerifier.NotNull(key);
 
         if (_options.MaxKeyLength > 0 && key.Length > _options.MaxKeyLength)
             throw new ArgumentException(

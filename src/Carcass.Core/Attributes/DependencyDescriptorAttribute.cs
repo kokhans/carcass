@@ -38,7 +38,7 @@ public sealed class DependencyDescriptorAttribute : Attribute
     /// </summary>
     public DependencyDescriptorAttribute(string name)
     {
-        ArgumentVerifier.NotNull(name, nameof(name));
+        ArgumentVerifier.NotNull(name);
 
         Name = name;
     }

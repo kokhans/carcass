@@ -45,8 +45,8 @@ public sealed class ExceptionHandlingMiddleware
     /// <param name="options">The HTTP pipeline options.</param>
     public ExceptionHandlingMiddleware(RequestDelegate next, CarcassHttpOptions options)
     {
-        ArgumentVerifier.NotNull(next, nameof(next));
-        ArgumentVerifier.NotNull(options, nameof(options));
+        ArgumentVerifier.NotNull(next);
+        ArgumentVerifier.NotNull(options);
 
         _next = next;
         _options = options;
@@ -59,7 +59,7 @@ public sealed class ExceptionHandlingMiddleware
     /// <returns>A task representing the middleware execution.</returns>
     public async Task InvokeAsync(HttpContext context)
     {
-        ArgumentVerifier.NotNull(context, nameof(context));
+        ArgumentVerifier.NotNull(context);
 
         try
         {

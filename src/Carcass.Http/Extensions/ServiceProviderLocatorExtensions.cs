@@ -49,7 +49,7 @@ public static class ServiceProviderLocatorExtensions
         this ServiceProviderLocator serviceProviderLocator
     )
     {
-        ArgumentVerifier.NotNull(serviceProviderLocator, nameof(serviceProviderLocator));
+        ArgumentVerifier.NotNull(serviceProviderLocator);
 
         IHttpUserIdentityProviderFactory? httpUserIdentityProviderFactory =
             serviceProviderLocator.GetOptionalService<IHttpUserIdentityProviderFactory>();

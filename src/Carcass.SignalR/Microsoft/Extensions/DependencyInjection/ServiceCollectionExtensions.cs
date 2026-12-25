@@ -62,7 +62,7 @@ public static class ServiceCollectionExtensions
         Action<CarcassSignalROptions>? configure = null
     )
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         CarcassSignalROptions options = new();
         configure?.Invoke(options);
@@ -95,7 +95,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddCarcassSignalRTenant<TTenant>(this IServiceCollection services)
         where TTenant : class, ITenant
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         services.AddSignalR(signalR => signalR.AddFilter<TenantHubFilter<TTenant>>());
         services.TryAddTransient<TenantHubFilter<TTenant>>();
@@ -113,7 +113,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddCarcassSignalRPublisher<THub>(this IServiceCollection services)
         where THub : Hub
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         services.AddSingleton<IHubPublisher<THub>>(serviceProvider => new HubPublisher<THub>(
                 serviceProvider.GetRequiredService<IHubContext<THub>>(),

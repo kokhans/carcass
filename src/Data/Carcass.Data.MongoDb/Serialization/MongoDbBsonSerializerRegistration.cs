@@ -39,9 +39,6 @@ internal static class MongoDbBsonSerializerRegistration
     /// </summary>
     public static void EnsureRegistered()
     {
-        if (_isRegistered)
-            return;
-
         lock (SyncRoot)
         {
             if (_isRegistered)

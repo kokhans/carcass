@@ -69,8 +69,8 @@ public sealed partial class MongoDbSession
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        ArgumentVerifier.NotNull(collectionName, nameof(collectionName));
-        ArgumentVerifier.NotNull(id, nameof(id));
+        ArgumentVerifier.NotNull(collectionName);
+        ArgumentVerifier.NotNull(id);
 
         if (!ObjectId.TryParse(id, out ObjectId objectId))
             throw new ArgumentException($"Invalid MongoDB ObjectId: '{id}'.", nameof(id));
@@ -86,7 +86,7 @@ public sealed partial class MongoDbSession
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        ArgumentVerifier.NotNull(id, nameof(id));
+        ArgumentVerifier.NotNull(id);
 
         return await GetByIdAsync<TDocument>(typeof(TDocument).Name, id, cancellationToken);
     }
@@ -102,8 +102,8 @@ public sealed partial class MongoDbSession
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        ArgumentVerifier.NotNull(collectionName, nameof(collectionName));
-        ArgumentVerifier.NotDefault(id, nameof(id));
+        ArgumentVerifier.NotNull(collectionName);
+        ArgumentVerifier.NotDefault(id);
 
         FilterDefinition<TDocument> filterDefinition = Builders<TDocument>.Filter.Eq(d => d.Id, id);
 
@@ -126,7 +126,7 @@ public sealed partial class MongoDbSession
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        ArgumentVerifier.NotDefault(id, nameof(id));
+        ArgumentVerifier.NotDefault(id);
 
         return await GetByIdAsync<TDocument>(typeof(TDocument).Name, id, cancellationToken);
     }
@@ -142,7 +142,7 @@ public sealed partial class MongoDbSession
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        ArgumentVerifier.NotNull(collectionName, nameof(collectionName));
+        ArgumentVerifier.NotNull(collectionName);
 
         IMongoCollection<TDocument> collection =
             _mongoDatabase.GetCollection<TDocument>(GetCollectionName(collectionName));
@@ -185,7 +185,7 @@ public sealed partial class MongoDbSession
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        ArgumentVerifier.NotNull(collectionName, nameof(collectionName));
+        ArgumentVerifier.NotNull(collectionName);
 
         FilterDefinition<TDocument> filterDefinition = Builders<TDocument>.Filter.Empty;
 

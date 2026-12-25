@@ -51,8 +51,8 @@ public sealed class CorrelationIdMiddleware
     /// <param name="options">The HTTP pipeline options.</param>
     public CorrelationIdMiddleware(RequestDelegate next, CarcassHttpOptions options)
     {
-        ArgumentVerifier.NotNull(next, nameof(next));
-        ArgumentVerifier.NotNull(options, nameof(options));
+        ArgumentVerifier.NotNull(next);
+        ArgumentVerifier.NotNull(options);
 
         _next = next;
         _options = options;
@@ -65,7 +65,7 @@ public sealed class CorrelationIdMiddleware
     /// <returns>A task representing the middleware execution.</returns>
     public async Task InvokeAsync(HttpContext context)
     {
-        ArgumentVerifier.NotNull(context, nameof(context));
+        ArgumentVerifier.NotNull(context);
 
         string? correlationId = TryGetIncomingCorrelationId(context);
         if (string.IsNullOrWhiteSpace(correlationId) && _options.GenerateCorrelationIdWhenMissing)

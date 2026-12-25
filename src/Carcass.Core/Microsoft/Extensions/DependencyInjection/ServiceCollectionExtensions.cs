@@ -66,8 +66,8 @@ public static class ServiceCollectionExtensions
         Action<IServiceCollection>? dependencyResolverRegistrar = null
     ) where TDependency : class
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
-        ArgumentVerifier.NotNull(dependencyStore, nameof(dependencyStore));
+        ArgumentVerifier.NotNull(services);
+        ArgumentVerifier.NotNull(dependencyStore);
 
         services.AddSingleton(dependencyStore);
         dependencyResolverRegistrar?.Invoke(services);
@@ -84,7 +84,7 @@ public static class ServiceCollectionExtensions
     public static void AddCarcassDependencyResolver<TDependency>(this IServiceCollection services)
         where TDependency : class
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         services.AddSingleton<DependencyResolver<TDependency>>(sp => name =>
             sp.GetRequiredService<DependencyStore<TDependency>>().GetRequiredDependency(name)
@@ -100,7 +100,7 @@ public static class ServiceCollectionExtensions
     /// <exception cref="ArgumentNullException">Thrown if the <paramref name="services" /> argument is null.</exception>
     public static IServiceCollection AddCarcassNullableUserIdAccessor(this IServiceCollection services)
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         return services.AddScoped<IUserIdAccessor, NullableUserIdAccessor>();
     }
@@ -114,7 +114,7 @@ public static class ServiceCollectionExtensions
     /// <exception cref="ArgumentNullException">Thrown when the <paramref name="services" /> argument is null.</exception>
     public static IServiceCollection AddCarcassNullableCorrelationIdAccessor(this IServiceCollection services)
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         return services.AddScoped<ICorrelationIdAccessor, NullableCorrelationIdAccessor>();
     }
@@ -128,7 +128,7 @@ public static class ServiceCollectionExtensions
     /// <exception cref="ArgumentNullException">Thrown when the <paramref name="services" /> parameter is null.</exception>
     public static IServiceCollection AddCarcassNullableTenantIdAccessor(this IServiceCollection services)
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         return services.AddScoped<ITenantIdAccessor, NullableTenantIdAccessor>();
     }
@@ -149,8 +149,8 @@ public static class ServiceCollectionExtensions
         IServiceProvider serviceProvider
     )
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
-        ArgumentVerifier.NotNull(serviceProvider, nameof(serviceProvider));
+        ArgumentVerifier.NotNull(services);
+        ArgumentVerifier.NotNull(serviceProvider);
 
         ServiceProviderLocator.Set(serviceProvider);
 
@@ -169,7 +169,7 @@ public static class ServiceCollectionExtensions
     /// </exception>
     public static IServiceCollection RemoveServiceDescriptor<T>(this IServiceCollection services)
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         ServiceDescriptor? serviceDescriptor = services.FirstOrDefault(sd => sd.ServiceType == typeof(T));
         if (serviceDescriptor is not null)
@@ -189,7 +189,7 @@ public static class ServiceCollectionExtensions
     /// <exception cref="ArgumentNullException">Thrown if the provided <paramref name="services" /> is null.</exception>
     public static IServiceCollection TryRemoveServiceDescriptor<T>(this IServiceCollection services)
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         ServiceDescriptor? serviceDescriptor = services.FirstOrDefault(sd => sd.ServiceType == typeof(T));
         if (serviceDescriptor is not null)
@@ -219,7 +219,7 @@ public static class ServiceCollectionExtensions
         JsonSerializerOptions? options = null
     )
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         SystemTextJsonProvider systemTextJsonProvider = new(
             options ?? SystemTextJsonSettings.Defaults()

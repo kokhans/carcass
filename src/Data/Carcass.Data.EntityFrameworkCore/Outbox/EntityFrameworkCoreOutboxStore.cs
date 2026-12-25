@@ -42,7 +42,7 @@ public sealed class EntityFrameworkCoreOutboxStore<TDbContext> : IOutboxStore wh
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="dbContext" /> is null.</exception>
     public EntityFrameworkCoreOutboxStore(TDbContext dbContext)
     {
-        ArgumentVerifier.NotNull(dbContext, nameof(dbContext));
+        ArgumentVerifier.NotNull(dbContext);
 
         _dbContext = dbContext;
     }
@@ -56,7 +56,7 @@ public sealed class EntityFrameworkCoreOutboxStore<TDbContext> : IOutboxStore wh
     public async Task AddAsync(OutboxMessage message, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        ArgumentVerifier.NotNull(message, nameof(message));
+        ArgumentVerifier.NotNull(message);
 
         DbSet<OutboxRecord> records = _dbContext.Set<OutboxRecord>();
         bool duplicate = await records.AsNoTracking().AnyAsync(

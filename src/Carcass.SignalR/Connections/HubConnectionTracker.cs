@@ -39,7 +39,7 @@ public sealed class HubConnectionTracker : IHubConnectionTracker
     /// <param name="connection">The connection information.</param>
     public void Register(HubConnectionInfo connection)
     {
-        ArgumentVerifier.NotNull(connection, nameof(connection));
+        ArgumentVerifier.NotNull(connection);
         if (string.IsNullOrWhiteSpace(connection.ConnectionId))
             throw new ArgumentException("Connection identifier cannot be empty.", nameof(connection));
 

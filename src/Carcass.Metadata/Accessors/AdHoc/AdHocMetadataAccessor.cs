@@ -87,8 +87,8 @@ public sealed class AdHocMetadataAccessor : IAdHocMetadataAccessor
         IMetadataStore metadataStore
     )
     {
-        ArgumentVerifier.NotNull(optionsAccessor, nameof(optionsAccessor));
-        ArgumentVerifier.NotNull(metadataStore, nameof(metadataStore));
+        ArgumentVerifier.NotNull(optionsAccessor);
+        ArgumentVerifier.NotNull(metadataStore);
 
         _optionsAccessor = optionsAccessor;
         _metadataStore = metadataStore;
@@ -104,7 +104,7 @@ public sealed class AdHocMetadataAccessor : IAdHocMetadataAccessor
     /// <exception cref="ArgumentNullException">Thrown if the <paramref name="key" /> is null or empty.</exception>
     public IAdHocMetadataAccessor WithAdHocMetadata(string key, object? value)
     {
-        ArgumentVerifier.NotNull(key, nameof(key));
+        ArgumentVerifier.NotNull(key);
 
         _adHocMetadata[key] = value;
 
@@ -144,8 +144,7 @@ public sealed class AdHocMetadataAccessor : IAdHocMetadataAccessor
                     case AdHocMetadataResolutionStrategy.ReplaceWithAdHoc:
                         continue;
                     case AdHocMetadataResolutionStrategy.LeavePersisted:
-                        result[item.Key] = item.Value;
-                        continue;
+                        break;
                     case AdHocMetadataResolutionStrategy.ThrowsException:
                         throw new InvalidOperationException($"Ad hoc metadata contains duplicate key {item.Key}.");
                 }

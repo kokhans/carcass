@@ -104,8 +104,8 @@ public sealed class TenantDataOptions
         string? collectionPrefix = null
     )
     {
-        ArgumentVerifier.NotNull(tenantId, nameof(tenantId));
-        ArgumentVerifier.NotNull(connectionString, nameof(connectionString));
+        ArgumentVerifier.NotNull(tenantId);
+        ArgumentVerifier.NotNull(connectionString);
 
         TenantDataOptions options = new()
         {

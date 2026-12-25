@@ -41,7 +41,7 @@ public sealed class TenantOptions<TOptions> : ITenantOptions<TOptions> where TOp
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="optionsFactory" /> is null.</exception>
     public TenantOptions(Func<string, TOptions> optionsFactory)
     {
-        ArgumentVerifier.NotNull(optionsFactory, nameof(optionsFactory));
+        ArgumentVerifier.NotNull(optionsFactory);
 
         _optionsFactory = optionsFactory;
     }

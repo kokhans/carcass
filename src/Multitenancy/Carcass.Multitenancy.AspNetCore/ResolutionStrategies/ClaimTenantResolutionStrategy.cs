@@ -41,8 +41,8 @@ public sealed class ClaimTenantResolutionStrategy : ITenantResolutionStrategy
     /// <param name="claimType">The claim type that contains the tenant identifier.</param>
     public ClaimTenantResolutionStrategy(IHttpContextAccessor httpContextAccessor, string claimType)
     {
-        ArgumentVerifier.NotNull(httpContextAccessor, nameof(httpContextAccessor));
-        ArgumentVerifier.NotNull(claimType, nameof(claimType));
+        ArgumentVerifier.NotNull(httpContextAccessor);
+        ArgumentVerifier.NotNull(claimType);
 
         _httpContextAccessor = httpContextAccessor;
         _claimType = claimType;
@@ -57,7 +57,7 @@ public sealed class ClaimTenantResolutionStrategy : ITenantResolutionStrategy
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        string? value = _httpContextAccessor.HttpContext?.User?.Claims
+        string? value = _httpContextAccessor.HttpContext?.User.Claims
             .FirstOrDefault(c => c.Type.Equals(_claimType, StringComparison.OrdinalIgnoreCase))
             ?.Value;
 

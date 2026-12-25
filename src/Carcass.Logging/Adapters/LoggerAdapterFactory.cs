@@ -60,8 +60,8 @@ public sealed class LoggerAdapterFactory : ILoggerAdapterFactory
     /// <param name="redactionOptions">The redaction options.</param>
     public LoggerAdapterFactory(ILoggerFactory loggerFactory, LoggingRedactionOptions redactionOptions)
     {
-        ArgumentVerifier.NotNull(loggerFactory, nameof(loggerFactory));
-        ArgumentVerifier.NotNull(redactionOptions, nameof(redactionOptions));
+        ArgumentVerifier.NotNull(loggerFactory);
+        ArgumentVerifier.NotNull(redactionOptions);
 
         _loggerFactory = loggerFactory;
         _redactor = new SensitiveDataRedactor(redactionOptions);

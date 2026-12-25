@@ -46,7 +46,7 @@ public sealed class AuditOptionsExtension : IDbContextOptionsExtension
     /// </summary>
     public AuditOptionsExtension(bool useAuditEntry, string jsonColumnType)
     {
-        ArgumentVerifier.NotNull(jsonColumnType, nameof(jsonColumnType));
+        ArgumentVerifier.NotNull(jsonColumnType);
 
         UseAuditEntry = useAuditEntry;
         JsonColumnType = jsonColumnType;
@@ -131,7 +131,7 @@ public sealed class AuditOptionsExtension : IDbContextOptionsExtension
         /// </summary>
         public AuditOptionsExtensionInfo(AuditOptionsExtension optionsExtension) : base(optionsExtension)
         {
-            ArgumentVerifier.NotNull(optionsExtension, nameof(optionsExtension));
+            ArgumentVerifier.NotNull(optionsExtension);
 
             _optionsExtension = optionsExtension;
         }

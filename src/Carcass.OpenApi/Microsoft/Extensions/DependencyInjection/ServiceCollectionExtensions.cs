@@ -56,8 +56,8 @@ public static class ServiceCollectionExtensions
         Action<CarcassOpenApiOptions>? configure = null
     )
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
-        ArgumentVerifier.NotNull(configuration, nameof(configuration));
+        ArgumentVerifier.NotNull(services);
+        ArgumentVerifier.NotNull(configuration);
 
         CarcassOpenApiOptions options = new();
         configuration.GetSection(CarcassOpenApiOptions.SectionName).Bind(options);
@@ -79,7 +79,7 @@ public static class ServiceCollectionExtensions
         Action<CarcassOpenApiOptions>? configure = null
     )
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         CarcassOpenApiOptions options = new();
         configure?.Invoke(options);

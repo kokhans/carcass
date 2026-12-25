@@ -58,7 +58,7 @@ public sealed class LoggingScopeEnricher(
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="logger" /> is null.</exception>
     public IDisposable? BeginScope(ILogger logger)
     {
-        ArgumentVerifier.NotNull(logger, nameof(logger));
+        ArgumentVerifier.NotNull(logger);
 
         IReadOnlyDictionary<string, object?> state = CreateScopeState();
         return state.Count == 0 ? null : logger.BeginScope(state);

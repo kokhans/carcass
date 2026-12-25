@@ -69,8 +69,8 @@ public sealed class AuditEntryConfiguration : IEntityTypeConfiguration<AuditEntr
         AuditOptionsExtension auditOptionsExtension
     )
     {
-        ArgumentVerifier.NotNull(serializationProvider, nameof(serializationProvider));
-        ArgumentVerifier.NotNull(auditOptionsExtension, nameof(auditOptionsExtension));
+        ArgumentVerifier.NotNull(serializationProvider);
+        ArgumentVerifier.NotNull(auditOptionsExtension);
 
         _serializationProvider = serializationProvider;
         _auditOptionsExtension = auditOptionsExtension;
@@ -87,7 +87,7 @@ public sealed class AuditEntryConfiguration : IEntityTypeConfiguration<AuditEntr
     /// </exception>
     public void Configure(EntityTypeBuilder<AuditEntry> builder)
     {
-        ArgumentVerifier.NotNull(builder, nameof(builder));
+        ArgumentVerifier.NotNull(builder);
 
         builder.ConfigureIdentifiableEntity();
 

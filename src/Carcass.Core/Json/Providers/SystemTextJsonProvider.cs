@@ -38,7 +38,7 @@ public sealed class SystemTextJsonProvider : ISystemTextJsonProvider
     /// </summary>
     public SystemTextJsonProvider(JsonSerializerOptions jsonSerializerOptions)
     {
-        ArgumentVerifier.NotNull(jsonSerializerOptions, nameof(jsonSerializerOptions));
+        ArgumentVerifier.NotNull(jsonSerializerOptions);
 
         _jsonSerializerOptions = jsonSerializerOptions;
     }
@@ -53,7 +53,7 @@ public sealed class SystemTextJsonProvider : ISystemTextJsonProvider
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="data" /> is null.</exception>
     public T? TryDeserialize<T>(string data)
     {
-        ArgumentVerifier.NotNull(data, nameof(data));
+        ArgumentVerifier.NotNull(data);
 
         return TryDeserialize<T>(data, out T? value) ? value : default;
     }
@@ -68,7 +68,7 @@ public sealed class SystemTextJsonProvider : ISystemTextJsonProvider
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="data" /> is null.</exception>
     public bool TryDeserialize<T>(string data, [MaybeNullWhen(false)] out T value)
     {
-        ArgumentVerifier.NotNull(data, nameof(data));
+        ArgumentVerifier.NotNull(data);
 
         try
         {
@@ -105,8 +105,8 @@ public sealed class SystemTextJsonProvider : ISystemTextJsonProvider
     /// </exception>
     public object? TryDeserialize(string data, Type type)
     {
-        ArgumentVerifier.NotNull(data, nameof(data));
-        ArgumentVerifier.NotNull(type, nameof(type));
+        ArgumentVerifier.NotNull(data);
+        ArgumentVerifier.NotNull(type);
 
         return TryDeserialize(data, type, out object? value) ? value : null;
     }
@@ -123,8 +123,8 @@ public sealed class SystemTextJsonProvider : ISystemTextJsonProvider
     /// </exception>
     public bool TryDeserialize(string data, Type type, out object? value)
     {
-        ArgumentVerifier.NotNull(data, nameof(data));
-        ArgumentVerifier.NotNull(type, nameof(type));
+        ArgumentVerifier.NotNull(data);
+        ArgumentVerifier.NotNull(type);
 
         try
         {
@@ -153,7 +153,7 @@ public sealed class SystemTextJsonProvider : ISystemTextJsonProvider
     /// <exception cref="InvalidOperationException">Thrown if deserialization yields a null object.</exception>
     public T Deserialize<T>(string data)
     {
-        ArgumentVerifier.NotNull(data, nameof(data));
+        ArgumentVerifier.NotNull(data);
 
         return TryDeserialize<T>(data) ?? throw new InvalidOperationException("Data is null.");
     }
@@ -170,8 +170,8 @@ public sealed class SystemTextJsonProvider : ISystemTextJsonProvider
     /// <exception cref="InvalidOperationException">Thrown if deserialization results in a null object.</exception>
     public object Deserialize(string data, Type type)
     {
-        ArgumentVerifier.NotNull(data, nameof(data));
-        ArgumentVerifier.NotNull(type, nameof(type));
+        ArgumentVerifier.NotNull(data);
+        ArgumentVerifier.NotNull(type);
 
         if (!TryDeserialize(data, type, out object? value) || value is null)
             throw new InvalidOperationException("Data is null.");
@@ -208,7 +208,7 @@ public sealed class SystemTextJsonProvider : ISystemTextJsonProvider
         CancellationToken cancellationToken = default
     )
     {
-        ArgumentVerifier.NotNull(stream, nameof(stream));
+        ArgumentVerifier.NotNull(stream);
         if (!stream.CanRead)
             throw new ArgumentException("The stream must be readable.", nameof(stream));
 
@@ -246,7 +246,7 @@ public sealed class SystemTextJsonProvider : ISystemTextJsonProvider
     {
         if (data is null)
             throw new ArgumentNullException(nameof(data));
-        ArgumentVerifier.NotNull(destination, nameof(destination));
+        ArgumentVerifier.NotNull(destination);
         if (!destination.CanWrite)
             throw new ArgumentException("The destination stream must be writable.", nameof(destination));
 

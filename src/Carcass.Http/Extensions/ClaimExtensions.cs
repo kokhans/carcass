@@ -43,7 +43,7 @@ public static class ClaimExtensions
     /// </exception>
     public static string? TryGetClaim(this IEnumerable<Claim>? source, string claimType)
     {
-        ArgumentVerifier.NotNull(claimType, nameof(claimType));
+        ArgumentVerifier.NotNull(claimType);
 
         if (source is null)
             return null;
@@ -64,7 +64,7 @@ public static class ClaimExtensions
     /// <exception cref="ArgumentNullException">Thrown if <paramref name="claimType" /> is null or whitespace.</exception>
     public static IReadOnlyCollection<string> TryGetClaims(this IEnumerable<Claim>? source, string claimType)
     {
-        ArgumentVerifier.NotNull(claimType, nameof(claimType));
+        ArgumentVerifier.NotNull(claimType);
 
         if (source is null)
             return [];

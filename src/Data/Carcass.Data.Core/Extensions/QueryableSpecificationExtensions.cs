@@ -43,8 +43,8 @@ public static class QueryableSpecificationExtensions
         ISpecification<T> specification
     )
     {
-        ArgumentVerifier.NotNull(query, nameof(query));
-        ArgumentVerifier.NotNull(specification, nameof(specification));
+        ArgumentVerifier.NotNull(query);
+        ArgumentVerifier.NotNull(specification);
 
         IQueryable<T> result = query;
         if (specification.Criteria is not null)

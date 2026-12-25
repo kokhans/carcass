@@ -61,7 +61,7 @@ public class NullException : Exception
     /// </summary>
     public NullException(Dictionary<string, object?> metadata)
     {
-        ArgumentVerifier.NotNull(metadata, nameof(metadata));
+        ArgumentVerifier.NotNull(metadata);
 
         Metadata = metadata.AsReadOnlyDictionary();
     }

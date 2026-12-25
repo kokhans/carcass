@@ -58,7 +58,7 @@ public static class ModelBuilderExtensions
     /// </exception>
     public static ModelBuilder ApplySnakeCaseNamingConvention(this ModelBuilder modelBuilder)
     {
-        ArgumentVerifier.NotNull(modelBuilder, nameof(modelBuilder));
+        ArgumentVerifier.NotNull(modelBuilder);
 
         foreach (IMutableEntityType mutableEntityType in modelBuilder.Model.GetEntityTypes())
         {
@@ -114,7 +114,7 @@ public static class ModelBuilderExtensions
     /// </exception>
     public static ModelBuilder DeleteAspNetPrefix(this ModelBuilder modelBuilder)
     {
-        ArgumentVerifier.NotNull(modelBuilder, nameof(modelBuilder));
+        ArgumentVerifier.NotNull(modelBuilder);
 
         const string tableNamePrefix = "AspNet";
 
@@ -147,7 +147,7 @@ public static class ModelBuilderExtensions
     /// <exception cref="ArgumentNullException">Thrown if <paramref name="modelBuilder" /> is null.</exception>
     public static ModelBuilder ApplyIsDeletedQueryFilter(this ModelBuilder modelBuilder)
     {
-        ArgumentVerifier.NotNull(modelBuilder, nameof(modelBuilder));
+        ArgumentVerifier.NotNull(modelBuilder);
 
         foreach (IMutableEntityType mutableEntityType in modelBuilder.Model.GetEntityTypes())
         {
@@ -185,8 +185,8 @@ public static class ModelBuilderExtensions
     /// </exception>
     public static ModelBuilder ApplyEntityConfigurations(this ModelBuilder modelBuilder, Assembly assembly)
     {
-        ArgumentVerifier.NotNull(modelBuilder, nameof(modelBuilder));
-        ArgumentVerifier.NotNull(assembly, nameof(assembly));
+        ArgumentVerifier.NotNull(modelBuilder);
+        ArgumentVerifier.NotNull(assembly);
 
         return modelBuilder.ApplyConfigurationsFromAssembly(assembly);
     }
@@ -203,8 +203,8 @@ public static class ModelBuilderExtensions
         ITenantDbContext tenantDbContext
     )
     {
-        ArgumentVerifier.NotNull(modelBuilder, nameof(modelBuilder));
-        ArgumentVerifier.NotNull(tenantDbContext, nameof(tenantDbContext));
+        ArgumentVerifier.NotNull(modelBuilder);
+        ArgumentVerifier.NotNull(tenantDbContext);
 
         PropertyInfo currentTenantProperty = typeof(ITenantDbContext).GetProperty(nameof(ITenantDbContext.CurrentTenantId))!;
         foreach (IMutableEntityType mutableEntityType in modelBuilder.Model.GetEntityTypes())
@@ -248,7 +248,7 @@ public static class ModelBuilderExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="modelBuilder" /> is null.</exception>
     public static ModelBuilder ApplyCarcassDataModel(this ModelBuilder modelBuilder)
     {
-        ArgumentVerifier.NotNull(modelBuilder, nameof(modelBuilder));
+        ArgumentVerifier.NotNull(modelBuilder);
 
         modelBuilder.Entity<EventRecord>(builder =>
         {

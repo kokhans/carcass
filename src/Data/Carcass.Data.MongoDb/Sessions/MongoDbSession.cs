@@ -23,7 +23,6 @@
 using Carcass.Core;
 using Carcass.Core.Accessors.TenantId.Abstracts;
 using Carcass.Core.Accessors.UserId.Abstracts;
-using Carcass.Data.Core.Entities.Abstracts;
 using Carcass.Data.MongoDb.Entities.Abstracts;
 using Carcass.Data.MongoDb.Options;
 using Carcass.Data.MongoDb.Serialization;
@@ -62,8 +61,8 @@ public sealed partial class MongoDbSession : IMongoDbSession
     /// </summary>
     public MongoDbSession(MongoClient mongoClient, IMongoDatabase mongoDatabase, MongoDbSessionOptions? options)
     {
-        ArgumentVerifier.NotNull(mongoClient, nameof(mongoClient));
-        ArgumentVerifier.NotNull(mongoDatabase, nameof(mongoDatabase));
+        ArgumentVerifier.NotNull(mongoClient);
+        ArgumentVerifier.NotNull(mongoDatabase);
 
         MongoDbBsonSerializerRegistration.EnsureRegistered();
 

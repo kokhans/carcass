@@ -53,9 +53,9 @@ public sealed class EntityFrameworkCoreTenantDbContextFactory<TDbContext> :
         Func<DbContextOptions<TDbContext>, TDbContext> contextFactory
     )
     {
-        ArgumentVerifier.NotNull(tenantDataOptionsProvider, nameof(tenantDataOptionsProvider));
-        ArgumentVerifier.NotNull(optionsFactory, nameof(optionsFactory));
-        ArgumentVerifier.NotNull(contextFactory, nameof(contextFactory));
+        ArgumentVerifier.NotNull(tenantDataOptionsProvider);
+        ArgumentVerifier.NotNull(optionsFactory);
+        ArgumentVerifier.NotNull(contextFactory);
 
         _tenantDataOptionsProvider = tenantDataOptionsProvider;
         _optionsFactory = optionsFactory;
@@ -69,7 +69,7 @@ public sealed class EntityFrameworkCoreTenantDbContextFactory<TDbContext> :
     /// <returns>The tenant context.</returns>
     public TDbContext CreateDbContext(TenantDataOptions options)
     {
-        ArgumentVerifier.NotNull(options, nameof(options));
+        ArgumentVerifier.NotNull(options);
         options.Validate();
 
         DbContextOptions<TDbContext> contextOptions = _optionsFactory(options);

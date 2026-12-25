@@ -48,7 +48,7 @@ public sealed class AuditValueRedactor(AuditRedactionOptions options)
     /// <returns><c>true</c> when the property is sensitive.</returns>
     public bool IsSensitive(string propertyName)
     {
-        ArgumentVerifier.NotNull(propertyName, nameof(propertyName));
+        ArgumentVerifier.NotNull(propertyName);
 
         return Options.Enabled && Options.SensitivePropertyNames.Any(pattern =>
             propertyName.Contains(pattern, StringComparison.OrdinalIgnoreCase)

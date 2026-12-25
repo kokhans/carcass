@@ -55,7 +55,7 @@ public sealed class TenantBuilder<TTenant> where TTenant : class, ITenant
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="services" /> is null.</exception>
     public TenantBuilder(IServiceCollection services)
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         services.TryAddSingleton<TenantAccessor<TTenant>>();
         services.TryAddSingleton<ITenantAccessor<TTenant>>(serviceProvider =>
@@ -130,7 +130,7 @@ public sealed class TenantBuilder<TTenant> where TTenant : class, ITenant
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="options" /> is null.</exception>
     public TenantBuilder<TTenant> WithTenantResolutionOptions(TenantResolutionOptions options)
     {
-        ArgumentVerifier.NotNull(options, nameof(options));
+        ArgumentVerifier.NotNull(options);
 
         _services.AddSingleton(options);
 
@@ -147,7 +147,7 @@ public sealed class TenantBuilder<TTenant> where TTenant : class, ITenant
     public TenantBuilder<TTenant> WithTenantOptions<TOptions>(Func<string, TOptions> optionsFactory)
         where TOptions : class
     {
-        ArgumentVerifier.NotNull(optionsFactory, nameof(optionsFactory));
+        ArgumentVerifier.NotNull(optionsFactory);
 
         _services.AddSingleton<ITenantOptions<TOptions>>(new TenantOptions<TOptions>(optionsFactory));
 
@@ -170,7 +170,7 @@ public sealed class TenantBuilder<TTenant> where TTenant : class, ITenant
         string sectionPath
     ) where TOptions : class
     {
-        ArgumentVerifier.NotNull(configuration, nameof(configuration));
+        ArgumentVerifier.NotNull(configuration);
         if (string.IsNullOrWhiteSpace(sectionPath))
             throw new ArgumentException("Configuration section path cannot be empty.", nameof(sectionPath));
 

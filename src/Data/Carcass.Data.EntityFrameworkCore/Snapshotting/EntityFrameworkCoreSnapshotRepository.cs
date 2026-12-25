@@ -50,7 +50,7 @@ public sealed class EntityFrameworkCoreSnapshotRepository<TDbContext> : ISnapsho
         TimeProvider? timeProvider = null
     )
     {
-        ArgumentVerifier.NotNull(dbContext, nameof(dbContext));
+        ArgumentVerifier.NotNull(dbContext);
 
         _dbContext = dbContext;
         _tenantIdAccessor = tenantIdAccessor;
@@ -66,7 +66,7 @@ public sealed class EntityFrameworkCoreSnapshotRepository<TDbContext> : ISnapsho
     public async Task<ISnapshot?> LoadSnapshotAsync(string aggregateKey, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        ArgumentVerifier.NotNull(aggregateKey, nameof(aggregateKey));
+        ArgumentVerifier.NotNull(aggregateKey);
 
         string? tenantId = _tenantIdAccessor?.TryGetTenantId();
         return await _dbContext.Set<SnapshotRecord>()
@@ -96,7 +96,7 @@ public sealed class EntityFrameworkCoreSnapshotRepository<TDbContext> : ISnapsho
     )
     {
         cancellationToken.ThrowIfCancellationRequested();
-        ArgumentVerifier.NotNull(aggregateKey, nameof(aggregateKey));
+        ArgumentVerifier.NotNull(aggregateKey);
 
         string? tenantId = _tenantIdAccessor?.TryGetTenantId();
         DbSet<SnapshotRecord> snapshots = _dbContext.Set<SnapshotRecord>();

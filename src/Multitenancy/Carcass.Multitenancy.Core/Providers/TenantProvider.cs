@@ -73,13 +73,13 @@ public sealed class TenantProvider<TTenant> : ITenantProvider<TTenant>
         TenantResolutionOptions? options = null
     )
     {
-        ArgumentVerifier.NotNull(tenantResolutionStrategies, nameof(tenantResolutionStrategies));
-        ArgumentVerifier.NotNull(tenantStore, nameof(tenantStore));
+        ArgumentNullException.ThrowIfNull(tenantResolutionStrategies);
+        ArgumentVerifier.NotNull(tenantStore);
 
         List<ITenantResolutionStrategy> strategies = tenantResolutionStrategies.ToList();
         if (strategies.Count == 0)
             throw new ArgumentException("At least one tenant resolution strategy is required.", nameof(tenantResolutionStrategies));
-        if (strategies.Any(s => s is null))
+        if (strategies.Any(s => ReferenceEquals(s, null)))
             throw new ArgumentException("Tenant resolution strategies cannot contain null.", nameof(tenantResolutionStrategies));
 
         _tenantResolutionStrategies = strategies;
@@ -95,7 +95,7 @@ public sealed class TenantProvider<TTenant> : ITenantProvider<TTenant>
     public TenantProvider(ITenantResolutionStrategy tenantResolutionStrategy, ITenantStore<TTenant> tenantStore)
         : this([tenantResolutionStrategy], tenantStore)
     {
-        ArgumentVerifier.NotNull(tenantResolutionStrategy, nameof(tenantResolutionStrategy));
+        ArgumentVerifier.NotNull(tenantResolutionStrategy);
     }
 
     /// <summary>

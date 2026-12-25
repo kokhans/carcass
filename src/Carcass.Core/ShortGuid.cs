@@ -51,7 +51,7 @@ public readonly struct ShortGuid : IEquatable<ShortGuid>
     /// <exception cref="FormatException">Thrown when <paramref name="value" /> is not a valid ShortGuid.</exception>
     public ShortGuid(string value)
     {
-        ArgumentVerifier.NotNull(value, nameof(value));
+        ArgumentVerifier.NotNull(value);
 
         _guid = Decode(value);
         _value = Encode(_guid);
@@ -117,7 +117,7 @@ public readonly struct ShortGuid : IEquatable<ShortGuid>
     /// <exception cref="FormatException">Thrown if <paramref name="value" /> is not a valid GUID.</exception>
     public static string Encode(string value)
     {
-        ArgumentVerifier.NotNull(value, nameof(value));
+        ArgumentVerifier.NotNull(value);
 
         Guid guid = Guid.Parse(value);
 
@@ -148,7 +148,7 @@ public readonly struct ShortGuid : IEquatable<ShortGuid>
     /// <exception cref="FormatException">Thrown if <paramref name="value" /> is not a valid ShortGuid.</exception>
     public static Guid Decode(string value)
     {
-        ArgumentVerifier.NotNull(value, nameof(value));
+        ArgumentVerifier.NotNull(value);
 
         if (value.Length != 22)
             throw new FormatException("A ShortGuid value must be exactly 22 characters long.");

@@ -47,7 +47,7 @@ public static class ServiceCollectionExtensions
         this IServiceCollection services
     ) where TTenant : class, ITenant
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         services.TryAddSingleton<IHttpContextAccessor, HttpContextAccessor>();
         return services.AddCarcassMultitenancy<TTenant>();

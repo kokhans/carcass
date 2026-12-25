@@ -47,7 +47,7 @@ public static class ServiceCollectionExtensions
         this IServiceCollection services
     ) where TTenant : class, ITenant
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         return services.AddSingleton<ITenantStore<TTenant>, InMemoryTenantStore<TTenant>>();
     }
@@ -63,7 +63,7 @@ public static class ServiceCollectionExtensions
         this IServiceCollection services
     ) where TTenant : class, ITenant
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         _ = new TenantBuilder<TTenant>(services);
 
@@ -81,7 +81,7 @@ public static class ServiceCollectionExtensions
         this IServiceCollection services
     ) where TTenant : class, ITenant
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         return new TenantBuilder<TTenant>(services);
     }

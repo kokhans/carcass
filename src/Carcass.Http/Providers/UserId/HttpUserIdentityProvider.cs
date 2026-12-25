@@ -68,9 +68,9 @@ public sealed class HttpUserIdentityProvider : IHttpUserIdentityProvider
         HttpUserIdentityProviderSettings settings
     )
     {
-        ArgumentVerifier.NotNull(loggerAdapterFactory, nameof(loggerAdapterFactory));
-        ArgumentVerifier.NotNull(httpContextAccessor, nameof(httpContextAccessor));
-        ArgumentVerifier.NotNull(settings, nameof(settings));
+        ArgumentVerifier.NotNull(loggerAdapterFactory);
+        ArgumentVerifier.NotNull(httpContextAccessor);
+        ArgumentVerifier.NotNull(settings);
 
         _httpContextAccessor = httpContextAccessor;
         _settings = settings;
@@ -98,7 +98,7 @@ public sealed class HttpUserIdentityProvider : IHttpUserIdentityProvider
     /// <exception cref="ArgumentNullException">Thrown when the claimType parameter is null or empty.</exception>
     private string? TryGet(string claimType)
     {
-        ArgumentVerifier.NotNull(claimType, nameof(claimType));
+        ArgumentVerifier.NotNull(claimType);
 
         string? claim = _httpContextAccessor.HttpContext?.User.Claims.TryGetClaim(claimType);
         if (string.IsNullOrWhiteSpace(claim))

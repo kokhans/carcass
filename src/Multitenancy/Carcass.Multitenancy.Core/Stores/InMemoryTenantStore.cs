@@ -57,7 +57,7 @@ public sealed class InMemoryTenantStore<TTenant> : ITenantStore<TTenant>
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        ArgumentVerifier.NotNull(tenantId, nameof(tenantId));
+        ArgumentVerifier.NotNull(tenantId);
         if (string.IsNullOrWhiteSpace(tenantId))
             throw new ArgumentException("Tenant identifier cannot be empty.", nameof(tenantId));
 
@@ -83,8 +83,8 @@ public sealed class InMemoryTenantStore<TTenant> : ITenantStore<TTenant>
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        ArgumentVerifier.NotNull(tenant, nameof(tenant));
-        ArgumentVerifier.NotNull(tenant.Id, nameof(tenant.Id));
+        ArgumentVerifier.NotNull(tenant);
+        ArgumentVerifier.NotNull(tenant.Id);
         if (string.IsNullOrWhiteSpace(tenant.Id))
             throw new ArgumentException("Tenant identifier cannot be empty.", nameof(tenant));
 

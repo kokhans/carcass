@@ -40,7 +40,7 @@ public static class ClaimsPrincipalExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="claimType" /> is null or empty.</exception>
     public static bool HasClaim(this ClaimsPrincipal? principal, string claimType, string? value = null)
     {
-        ArgumentVerifier.NotNull(claimType, nameof(claimType));
+        ArgumentVerifier.NotNull(claimType);
 
         if (principal is null)
             return false;
@@ -67,8 +67,8 @@ public static class ClaimsPrincipalExtensions
         string permissionClaimType = "permission"
     )
     {
-        ArgumentVerifier.NotNull(permission, nameof(permission));
-        ArgumentVerifier.NotNull(permissionClaimType, nameof(permissionClaimType));
+        ArgumentVerifier.NotNull(permission);
+        ArgumentVerifier.NotNull(permissionClaimType);
 
         if (principal is null)
             return false;
@@ -97,7 +97,7 @@ public static class ClaimsPrincipalExtensions
         string permissionClaimType = "permission"
     )
     {
-        ArgumentVerifier.NotNull(permissionClaimType, nameof(permissionClaimType));
+        ArgumentVerifier.NotNull(permissionClaimType);
 
         if (principal is null)
             return [];

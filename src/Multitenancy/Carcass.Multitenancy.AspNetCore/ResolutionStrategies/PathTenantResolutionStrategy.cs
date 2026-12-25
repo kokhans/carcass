@@ -44,8 +44,8 @@ public sealed class PathTenantResolutionStrategy : ITenantResolutionStrategy
         string pathPrefix = "/tenants/"
     )
     {
-        ArgumentVerifier.NotNull(httpContextAccessor, nameof(httpContextAccessor));
-        ArgumentVerifier.NotNull(pathPrefix, nameof(pathPrefix));
+        ArgumentVerifier.NotNull(httpContextAccessor);
+        ArgumentVerifier.NotNull(pathPrefix);
 
         if (!pathPrefix.StartsWith('/'))
             pathPrefix = "/" + pathPrefix;

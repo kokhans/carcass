@@ -44,8 +44,8 @@ public sealed class HeaderTenantResolutionStrategy : ITenantResolutionStrategy
         string headerName = "X-Tenant-Id"
     )
     {
-        ArgumentVerifier.NotNull(httpContextAccessor, nameof(httpContextAccessor));
-        ArgumentVerifier.NotNull(headerName, nameof(headerName));
+        ArgumentVerifier.NotNull(httpContextAccessor);
+        ArgumentVerifier.NotNull(headerName);
 
         _httpContextAccessor = httpContextAccessor;
         _headerName = headerName;

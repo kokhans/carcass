@@ -46,7 +46,7 @@ public sealed class EntityFrameworkCoreEventStore<TDbContext> : IEventStore wher
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="dbContext" /> is null.</exception>
     public EntityFrameworkCoreEventStore(TDbContext dbContext, ITenantIdAccessor? tenantIdAccessor = null)
     {
-        ArgumentVerifier.NotNull(dbContext, nameof(dbContext));
+        ArgumentVerifier.NotNull(dbContext);
 
         _dbContext = dbContext;
         _tenantIdAccessor = tenantIdAccessor;
@@ -70,9 +70,9 @@ public sealed class EntityFrameworkCoreEventStore<TDbContext> : IEventStore wher
     )
     {
         cancellationToken.ThrowIfCancellationRequested();
-        ArgumentVerifier.NotNull(aggregateType, nameof(aggregateType));
-        ArgumentVerifier.NotDefault(aggregateId, nameof(aggregateId));
-        ArgumentVerifier.NotNull(events, nameof(events));
+        ArgumentVerifier.NotNull(aggregateType);
+        ArgumentVerifier.NotDefault(aggregateId);
+        ArgumentVerifier.NotNull(events);
 
         if (events.Count == 0)
             return expectedVersion;
@@ -140,8 +140,8 @@ public sealed class EntityFrameworkCoreEventStore<TDbContext> : IEventStore wher
     )
     {
         cancellationToken.ThrowIfCancellationRequested();
-        ArgumentVerifier.NotNull(aggregateType, nameof(aggregateType));
-        ArgumentVerifier.NotDefault(aggregateId, nameof(aggregateId));
+        ArgumentVerifier.NotNull(aggregateType);
+        ArgumentVerifier.NotDefault(aggregateId);
 
         return await _dbContext.Set<EventRecord>()
             .AsNoTracking()

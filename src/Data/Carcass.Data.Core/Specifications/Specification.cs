@@ -72,7 +72,7 @@ public sealed class Specification<T> : ISpecification<T>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="criteria" /> is null.</exception>
     public Specification<T> Where(Expression<Func<T, bool>> criteria)
     {
-        ArgumentVerifier.NotNull(criteria, nameof(criteria));
+        ArgumentVerifier.NotNull(criteria);
 
         Criteria = criteria;
         return this;
@@ -86,7 +86,7 @@ public sealed class Specification<T> : ISpecification<T>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="include" /> is null.</exception>
     public Specification<T> Include(Expression<Func<T, object?>> include)
     {
-        ArgumentVerifier.NotNull(include, nameof(include));
+        ArgumentVerifier.NotNull(include);
 
         _includes.Add(include);
         return this;
@@ -100,7 +100,7 @@ public sealed class Specification<T> : ISpecification<T>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="orderBy" /> is null.</exception>
     public Specification<T> OrderByAscending(Expression<Func<T, object?>> orderBy)
     {
-        ArgumentVerifier.NotNull(orderBy, nameof(orderBy));
+        ArgumentVerifier.NotNull(orderBy);
 
         OrderBy = orderBy;
         OrderByDescending = null;
@@ -115,7 +115,7 @@ public sealed class Specification<T> : ISpecification<T>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="orderByDescending" /> is null.</exception>
     public Specification<T> OrderByDesc(Expression<Func<T, object?>> orderByDescending)
     {
-        ArgumentVerifier.NotNull(orderByDescending, nameof(orderByDescending));
+        ArgumentVerifier.NotNull(orderByDescending);
 
         OrderByDescending = orderByDescending;
         OrderBy = null;

@@ -41,7 +41,7 @@ public sealed class CompositeTenantResolutionStrategy : ITenantResolutionStrateg
     /// </exception>
     public CompositeTenantResolutionStrategy(IEnumerable<ITenantResolutionStrategy> strategies)
     {
-        ArgumentVerifier.NotNull(strategies, nameof(strategies));
+        ArgumentVerifier.NotNull(strategies);
 
         List<ITenantResolutionStrategy> strategyList = strategies.ToList();
         if (strategyList.Count == 0)

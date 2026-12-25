@@ -57,7 +57,7 @@ public static class DbContextOptionsBuilderExtensions
         JsonColumnType jsonColumnType = JsonColumnType.Nvarchar
     )
     {
-        ArgumentVerifier.NotNull(optionsBuilder, nameof(optionsBuilder));
+        ArgumentVerifier.NotNull(optionsBuilder);
 
         AuditOptionsExtension extension = optionsBuilder.Options.FindExtension<AuditOptionsExtension>()
                                           ?? new AuditOptionsExtension(useAuditEntry, jsonColumnType.GetDescription()!);
@@ -83,7 +83,7 @@ public static class DbContextOptionsBuilderExtensions
     /// </exception>
     public static AuditOptionsExtension? FindAuditOptionsExtension(this DbContextOptions options)
     {
-        ArgumentVerifier.NotNull(options, nameof(options));
+        ArgumentVerifier.NotNull(options);
 
         return options.FindExtension<AuditOptionsExtension>();
     }
@@ -100,8 +100,8 @@ public static class DbContextOptionsBuilderExtensions
         TenantDataOptions options
     )
     {
-        ArgumentVerifier.NotNull(optionsBuilder, nameof(optionsBuilder));
-        ArgumentVerifier.NotNull(options, nameof(options));
+        ArgumentVerifier.NotNull(optionsBuilder);
+        ArgumentVerifier.NotNull(options);
 
         TenantDataOptionsExtension extension = new(options);
         ((IDbContextOptionsBuilderInfrastructure) optionsBuilder).AddOrUpdateExtension(extension);
@@ -116,7 +116,7 @@ public static class DbContextOptionsBuilderExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="options" /> is null.</exception>
     public static TenantDataOptionsExtension? FindTenantDataOptionsExtension(this DbContextOptions options)
     {
-        ArgumentVerifier.NotNull(options, nameof(options));
+        ArgumentVerifier.NotNull(options);
 
         return options.FindExtension<TenantDataOptionsExtension>();
     }

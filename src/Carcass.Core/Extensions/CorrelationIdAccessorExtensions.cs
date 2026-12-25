@@ -43,7 +43,7 @@ public static class CorrelationIdAccessorExtensions
     /// </exception>
     public static string GetCorrelationId(this ICorrelationIdAccessor correlationIdAccessor)
     {
-        ArgumentVerifier.NotNull(correlationIdAccessor, nameof(correlationIdAccessor));
+        ArgumentVerifier.NotNull(correlationIdAccessor);
 
         string? correlationId = correlationIdAccessor.TryGetCorrelationId();
 

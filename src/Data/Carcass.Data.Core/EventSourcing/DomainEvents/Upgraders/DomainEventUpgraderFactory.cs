@@ -44,7 +44,7 @@ public sealed class DomainEventUpgraderFactory : IDomainEventUpgraderFactory
     /// </summary>
     public DomainEventUpgraderFactory(IServiceScopeFactory serviceScopeFactory)
     {
-        ArgumentVerifier.NotNull(serviceScopeFactory, nameof(serviceScopeFactory));
+        ArgumentVerifier.NotNull(serviceScopeFactory);
 
         _serviceScopeFactory = serviceScopeFactory;
     }
@@ -60,7 +60,7 @@ public sealed class DomainEventUpgraderFactory : IDomainEventUpgraderFactory
     /// <exception cref="ArgumentNullException">Thrown if <paramref name="domainEventType" /> is null.</exception>
     public IDomainEventUpgrader? GetDomainEventUpgrader(Type domainEventType)
     {
-        ArgumentVerifier.NotNull(domainEventType, nameof(domainEventType));
+        ArgumentVerifier.NotNull(domainEventType);
 
         if (string.IsNullOrWhiteSpace(domainEventType.FullName))
             return null;

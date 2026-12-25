@@ -49,9 +49,9 @@ public static class TenantScopeFactoryExtensions
         CancellationToken cancellationToken = default
     ) where TTenant : class, ITenant
     {
-        ArgumentVerifier.NotNull(scopeFactory, nameof(scopeFactory));
-        ArgumentVerifier.NotNull(tenant, nameof(tenant));
-        ArgumentVerifier.NotNull(action, nameof(action));
+        ArgumentVerifier.NotNull(scopeFactory);
+        ArgumentVerifier.NotNull(tenant);
+        ArgumentVerifier.NotNull(action);
         cancellationToken.ThrowIfCancellationRequested();
 
         using ITenantScope scope = scopeFactory.BeginScope(tenant);
@@ -77,9 +77,9 @@ public static class TenantScopeFactoryExtensions
         CancellationToken cancellationToken = default
     ) where TTenant : class, ITenant
     {
-        ArgumentVerifier.NotNull(scopeFactory, nameof(scopeFactory));
-        ArgumentVerifier.NotNull(tenant, nameof(tenant));
-        ArgumentVerifier.NotNull(action, nameof(action));
+        ArgumentVerifier.NotNull(scopeFactory);
+        ArgumentVerifier.NotNull(tenant);
+        ArgumentVerifier.NotNull(action);
         cancellationToken.ThrowIfCancellationRequested();
 
         using ITenantScope scope = scopeFactory.BeginScope(tenant);

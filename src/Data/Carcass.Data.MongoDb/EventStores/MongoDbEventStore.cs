@@ -50,7 +50,7 @@ public sealed class MongoDbEventStore : IEventStore
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="mongoDbSession" /> is null.</exception>
     public MongoDbEventStore(IMongoDbSession mongoDbSession, ITenantIdAccessor? tenantIdAccessor = null)
     {
-        ArgumentVerifier.NotNull(mongoDbSession, nameof(mongoDbSession));
+        ArgumentVerifier.NotNull(mongoDbSession);
 
         _mongoDbSession = mongoDbSession;
         _tenantIdAccessor = tenantIdAccessor;
@@ -74,9 +74,9 @@ public sealed class MongoDbEventStore : IEventStore
     )
     {
         cancellationToken.ThrowIfCancellationRequested();
-        ArgumentVerifier.NotNull(aggregateType, nameof(aggregateType));
-        ArgumentVerifier.NotDefault(aggregateId, nameof(aggregateId));
-        ArgumentVerifier.NotNull(events, nameof(events));
+        ArgumentVerifier.NotNull(aggregateType);
+        ArgumentVerifier.NotDefault(aggregateId);
+        ArgumentVerifier.NotNull(events);
 
         if (events.Count == 0)
             return expectedVersion;
@@ -140,8 +140,8 @@ public sealed class MongoDbEventStore : IEventStore
     )
     {
         cancellationToken.ThrowIfCancellationRequested();
-        ArgumentVerifier.NotNull(aggregateType, nameof(aggregateType));
-        ArgumentVerifier.NotDefault(aggregateId, nameof(aggregateId));
+        ArgumentVerifier.NotNull(aggregateType);
+        ArgumentVerifier.NotDefault(aggregateId);
 
         string? tenantId = _tenantIdAccessor?.TryGetTenantId();
         IList<EventDocument> documents = await QueryEventsAsync(aggregateType, aggregateId, tenantId, cancellationToken);

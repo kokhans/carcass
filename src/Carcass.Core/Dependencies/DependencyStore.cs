@@ -57,8 +57,8 @@ public sealed class DependencyStore<TDependency>(Dictionary<string, TDependency>
     /// </exception>
     public void AddDependency(string name, TDependency dependency)
     {
-        ArgumentVerifier.NotNull(name, nameof(name));
-        ArgumentVerifier.NotNull(dependency, nameof(dependency));
+        ArgumentVerifier.NotNull(name);
+        ArgumentVerifier.NotNull(dependency);
 
         _dependencies[name] = dependency;
     }
@@ -72,7 +72,7 @@ public sealed class DependencyStore<TDependency>(Dictionary<string, TDependency>
     /// <exception cref="ArgumentNullException">Thrown when the provided name is null or empty.</exception>
     public TDependency GetRequiredDependency(string name)
     {
-        ArgumentVerifier.NotNull(name, nameof(name));
+        ArgumentVerifier.NotNull(name);
 
         return _dependencies[name];
     }
@@ -87,7 +87,7 @@ public sealed class DependencyStore<TDependency>(Dictionary<string, TDependency>
     /// </exception>
     public TDependency? GetOptionalDependency(string name)
     {
-        ArgumentVerifier.NotNull(name, nameof(name));
+        ArgumentVerifier.NotNull(name);
 
         _dependencies.TryGetValue(name, out TDependency? value);
 

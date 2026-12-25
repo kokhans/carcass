@@ -47,7 +47,7 @@ public static class CarcassOpenApiEndpointExtensions
     /// <exception cref="InvalidOperationException">Thrown when Carcass OpenAPI services are not registered.</exception>
     public static IEndpointRouteBuilder UseCarcassOpenApi(this IEndpointRouteBuilder endpoints)
     {
-        ArgumentVerifier.NotNull(endpoints, nameof(endpoints));
+        ArgumentVerifier.NotNull(endpoints);
 
         CarcassOpenApiOptions options = endpoints.ServiceProvider.GetRequiredService<CarcassOpenApiOptions>();
         string routePrefix = options.RoutePrefix.TrimEnd('/');
@@ -65,7 +65,7 @@ public static class CarcassOpenApiEndpointExtensions
     /// <exception cref="InvalidOperationException">Thrown when Carcass OpenAPI services are not registered.</exception>
     public static IEndpointRouteBuilder UseCarcassOpenApiUi(this IEndpointRouteBuilder endpoints)
     {
-        ArgumentVerifier.NotNull(endpoints, nameof(endpoints));
+        ArgumentVerifier.NotNull(endpoints);
 
         CarcassOpenApiOptions options = endpoints.ServiceProvider.GetRequiredService<CarcassOpenApiOptions>();
         if (!options.Ui.Enabled)

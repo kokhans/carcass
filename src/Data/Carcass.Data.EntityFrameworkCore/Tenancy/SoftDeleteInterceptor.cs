@@ -39,7 +39,7 @@ public sealed class SoftDeleteInterceptor : SaveChangesInterceptor
         InterceptionResult<int> result
     )
     {
-        ArgumentVerifier.NotNull(eventData, nameof(eventData));
+        ArgumentVerifier.NotNull(eventData);
         Apply(eventData.Context);
         return base.SavingChanges(eventData, result);
     }
@@ -51,7 +51,7 @@ public sealed class SoftDeleteInterceptor : SaveChangesInterceptor
         CancellationToken cancellationToken = default
     )
     {
-        ArgumentVerifier.NotNull(eventData, nameof(eventData));
+        ArgumentVerifier.NotNull(eventData);
         Apply(eventData.Context);
         return base.SavingChangesAsync(eventData, result, cancellationToken);
     }

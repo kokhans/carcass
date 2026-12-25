@@ -43,7 +43,7 @@ public sealed class SystemTextJsonProviderTests
         provider.Serialize(42).ShouldBe("42");
         provider.Deserialize<int>("42").ShouldBe(42);
         provider.TryDeserialize<int>("not-json").ShouldBe(0);
-        provider.TryDeserialize<int>("not-json", out int invalidValue).ShouldBeFalse();
+        provider.TryDeserialize("not-json", out int invalidValue).ShouldBeFalse();
         invalidValue.ShouldBe(0);
         provider.TryDeserialize("{not-json", typeof(TestPayload)).ShouldBeNull();
         provider.TryDeserialize("{\"Name\":\"json\"}", typeof(TestPayload))

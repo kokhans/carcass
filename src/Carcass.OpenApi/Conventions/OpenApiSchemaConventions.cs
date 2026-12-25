@@ -40,7 +40,7 @@ public static class OpenApiSchemaConventions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="typeInfo" /> is null.</exception>
     public static string? CreateSchemaReferenceId(JsonTypeInfo typeInfo)
     {
-        ArgumentVerifier.NotNull(typeInfo, nameof(typeInfo));
+        ArgumentVerifier.NotNull(typeInfo);
 
         return GetSchemaReferenceId(typeInfo.Type);
     }
@@ -53,7 +53,7 @@ public static class OpenApiSchemaConventions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="type" /> is null.</exception>
     public static string GetSchemaReferenceId(Type type)
     {
-        ArgumentVerifier.NotNull(type, nameof(type));
+        ArgumentVerifier.NotNull(type);
 
         Type actualType = Nullable.GetUnderlyingType(type) ?? type;
         if (actualType.IsArray)
@@ -82,7 +82,7 @@ public static class OpenApiSchemaConventions
     /// <returns><c>true</c> when the type looks like a strongly typed identifier.</returns>
     public static bool IsStronglyTypedId(Type type)
     {
-        ArgumentVerifier.NotNull(type, nameof(type));
+        ArgumentVerifier.NotNull(type);
 
         Type actualType = Nullable.GetUnderlyingType(type) ?? type;
         if (actualType.IsPrimitive || actualType == typeof(string) || actualType.IsEnum)
@@ -102,7 +102,7 @@ public static class OpenApiSchemaConventions
     /// <returns>The sanitized type name.</returns>
     public static string GetTypeDisplayName(Type type)
     {
-        ArgumentVerifier.NotNull(type, nameof(type));
+        ArgumentVerifier.NotNull(type);
 
         if (type.IsArray)
             return $"{GetTypeDisplayName(type.GetElementType()!)}[]";

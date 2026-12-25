@@ -57,7 +57,7 @@ public sealed class TenantAccessor<TTenant> : ITenantAccessor<TTenant>, ITenantS
     /// <exception cref="ArgumentException">Thrown when the tenant identifier is empty.</exception>
     public ITenantScope BeginScope(TTenant tenant)
     {
-        ArgumentVerifier.NotNull(tenant, nameof(tenant));
+        ArgumentVerifier.NotNull(tenant);
         if (string.IsNullOrWhiteSpace(tenant.Id))
             throw new ArgumentException("Tenant identifier cannot be empty.", nameof(tenant));
 

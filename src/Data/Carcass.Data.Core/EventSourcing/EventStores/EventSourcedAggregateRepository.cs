@@ -56,8 +56,8 @@ public sealed class EventSourcedAggregateRepository : IAggregateRepository
         TimeProvider? timeProvider = null
     )
     {
-        ArgumentVerifier.NotNull(eventStore, nameof(eventStore));
-        ArgumentVerifier.NotNull(serializationProvider, nameof(serializationProvider));
+        ArgumentVerifier.NotNull(eventStore);
+        ArgumentVerifier.NotNull(serializationProvider);
 
         _eventStore = eventStore;
         _serializationProvider = serializationProvider;
@@ -78,7 +78,7 @@ public sealed class EventSourcedAggregateRepository : IAggregateRepository
     ) where TAggregate : Aggregate, new()
     {
         cancellationToken.ThrowIfCancellationRequested();
-        ArgumentVerifier.NotDefault(aggregateId, nameof(aggregateId));
+        ArgumentVerifier.NotDefault(aggregateId);
 
         TAggregate aggregate = new() {Id = aggregateId};
         long fromVersion = 0;
@@ -138,8 +138,8 @@ public sealed class EventSourcedAggregateRepository : IAggregateRepository
     ) where TAggregate : Aggregate, new()
     {
         cancellationToken.ThrowIfCancellationRequested();
-        ArgumentVerifier.NotNull(aggregate, nameof(aggregate));
-        ArgumentVerifier.NotDefault(aggregate.Id, nameof(aggregate));
+        ArgumentVerifier.NotNull(aggregate);
+        ArgumentVerifier.NotDefault(aggregate.Id);
 
         System.Collections.ObjectModel.ReadOnlyCollection<object> pendingEvents = aggregate.History;
         if (pendingEvents.Count == 0)

@@ -64,10 +64,7 @@ public sealed class HttpUserIdentityProviderFactory : IHttpUserIdentityProviderF
     /// </summary>
     /// <param name="loggerAdapterFactory">The logger adapter factory.</param>
     public HttpUserIdentityProviderFactory(ILoggerAdapterFactory loggerAdapterFactory)
-        : this(loggerAdapterFactory, null, null)
-    {
-        _useServiceProviderLocator = true;
-    }
+        : this(loggerAdapterFactory, null, null) => _useServiceProviderLocator = true;
 
     /// <summary>
     ///     Factory class responsible for creating instances of HTTP user identity providers using injected dependencies.
@@ -81,7 +78,7 @@ public sealed class HttpUserIdentityProviderFactory : IHttpUserIdentityProviderF
         IHttpUserIdentityProvider? httpUserIdentityProvider
     )
     {
-        ArgumentVerifier.NotNull(loggerAdapterFactory, nameof(loggerAdapterFactory));
+        ArgumentVerifier.NotNull(loggerAdapterFactory);
 
         _httpContextAccessor = httpContextAccessor;
         _httpUserIdentityProvider = httpUserIdentityProvider;

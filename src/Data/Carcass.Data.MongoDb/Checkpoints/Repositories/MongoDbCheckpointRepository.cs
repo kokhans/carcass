@@ -51,7 +51,7 @@ public sealed class MongoDbCheckpointRepository : ICheckpointRepository
     /// </summary>
     public MongoDbCheckpointRepository(IMongoDbSession mongoDbSession)
     {
-        ArgumentVerifier.NotNull(mongoDbSession, nameof(mongoDbSession));
+        ArgumentVerifier.NotNull(mongoDbSession);
 
         _mongoDbSession = mongoDbSession;
     }
@@ -79,8 +79,8 @@ public sealed class MongoDbCheckpointRepository : ICheckpointRepository
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        ArgumentVerifier.NotNull(streamName, nameof(streamName));
-        ArgumentVerifier.NotNull(groupName, nameof(groupName));
+        ArgumentVerifier.NotNull(streamName);
+        ArgumentVerifier.NotNull(groupName);
 
         IList<CheckpointDocument> checkpoints = await _mongoDbSession.QueryAsync<CheckpointDocument>(
             cd => cd.StreamName.Equals(streamName, StringComparison.OrdinalIgnoreCase) &&
@@ -113,8 +113,8 @@ public sealed class MongoDbCheckpointRepository : ICheckpointRepository
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        ArgumentVerifier.NotNull(streamName, nameof(streamName));
-        ArgumentVerifier.NotNull(groupName, nameof(groupName));
+        ArgumentVerifier.NotNull(streamName);
+        ArgumentVerifier.NotNull(groupName);
 
         IList<CheckpointDocument> checkpoints = await _mongoDbSession.QueryAsync<CheckpointDocument>(
             cd => cd.StreamName.Equals(streamName, StringComparison.OrdinalIgnoreCase) &&

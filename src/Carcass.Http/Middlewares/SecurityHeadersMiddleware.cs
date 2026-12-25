@@ -41,8 +41,8 @@ public sealed class SecurityHeadersMiddleware
     /// <param name="options">The HTTP pipeline options.</param>
     public SecurityHeadersMiddleware(RequestDelegate next, CarcassHttpOptions options)
     {
-        ArgumentVerifier.NotNull(next, nameof(next));
-        ArgumentVerifier.NotNull(options, nameof(options));
+        ArgumentVerifier.NotNull(next);
+        ArgumentVerifier.NotNull(options);
 
         _next = next;
         _options = options;
@@ -55,7 +55,7 @@ public sealed class SecurityHeadersMiddleware
     /// <returns>A task representing the middleware execution.</returns>
     public Task InvokeAsync(HttpContext context)
     {
-        ArgumentVerifier.NotNull(context, nameof(context));
+        ArgumentVerifier.NotNull(context);
 
         if (!_options.EnableSecurityHeaders)
             return _next(context);

@@ -65,9 +65,9 @@ public sealed class MongoDbSnapshotRepository : ISnapshotRepository
         ISnapshotNameResolutionStrategy snapshotNameResolutionStrategy
     )
     {
-        ArgumentVerifier.NotNull(timeProvider, nameof(timeProvider));
-        ArgumentVerifier.NotNull(mongoDbSession, nameof(mongoDbSession));
-        ArgumentVerifier.NotNull(snapshotNameResolutionStrategy, nameof(snapshotNameResolutionStrategy));
+        ArgumentVerifier.NotNull(timeProvider);
+        ArgumentVerifier.NotNull(mongoDbSession);
+        ArgumentVerifier.NotNull(snapshotNameResolutionStrategy);
 
         _timeProvider = timeProvider;
         _mongoDbSession = mongoDbSession;
@@ -101,7 +101,7 @@ public sealed class MongoDbSnapshotRepository : ISnapshotRepository
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        ArgumentVerifier.NotNull(aggregateKey, nameof(aggregateKey));
+        ArgumentVerifier.NotNull(aggregateKey);
 
         DateTime timestamp = _timeProvider.GetUtcNow().UtcDateTime;
         string snapshotCollectionName = _snapshotNameResolutionStrategy.GetSnapshotName(aggregateKey);
@@ -149,7 +149,7 @@ public sealed class MongoDbSnapshotRepository : ISnapshotRepository
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        ArgumentVerifier.NotNull(aggregateKey, nameof(aggregateKey));
+        ArgumentVerifier.NotNull(aggregateKey);
 
         IList<SnapshotDocument> snapshots = await _mongoDbSession.QueryAsync<SnapshotDocument>(
             _snapshotNameResolutionStrategy.GetSnapshotName(aggregateKey),

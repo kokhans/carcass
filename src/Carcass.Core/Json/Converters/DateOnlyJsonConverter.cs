@@ -70,8 +70,8 @@ public sealed class DateOnlyJsonConverter(string? serializationFormat) : JsonCon
         JsonSerializerOptions options
     )
     {
-        ArgumentVerifier.NotNull(typeToConvert, nameof(typeToConvert));
-        ArgumentVerifier.NotNull(options, nameof(options));
+        ArgumentVerifier.NotNull(typeToConvert);
+        ArgumentVerifier.NotNull(options);
 
         if (reader.TokenType != JsonTokenType.String)
             throw new JsonException("DateOnly value must be a JSON string.");
@@ -108,7 +108,7 @@ public sealed class DateOnlyJsonConverter(string? serializationFormat) : JsonCon
         JsonSerializerOptions options
     )
     {
-        ArgumentVerifier.NotNull(options, nameof(options));
+        ArgumentVerifier.NotNull(options);
 
         writer.WriteStringValue(value.ToString(_serializationFormat, CultureInfo.InvariantCulture));
     }

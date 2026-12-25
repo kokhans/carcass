@@ -43,7 +43,7 @@ public sealed class HostTenantResolutionStrategy : ITenantResolutionStrategy
     /// </summary>
     public HostTenantResolutionStrategy(IHttpContextAccessor httpContextAccessor)
     {
-        ArgumentVerifier.NotNull(httpContextAccessor, nameof(httpContextAccessor));
+        ArgumentVerifier.NotNull(httpContextAccessor);
 
         _httpContextAccessor = httpContextAccessor;
     }

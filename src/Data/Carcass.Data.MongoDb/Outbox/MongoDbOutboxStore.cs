@@ -43,7 +43,7 @@ public sealed class MongoDbOutboxStore : IOutboxStore
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="mongoDbSession" /> is null.</exception>
     public MongoDbOutboxStore(IMongoDbSession mongoDbSession)
     {
-        ArgumentVerifier.NotNull(mongoDbSession, nameof(mongoDbSession));
+        ArgumentVerifier.NotNull(mongoDbSession);
 
         _mongoDbSession = mongoDbSession;
     }
@@ -57,7 +57,7 @@ public sealed class MongoDbOutboxStore : IOutboxStore
     public async Task AddAsync(OutboxMessage message, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        ArgumentVerifier.NotNull(message, nameof(message));
+        ArgumentVerifier.NotNull(message);
 
         await _mongoDbSession.CreateAsync(
             CollectionName,

@@ -54,7 +54,7 @@ public static class ExecutionHelper
         CancellationToken cancellationToken = default
     )
     {
-        ArgumentVerifier.NotNull(task, nameof(task));
+        ArgumentVerifier.NotNull(task);
 
         _ = ExecuteAsync(task, errorAction, cancellationToken);
     }

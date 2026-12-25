@@ -48,7 +48,7 @@ public static class CarcassProblemDetailsFactory
         HttpContext? httpContext = null
     )
     {
-        ArgumentVerifier.NotNull(exception, nameof(exception));
+        ArgumentVerifier.NotNull(exception);
 
         if (exception is ValidationException validationException)
         {
@@ -84,7 +84,7 @@ public static class CarcassProblemDetailsFactory
         string? title = null
     )
     {
-        ArgumentVerifier.NotNull(results, nameof(results));
+        ArgumentVerifier.NotNull(results);
 
         Dictionary<string, string[]> errors = results
             .SelectMany(result =>
@@ -126,7 +126,7 @@ public static class CarcassProblemDetailsFactory
         HttpContext? httpContext = null
     )
     {
-        ArgumentVerifier.NotNull(result, nameof(result));
+        ArgumentVerifier.NotNull(result);
 
         if (result.IsSuccess)
             return null;
@@ -153,7 +153,7 @@ public static class CarcassProblemDetailsFactory
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="exception" /> is null.</exception>
     public static int MapStatusCode(Exception exception)
     {
-        ArgumentVerifier.NotNull(exception, nameof(exception));
+        ArgumentVerifier.NotNull(exception);
 
         return exception switch
         {

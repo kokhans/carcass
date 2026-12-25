@@ -126,7 +126,7 @@ public sealed class HubTarget
     /// <exception cref="ArgumentException">Thrown when the set is empty or contains blank values.</exception>
     public static HubTarget Connections(IEnumerable<string> connectionIds)
     {
-        ArgumentVerifier.NotNull(connectionIds, nameof(connectionIds));
+        ArgumentVerifier.NotNull(connectionIds);
 
         string[] ids = connectionIds.Distinct(StringComparer.Ordinal).ToArray();
         if (ids.Length == 0)

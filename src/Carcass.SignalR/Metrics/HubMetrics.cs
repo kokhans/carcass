@@ -64,7 +64,7 @@ public sealed class HubMetrics : IHubMetrics, IDisposable
     /// <param name="count">The number of messages published.</param>
     public void RecordPublished(string hubName, int count = 1)
     {
-        ArgumentVerifier.NotNull(hubName, nameof(hubName));
+        ArgumentVerifier.NotNull(hubName);
         Interlocked.Add(ref _published, count);
         _publishedCounter.Add(count, new KeyValuePair<string, object?>("hub", hubName));
     }
@@ -75,7 +75,7 @@ public sealed class HubMetrics : IHubMetrics, IDisposable
     /// <param name="hubName">The hub name.</param>
     public void RecordPublishFailed(string hubName)
     {
-        ArgumentVerifier.NotNull(hubName, nameof(hubName));
+        ArgumentVerifier.NotNull(hubName);
         Interlocked.Increment(ref _publishFailed);
         _publishFailedCounter.Add(1, new KeyValuePair<string, object?>("hub", hubName));
     }
@@ -86,7 +86,7 @@ public sealed class HubMetrics : IHubMetrics, IDisposable
     /// <param name="hubName">The hub name.</param>
     public void RecordOutboxQueued(string hubName)
     {
-        ArgumentVerifier.NotNull(hubName, nameof(hubName));
+        ArgumentVerifier.NotNull(hubName);
         Interlocked.Increment(ref _outboxQueued);
         _outboxQueuedCounter.Add(1, new KeyValuePair<string, object?>("hub", hubName));
     }
@@ -98,8 +98,8 @@ public sealed class HubMetrics : IHubMetrics, IDisposable
     /// <param name="methodName">The method name.</param>
     public void RecordInvocation(string hubName, string methodName)
     {
-        ArgumentVerifier.NotNull(hubName, nameof(hubName));
-        ArgumentVerifier.NotNull(methodName, nameof(methodName));
+        ArgumentVerifier.NotNull(hubName);
+        ArgumentVerifier.NotNull(methodName);
         Interlocked.Increment(ref _invocations);
         _invocationCounter.Add(
             1,
@@ -115,8 +115,8 @@ public sealed class HubMetrics : IHubMetrics, IDisposable
     /// <param name="errorType">The error type.</param>
     public void RecordError(string hubName, string errorType)
     {
-        ArgumentVerifier.NotNull(hubName, nameof(hubName));
-        ArgumentVerifier.NotNull(errorType, nameof(errorType));
+        ArgumentVerifier.NotNull(hubName);
+        ArgumentVerifier.NotNull(errorType);
         Interlocked.Increment(ref _errors);
         _errorCounter.Add(
             1,
@@ -131,7 +131,7 @@ public sealed class HubMetrics : IHubMetrics, IDisposable
     /// <param name="hubName">The hub name.</param>
     public void RecordRetry(string hubName)
     {
-        ArgumentVerifier.NotNull(hubName, nameof(hubName));
+        ArgumentVerifier.NotNull(hubName);
         Interlocked.Increment(ref _retries);
         _retryCounter.Add(1, new KeyValuePair<string, object?>("hub", hubName));
     }

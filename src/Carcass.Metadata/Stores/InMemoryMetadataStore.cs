@@ -88,7 +88,7 @@ public sealed class InMemoryMetadataStore : IMetadataStore
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        ArgumentVerifier.NotNull(key, nameof(key));
+        ArgumentVerifier.NotNull(key);
         _validator?.ValidateKey(key);
         _validator?.ValidateValue(key, value);
 
@@ -109,7 +109,7 @@ public sealed class InMemoryMetadataStore : IMetadataStore
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        ArgumentVerifier.NotNull(key, nameof(key));
+        ArgumentVerifier.NotNull(key);
         _validator?.ValidateKey(key);
 
         _metadata.TryRemove(GetScopedKey(key), out _);

@@ -41,7 +41,7 @@ public sealed class HubMessageValidator : IHubMessageValidator
     /// <exception cref="ValidationException">Thrown when envelope metadata or payload is invalid.</exception>
     public void ValidateEnvelope<TPayload>(HubMessageEnvelope<TPayload> envelope)
     {
-        ArgumentVerifier.NotNull(envelope, nameof(envelope));
+        ArgumentVerifier.NotNull(envelope);
 
         List<ValidationResult> results = [];
         if (envelope.Id == Guid.Empty)
@@ -65,7 +65,7 @@ public sealed class HubMessageValidator : IHubMessageValidator
     /// <exception cref="ValidationException">Thrown when an argument is invalid.</exception>
     public void ValidateArguments(IReadOnlyCollection<object?> arguments)
     {
-        ArgumentVerifier.NotNull(arguments, nameof(arguments));
+        ArgumentVerifier.NotNull(arguments);
 
         List<ValidationResult> results = [];
         foreach (object? argument in arguments)

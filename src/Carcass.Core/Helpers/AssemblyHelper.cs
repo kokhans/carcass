@@ -53,7 +53,7 @@ public static class AssemblyHelper
     /// </exception>
     public static ReadOnlyCollection<Assembly> GetLoadedAssemblies(string searchPattern = "*.dll")
     {
-        ArgumentVerifier.NotNull(searchPattern, nameof(searchPattern));
+        ArgumentVerifier.NotNull(searchPattern);
 
         string baseDirectory = AppDomain.CurrentDomain.BaseDirectory;
         if (!Directory.Exists(baseDirectory))

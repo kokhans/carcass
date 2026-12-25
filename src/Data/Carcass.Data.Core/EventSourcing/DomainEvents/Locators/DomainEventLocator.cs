@@ -74,7 +74,7 @@ public sealed partial class DomainEventLocator : IDomainEventLocator
     /// </exception>
     public Type? GetDomainEventType(string domainEventName)
     {
-        ArgumentVerifier.NotNull(domainEventName, nameof(domainEventName));
+        ArgumentVerifier.NotNull(domainEventName);
 
         string lowercasedEventName = domainEventName.ToLowerInvariant();
 

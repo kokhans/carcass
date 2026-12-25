@@ -73,7 +73,7 @@ public static class ServiceCollectionExtensions
         this IServiceCollection services
     ) where TDbContext : EntityFrameworkCoreDbContext<TDbContext>
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         return services
             .AddScoped<IEntityFrameworkCoreSession, EntityFrameworkCoreSession<TDbContext>>();
@@ -88,7 +88,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddCarcassEntityFrameworkCoreEventStore<TDbContext>(this IServiceCollection services)
         where TDbContext : DbContext
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         return services.AddScoped<IEventStore>(serviceProvider => new EntityFrameworkCoreEventStore<TDbContext>(
                 serviceProvider.GetRequiredService<TDbContext>(),
@@ -106,7 +106,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddCarcassEntityFrameworkCoreSnapshotRepository<TDbContext>(this IServiceCollection services)
         where TDbContext : DbContext
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         return services.AddScoped<ISnapshotRepository>(serviceProvider => new EntityFrameworkCoreSnapshotRepository<TDbContext>(
                 serviceProvider.GetRequiredService<TDbContext>(),
@@ -125,7 +125,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddCarcassEntityFrameworkCoreCheckpointRepository<TDbContext>(this IServiceCollection services)
         where TDbContext : DbContext
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         return services.AddScoped<ICheckpointRepository>(serviceProvider => new EntityFrameworkCoreCheckpointRepository<TDbContext>(
                 serviceProvider.GetRequiredService<TDbContext>(),
@@ -143,7 +143,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddCarcassEntityFrameworkCoreOutboxStore<TDbContext>(this IServiceCollection services)
         where TDbContext : DbContext
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         return services.AddScoped<IOutboxStore, EntityFrameworkCoreOutboxStore<TDbContext>>();
     }
@@ -157,7 +157,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddCarcassEntityFrameworkCoreInboxStore<TDbContext>(this IServiceCollection services)
         where TDbContext : DbContext
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         return services.AddScoped<IInboxStore>(serviceProvider => new EntityFrameworkCoreInboxStore<TDbContext>(
                 serviceProvider.GetRequiredService<TDbContext>(),
@@ -180,9 +180,9 @@ public static class ServiceCollectionExtensions
         Func<DbContextOptions<TDbContext>, TDbContext> contextFactory
     ) where TDbContext : DbContext
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
-        ArgumentVerifier.NotNull(optionsFactory, nameof(optionsFactory));
-        ArgumentVerifier.NotNull(contextFactory, nameof(contextFactory));
+        ArgumentVerifier.NotNull(services);
+        ArgumentVerifier.NotNull(optionsFactory);
+        ArgumentVerifier.NotNull(contextFactory);
 
         return services.AddScoped<IEntityFrameworkCoreTenantDbContextFactory<TDbContext>>(serviceProvider =>
             new EntityFrameworkCoreTenantDbContextFactory<TDbContext>(

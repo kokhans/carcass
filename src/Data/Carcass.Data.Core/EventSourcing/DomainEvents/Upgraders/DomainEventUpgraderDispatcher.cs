@@ -50,7 +50,7 @@ public sealed class DomainEventUpgraderDispatcher : IDomainEventUpgraderDispatch
     /// </summary>
     public DomainEventUpgraderDispatcher(IDomainEventUpgraderFactory domainEventUpgraderFactory)
     {
-        ArgumentVerifier.NotNull(domainEventUpgraderFactory, nameof(domainEventUpgraderFactory));
+        ArgumentVerifier.NotNull(domainEventUpgraderFactory);
 
         _domainEventUpgraderFactory = domainEventUpgraderFactory;
     }
@@ -69,7 +69,7 @@ public sealed class DomainEventUpgraderDispatcher : IDomainEventUpgraderDispatch
     /// </exception>
     public IDomainEvent DispatchDomainEvent(IDomainEvent domainEvent)
     {
-        ArgumentVerifier.NotNull(domainEvent, nameof(domainEvent));
+        ArgumentVerifier.NotNull(domainEvent);
 
         IDomainEvent upgradedDomainEvent = domainEvent;
         IDomainEventUpgrader? domainEventUpgrader;

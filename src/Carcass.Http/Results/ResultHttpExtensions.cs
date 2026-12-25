@@ -41,7 +41,7 @@ public static class ResultHttpExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="result" /> is null.</exception>
     public static IResult ToHttpResult<T>(this Result<T> result)
     {
-        ArgumentVerifier.NotNull(result, nameof(result));
+        ArgumentVerifier.NotNull(result);
 
         return new ResultHttpResult<T>(result);
     }
@@ -50,7 +50,7 @@ public static class ResultHttpExtensions
     {
         public async Task ExecuteAsync(HttpContext httpContext)
         {
-            ArgumentVerifier.NotNull(httpContext, nameof(httpContext));
+            ArgumentVerifier.NotNull(httpContext);
 
             if (result.IsSuccess)
             {

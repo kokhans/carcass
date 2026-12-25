@@ -57,7 +57,7 @@ public static class ServiceCollectionExtensions
     /// </exception>
     public static IServiceCollection AddCarcassInMemoryMetadataStore(this IServiceCollection services)
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         services.TryAddSingleton<IMetadataValidator, MetadataValidator>();
         services.AddSingleton<IMetadataStore>(serviceProvider =>
@@ -85,7 +85,7 @@ public static class ServiceCollectionExtensions
         AdHocMetadataResolutionStrategy resolutionStrategy = AdHocMetadataResolutionStrategy.ReplaceWithAdHoc
     )
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         return services
             .Configure<AdHocMetadataAccessorOptions>(ahmao => ahmao.ResolutionStrategy = resolutionStrategy)

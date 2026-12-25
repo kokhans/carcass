@@ -39,7 +39,7 @@ public static class UserIdAccessorExtensions
     /// <exception cref="InvalidOperationException">Thrown if the user ID is null, empty, or consists only of whitespace.</exception>
     public static string GetUserId(this IUserIdAccessor userIdAccessor)
     {
-        ArgumentVerifier.NotNull(userIdAccessor, nameof(userIdAccessor));
+        ArgumentVerifier.NotNull(userIdAccessor);
 
         string? userId = userIdAccessor.TryGetUserId();
 

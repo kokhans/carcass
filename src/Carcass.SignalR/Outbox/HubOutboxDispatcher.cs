@@ -64,8 +64,8 @@ public sealed class HubOutboxDispatcher : IHubOutboxDispatcher
         CarcassSignalROptions? options = null
     )
     {
-        ArgumentVerifier.NotNull(serviceProvider, nameof(serviceProvider));
-        ArgumentVerifier.NotNull(serializationProvider, nameof(serializationProvider));
+        ArgumentVerifier.NotNull(serviceProvider);
+        ArgumentVerifier.NotNull(serializationProvider);
 
         _serviceProvider = serviceProvider;
         _serializationProvider = serializationProvider;
@@ -82,7 +82,7 @@ public sealed class HubOutboxDispatcher : IHubOutboxDispatcher
     public async Task DispatchAsync(OutboxMessage message, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        ArgumentVerifier.NotNull(message, nameof(message));
+        ArgumentVerifier.NotNull(message);
 
         if (!string.Equals(message.Type, "Carcass.SignalR", StringComparison.Ordinal))
             throw new InvalidOperationException($"Unsupported outbox message type '{message.Type}'.");

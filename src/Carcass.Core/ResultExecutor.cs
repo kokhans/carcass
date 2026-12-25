@@ -39,7 +39,7 @@ public static class ResultExecutor
     /// <exception cref="OperationCanceledException">Propagated when the operation is canceled.</exception>
     public static Task<Result<T>> ExecuteAsync<T>(Func<Task<T>> func)
     {
-        ArgumentVerifier.NotNull(func, nameof(func));
+        ArgumentVerifier.NotNull(func);
 
         return ExecuteAsync<T>(_ => func(), CancellationToken.None);
     }
@@ -59,7 +59,7 @@ public static class ResultExecutor
         CancellationToken cancellationToken = default
     )
     {
-        ArgumentVerifier.NotNull(func, nameof(func));
+        ArgumentVerifier.NotNull(func);
 
         cancellationToken.ThrowIfCancellationRequested();
 

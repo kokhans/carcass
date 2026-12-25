@@ -41,7 +41,7 @@ internal sealed class RedactingLogger(ILogger innerLogger, SensitiveDataRedactor
         Func<TState, Exception?, string> formatter
     )
     {
-        ArgumentVerifier.NotNull(formatter, nameof(formatter));
+        ArgumentVerifier.NotNull(formatter);
 
         if (!redactor.Enabled)
         {

@@ -82,8 +82,8 @@ public sealed partial class MongoDbSession
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        ArgumentVerifier.NotNull(collectionName, nameof(collectionName));
-        ArgumentVerifier.NotNull(document, nameof(document));
+        ArgumentVerifier.NotNull(collectionName);
+        ArgumentVerifier.NotNull(document);
 
         PrepareCreate(document);
         IMongoCollection<TDocument> collection =
@@ -99,7 +99,7 @@ public sealed partial class MongoDbSession
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        ArgumentVerifier.NotNull(document, nameof(document));
+        ArgumentVerifier.NotNull(document);
 
         await CreateAsync(typeof(TDocument).Name, document, cancellationToken);
     }
@@ -115,8 +115,8 @@ public sealed partial class MongoDbSession
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        ArgumentVerifier.NotNull(collectionName, nameof(collectionName));
-        ArgumentVerifier.NotNull(document, nameof(document));
+        ArgumentVerifier.NotNull(collectionName);
+        ArgumentVerifier.NotNull(document);
 
         PrepareUpdate(document);
         IMongoCollection<TDocument> collection =
@@ -138,7 +138,7 @@ public sealed partial class MongoDbSession
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        ArgumentVerifier.NotNull(document, nameof(document));
+        ArgumentVerifier.NotNull(document);
 
         await UpdateAsync(typeof(TDocument).Name, document, cancellationToken);
     }
@@ -154,8 +154,8 @@ public sealed partial class MongoDbSession
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        ArgumentVerifier.NotNull(collectionName, nameof(collectionName));
-        ArgumentVerifier.NotNull(id, nameof(id));
+        ArgumentVerifier.NotNull(collectionName);
+        ArgumentVerifier.NotNull(id);
 
         if (!ObjectId.TryParse(id, out ObjectId objectId))
             throw new ArgumentException($"Invalid MongoDB ObjectId: '{id}'.", nameof(id));
@@ -171,7 +171,7 @@ public sealed partial class MongoDbSession
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        ArgumentVerifier.NotNull(id, nameof(id));
+        ArgumentVerifier.NotNull(id);
 
         await DeleteAsync<TDocument>(typeof(TDocument).Name, id, cancellationToken);
     }
@@ -187,8 +187,8 @@ public sealed partial class MongoDbSession
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        ArgumentVerifier.NotNull(collectionName, nameof(collectionName));
-        ArgumentVerifier.NotDefault(id, nameof(id));
+        ArgumentVerifier.NotNull(collectionName);
+        ArgumentVerifier.NotDefault(id);
 
         if (IsSoftDeletable<TDocument>())
         {
@@ -221,7 +221,7 @@ public sealed partial class MongoDbSession
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        ArgumentVerifier.NotDefault(id, nameof(id));
+        ArgumentVerifier.NotDefault(id);
 
         await DeleteAsync<TDocument>(typeof(TDocument).Name, id, cancellationToken);
     }

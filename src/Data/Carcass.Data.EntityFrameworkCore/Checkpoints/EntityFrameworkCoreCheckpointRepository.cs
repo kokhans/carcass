@@ -44,7 +44,7 @@ public sealed class EntityFrameworkCoreCheckpointRepository<TDbContext> : ICheck
     /// <param name="tenantIdAccessor">The optional tenant identifier accessor.</param>
     public EntityFrameworkCoreCheckpointRepository(TDbContext dbContext, ITenantIdAccessor? tenantIdAccessor = null)
     {
-        ArgumentVerifier.NotNull(dbContext, nameof(dbContext));
+        ArgumentVerifier.NotNull(dbContext);
 
         _dbContext = dbContext;
         _tenantIdAccessor = tenantIdAccessor;
@@ -64,8 +64,8 @@ public sealed class EntityFrameworkCoreCheckpointRepository<TDbContext> : ICheck
     )
     {
         cancellationToken.ThrowIfCancellationRequested();
-        ArgumentVerifier.NotNull(streamName, nameof(streamName));
-        ArgumentVerifier.NotNull(groupName, nameof(groupName));
+        ArgumentVerifier.NotNull(streamName);
+        ArgumentVerifier.NotNull(groupName);
 
         string? tenantId = _tenantIdAccessor?.TryGetTenantId();
         return await _dbContext.Set<CheckpointRecord>()
@@ -94,8 +94,8 @@ public sealed class EntityFrameworkCoreCheckpointRepository<TDbContext> : ICheck
     )
     {
         cancellationToken.ThrowIfCancellationRequested();
-        ArgumentVerifier.NotNull(streamName, nameof(streamName));
-        ArgumentVerifier.NotNull(groupName, nameof(groupName));
+        ArgumentVerifier.NotNull(streamName);
+        ArgumentVerifier.NotNull(groupName);
 
         string? tenantId = _tenantIdAccessor?.TryGetTenantId();
         DbSet<CheckpointRecord> checkpoints = _dbContext.Set<CheckpointRecord>();

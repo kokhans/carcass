@@ -53,7 +53,7 @@ public sealed class ServiceProviderLocator
     /// </remarks>
     private ServiceProviderLocator(IServiceProvider serviceProvider)
     {
-        ArgumentVerifier.NotNull(serviceProvider, nameof(serviceProvider));
+        ArgumentVerifier.NotNull(serviceProvider);
 
         _serviceProvider = serviceProvider;
     }
@@ -93,7 +93,7 @@ public sealed class ServiceProviderLocator
     /// </exception>
     public object? GetOptionalService(Type serviceType)
     {
-        ArgumentVerifier.NotNull(serviceType, nameof(serviceType));
+        ArgumentVerifier.NotNull(serviceType);
 
         return _serviceProvider.GetService(serviceType);
     }
@@ -121,7 +121,7 @@ public sealed class ServiceProviderLocator
     /// <exception cref="InvalidOperationException">Thrown when the requested service is not registered or cannot be resolved.</exception>
     public object GetRequiredService(Type serviceType)
     {
-        ArgumentVerifier.NotNull(serviceType, nameof(serviceType));
+        ArgumentVerifier.NotNull(serviceType);
 
         return _serviceProvider.GetRequiredService(serviceType);
     }
@@ -189,7 +189,7 @@ public sealed class ServiceProviderLocator
     /// <exception cref="ArgumentNullException">Thrown if <paramref name="serviceProvider" /> is null.</exception>
     public static void Set(IServiceProvider serviceProvider)
     {
-        ArgumentVerifier.NotNull(serviceProvider, nameof(serviceProvider));
+        ArgumentVerifier.NotNull(serviceProvider);
 
         Volatile.Write(ref _current, new ServiceProviderLocator(serviceProvider));
     }

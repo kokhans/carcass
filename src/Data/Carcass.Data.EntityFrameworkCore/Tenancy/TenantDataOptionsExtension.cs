@@ -40,7 +40,7 @@ public sealed class TenantDataOptionsExtension : IDbContextOptionsExtension
     /// <param name="options">The tenant data options.</param>
     public TenantDataOptionsExtension(TenantDataOptions options)
     {
-        ArgumentVerifier.NotNull(options, nameof(options));
+        ArgumentVerifier.NotNull(options);
         options.Validate();
         Options = options;
     }

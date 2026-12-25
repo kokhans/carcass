@@ -34,7 +34,6 @@ using Carcass.Http.Settings;
 using Carcass.Logging.Adapters.Abstracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -65,8 +64,8 @@ public static class ServiceCollectionExtensions
         HttpUserIdentityProviderSettings settings
     )
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
-        ArgumentVerifier.NotNull(settings, nameof(settings));
+        ArgumentVerifier.NotNull(services);
+        ArgumentVerifier.NotNull(settings);
 
         services.TryAddScoped<IHttpUserIdentityProviderFactory>(serviceProvider =>
             new HttpUserIdentityProviderFactory(
@@ -90,7 +89,7 @@ public static class ServiceCollectionExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="services" /> is null.</exception>
     public static IServiceCollection AddCarcassHttpUserIdAccessor(this IServiceCollection services)
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         RegisterHttpUserIdAccessor(services);
         return services;
@@ -111,8 +110,8 @@ public static class ServiceCollectionExtensions
         Action<CarcassHttpOptions>? configure = null
     )
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
-        ArgumentVerifier.NotNull(configuration, nameof(configuration));
+        ArgumentVerifier.NotNull(services);
+        ArgumentVerifier.NotNull(configuration);
 
         CarcassHttpOptions options = new();
         configuration.GetSection(CarcassHttpOptions.SectionName).Bind(options);
@@ -134,7 +133,7 @@ public static class ServiceCollectionExtensions
         Action<CarcassHttpOptions>? configure = null
     )
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         CarcassHttpOptions options = new();
         configure?.Invoke(options);
@@ -150,7 +149,7 @@ public static class ServiceCollectionExtensions
         CarcassHttpOptionsValidator.ValidateOrThrow(options);
 
         services.AddSingleton(options);
-        services.AddSingleton<IOptions<CarcassHttpOptions>>(Microsoft.Extensions.Options.Options.Create(options));
+        services.AddSingleton(Microsoft.Extensions.Options.Options.Create(options));
         services.TryAddSingleton<IValidateOptions<CarcassHttpOptions>, CarcassHttpOptionsValidator>();
         services.AddHttpContextAccessor();
         services.AddProblemDetails();
@@ -220,9 +219,9 @@ public static class ServiceCollectionExtensions
         string policyName = "Carcass"
     )
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
-        ArgumentVerifier.NotNull(options, nameof(options));
-        ArgumentVerifier.NotNull(policyName, nameof(policyName));
+        ArgumentVerifier.NotNull(services);
+        ArgumentVerifier.NotNull(options);
+        ArgumentVerifier.NotNull(policyName);
 
         if (options.AllowedOrigins is null || options.AllowedOrigins.Length == 0)
             throw new ArgumentException("At least one allowed origin must be configured.", nameof(options));

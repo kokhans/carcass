@@ -53,7 +53,7 @@ public static class ServiceCollectionExtensions
         Action<LoggingRedactionOptions>? configure = null
     )
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         LoggingRedactionOptions options = new();
         configure?.Invoke(options);

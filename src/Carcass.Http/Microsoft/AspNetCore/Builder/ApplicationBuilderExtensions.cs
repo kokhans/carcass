@@ -47,7 +47,7 @@ public static class ApplicationBuilderExtensions
     /// <exception cref="InvalidOperationException">Thrown when Carcass HTTP services are not registered.</exception>
     public static IApplicationBuilder UseCarcassHttp(this IApplicationBuilder app)
     {
-        ArgumentVerifier.NotNull(app, nameof(app));
+        ArgumentVerifier.NotNull(app);
 
         CarcassHttpOptions options = app.ApplicationServices.GetRequiredService<CarcassHttpOptions>();
         if (options.ForwardedHeaders != ForwardedHeaders.None)
@@ -74,7 +74,7 @@ public static class ApplicationBuilderExtensions
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="endpoints" /> is null.</exception>
     public static IEndpointRouteBuilder MapCarcassHealthChecks(this IEndpointRouteBuilder endpoints)
     {
-        ArgumentVerifier.NotNull(endpoints, nameof(endpoints));
+        ArgumentVerifier.NotNull(endpoints);
 
         CarcassHttpOptions options = endpoints.ServiceProvider.GetRequiredService<CarcassHttpOptions>();
         if (options.EnableHealthChecks)

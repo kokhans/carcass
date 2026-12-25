@@ -98,19 +98,20 @@ public sealed class ExecutionHelperTests
         // Arrange
         using CancellationTokenSource cts = new();
         await cts.CancelAsync();
+        CancellationToken cancellationToken = cts.Token;
         TaskCompletionSource<Exception> reported = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         // Act
         Exception? thrown = Record.Exception(() =>
-            Task.Delay(TimeSpan.FromSeconds(1)).FireAndForget(
+            Task.Delay(TimeSpan.FromSeconds(1), cancellationToken).FireAndForget(
                 exception => reported.TrySetResult(exception),
-                cts.Token
+                cancellationToken
             )
         );
 
         // Assert
         thrown.ShouldBeNull();
-        Exception actual = await reported.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Exception actual = await reported.Task.WaitAsync(TimeSpan.FromSeconds(5), CancellationToken.None);
         actual.ShouldBeOfType<OperationCanceledException>();
     }
 
@@ -124,12 +125,15 @@ public sealed class ExecutionHelperTests
         InvalidOperationException expected = new("Late failure");
         TaskCompletionSource<Exception> lateReported = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        Task task = Task.Run(async () =>
-        {
-            started.SetResult(true);
-            await release.Task;
-            throw expected;
-        });
+        Task task = Task.Run(
+            async () =>
+            {
+                started.SetResult(true);
+                await release.Task;
+                throw expected;
+            },
+            CancellationToken.None
+        );
 
         // Act
         task.FireAndForget(
@@ -140,12 +144,12 @@ public sealed class ExecutionHelperTests
             },
             cts.Token
         );
-        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5), CancellationToken.None);
         await cts.CancelAsync();
         release.SetResult(true);
 
         // Assert
-        Exception actual = await lateReported.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Exception actual = await lateReported.Task.WaitAsync(TimeSpan.FromSeconds(5), CancellationToken.None);
         actual.ShouldBeSameAs(expected);
     }
 

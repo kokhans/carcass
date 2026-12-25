@@ -50,8 +50,8 @@ public static class TransactionalSessionExtensions
         CancellationToken cancellationToken = default
     )
     {
-        ArgumentVerifier.NotNull(session, nameof(session));
-        ArgumentVerifier.NotNull(operation, nameof(operation));
+        ArgumentVerifier.NotNull(session);
+        ArgumentVerifier.NotNull(operation);
 
         if (session.HasActiveTransaction)
             throw new InvalidOperationException("A transaction is already active.");
@@ -91,8 +91,8 @@ public static class TransactionalSessionExtensions
         CancellationToken cancellationToken = default
     )
     {
-        ArgumentVerifier.NotNull(session, nameof(session));
-        ArgumentVerifier.NotNull(operation, nameof(operation));
+        ArgumentVerifier.NotNull(session);
+        ArgumentVerifier.NotNull(operation);
 
         if (session.HasActiveTransaction)
             throw new InvalidOperationException("A transaction is already active.");

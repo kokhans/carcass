@@ -52,7 +52,7 @@ public sealed class OutboxProcessor(
         CancellationToken cancellationToken = default
     )
     {
-        ArgumentVerifier.NotNull(handler, nameof(handler));
+        ArgumentVerifier.NotNull(handler);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchSize);
 
         DateTime utcNow = _timeProvider.GetUtcNow().UtcDateTime;

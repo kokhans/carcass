@@ -97,10 +97,10 @@ public sealed class AuditInterceptor : SaveChangesInterceptor
         AuditValueRedactor? auditValueRedactor = null
     )
     {
-        ArgumentVerifier.NotNull(timeProvider, nameof(timeProvider));
-        ArgumentVerifier.NotNull(userIdAccessor, nameof(userIdAccessor));
-        ArgumentVerifier.NotNull(correlationIdAccessor, nameof(correlationIdAccessor));
-        ArgumentVerifier.NotNull(auditOptionsExtension, nameof(auditOptionsExtension));
+        ArgumentVerifier.NotNull(timeProvider);
+        ArgumentVerifier.NotNull(userIdAccessor);
+        ArgumentVerifier.NotNull(correlationIdAccessor);
+        ArgumentVerifier.NotNull(auditOptionsExtension);
 
         _timeProvider = timeProvider;
         _userIdAccessor = userIdAccessor;

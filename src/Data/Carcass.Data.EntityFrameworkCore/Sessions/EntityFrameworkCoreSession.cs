@@ -51,7 +51,7 @@ public sealed class EntityFrameworkCoreSession<TDbContext> : IEntityFrameworkCor
     /// </summary>
     public EntityFrameworkCoreSession(TDbContext dbContext)
     {
-        ArgumentVerifier.NotNull(dbContext, nameof(dbContext));
+        ArgumentVerifier.NotNull(dbContext);
 
         _dbContext = dbContext;
     }
@@ -186,7 +186,7 @@ public sealed class EntityFrameworkCoreSession<TDbContext> : IEntityFrameworkCor
     ) where TIdentifiableEntity : class, IIdentifiableEntity
     {
         cancellationToken.ThrowIfCancellationRequested();
-        ArgumentVerifier.NotNull(entity, nameof(entity));
+        ArgumentVerifier.NotNull(entity);
         ThrowIfDisposed();
 
         await _dbContext.Set<TIdentifiableEntity>().AddAsync(entity, cancellationToken);
@@ -201,7 +201,7 @@ public sealed class EntityFrameworkCoreSession<TDbContext> : IEntityFrameworkCor
     ) where TIdentifiableEntity : class, IIdentifiableEntity
     {
         cancellationToken.ThrowIfCancellationRequested();
-        ArgumentVerifier.NotNull(entity, nameof(entity));
+        ArgumentVerifier.NotNull(entity);
         ThrowIfDisposed();
 
         _dbContext.Set<TIdentifiableEntity>().Update(entity);
@@ -218,7 +218,7 @@ public sealed class EntityFrameworkCoreSession<TDbContext> : IEntityFrameworkCor
     ) where TIdentifiableEntity : class, IIdentifiableEntity
     {
         cancellationToken.ThrowIfCancellationRequested();
-        ArgumentVerifier.NotDefault(id, nameof(id));
+        ArgumentVerifier.NotDefault(id);
         ThrowIfDisposed();
 
         TIdentifiableEntity entity = await GetByIdAsync<TIdentifiableEntity>(id, true, cancellationToken);
@@ -236,10 +236,10 @@ public sealed class EntityFrameworkCoreSession<TDbContext> : IEntityFrameworkCor
     ) where TIdentifiableEntity : class, IIdentifiableEntity
     {
         cancellationToken.ThrowIfCancellationRequested();
-        ArgumentVerifier.NotDefault(id, nameof(id));
+        ArgumentVerifier.NotDefault(id);
         ThrowIfDisposed();
 
-        return asNoTracking == false
+        return !asNoTracking
             ? await _dbContext
                 .Set<TIdentifiableEntity>()
                 .SingleOrDefaultAsync(e => e.Id == id, cancellationToken)
@@ -260,10 +260,10 @@ public sealed class EntityFrameworkCoreSession<TDbContext> : IEntityFrameworkCor
     ) where TTenantifiableEntity : class, ITenantifiableEntity
     {
         cancellationToken.ThrowIfCancellationRequested();
-        ArgumentVerifier.NotDefault(id, nameof(id));
+        ArgumentVerifier.NotDefault(id);
         ThrowIfDisposed();
 
-        return asNoTracking == false
+        return !asNoTracking
             ? await _dbContext
                 .Set<TTenantifiableEntity>()
                 .SingleOrDefaultAsync(te => te.Id == id && te.TenantId == tenantId, cancellationToken)
@@ -283,7 +283,7 @@ public sealed class EntityFrameworkCoreSession<TDbContext> : IEntityFrameworkCor
     ) where TIdentifiableEntity : class, IIdentifiableEntity
     {
         cancellationToken.ThrowIfCancellationRequested();
-        ArgumentVerifier.NotDefault(id, nameof(id));
+        ArgumentVerifier.NotDefault(id);
 
         TIdentifiableEntity? entity = await TryGetByIdAsync<TIdentifiableEntity>(id, asNoTracking, cancellationToken);
 
@@ -301,7 +301,7 @@ public sealed class EntityFrameworkCoreSession<TDbContext> : IEntityFrameworkCor
     ) where TTenantifiableEntity : class, ITenantifiableEntity
     {
         cancellationToken.ThrowIfCancellationRequested();
-        ArgumentVerifier.NotDefault(id, nameof(id));
+        ArgumentVerifier.NotDefault(id);
 
         TTenantifiableEntity? entity =
             await TryGetByIdAsync<TTenantifiableEntity>(id, tenantId, asNoTracking, cancellationToken);
@@ -318,7 +318,7 @@ public sealed class EntityFrameworkCoreSession<TDbContext> : IEntityFrameworkCor
     {
         ThrowIfDisposed();
 
-        return asNoTracking == false
+        return !asNoTracking
             ? _dbContext.Set<TIdentifiableEntity>()
             : _dbContext.Set<TIdentifiableEntity>().AsNoTracking();
     }
@@ -333,7 +333,7 @@ public sealed class EntityFrameworkCoreSession<TDbContext> : IEntityFrameworkCor
     {
         ThrowIfDisposed();
 
-        return asNoTracking == false
+        return !asNoTracking
             ? _dbContext
                 .Set<TTenantifiableEntity>()
                 .Where(te => te.TenantId == tenantId)

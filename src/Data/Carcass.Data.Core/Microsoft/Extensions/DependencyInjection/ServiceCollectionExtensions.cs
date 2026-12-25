@@ -69,7 +69,7 @@ public static class ServiceCollectionExtensions
         this IServiceCollection services
     )
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         return services.AddSingleton<IAggregateNameResolutionStrategy, CapitalizedAggregateNameResolutionStrategy>();
     }
@@ -82,7 +82,7 @@ public static class ServiceCollectionExtensions
     /// <exception cref="ArgumentNullException">Thrown if <paramref name="services" /> is null.</exception>
     public static IServiceCollection AddCarcassEventSourcingDomainEvents(this IServiceCollection services)
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         return services
             .AddSingleton<IDomainEventLocator, DomainEventLocator>()
@@ -102,8 +102,8 @@ public static class ServiceCollectionExtensions
         Func<string, TenantDataOptions?> optionsFactory
     )
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
-        ArgumentVerifier.NotNull(optionsFactory, nameof(optionsFactory));
+        ArgumentVerifier.NotNull(services);
+        ArgumentVerifier.NotNull(optionsFactory);
 
         return services.AddScoped<ITenantDataOptionsProvider>(serviceProvider =>
             new TenantDataOptionsProvider(optionsFactory, serviceProvider.GetService<ITenantIdAccessor>())
@@ -117,7 +117,7 @@ public static class ServiceCollectionExtensions
     /// <returns>The same service collection.</returns>
     public static IServiceCollection AddCarcassInMemoryOutboxStore(this IServiceCollection services)
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         return services.AddSingleton<IOutboxStore, InMemoryOutboxStore>();
     }
@@ -129,7 +129,7 @@ public static class ServiceCollectionExtensions
     /// <returns>The same service collection.</returns>
     public static IServiceCollection AddCarcassInMemoryInboxStore(this IServiceCollection services)
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         return services.AddSingleton<IInboxStore, InMemoryInboxStore>();
     }
@@ -141,7 +141,7 @@ public static class ServiceCollectionExtensions
     /// <returns>The same service collection.</returns>
     public static IServiceCollection AddCarcassEventSourcedAggregateRepository(this IServiceCollection services)
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         return services.AddScoped<IAggregateRepository>(serviceProvider => new EventSourcedAggregateRepository(
                 serviceProvider.GetRequiredService<IEventStore>(),

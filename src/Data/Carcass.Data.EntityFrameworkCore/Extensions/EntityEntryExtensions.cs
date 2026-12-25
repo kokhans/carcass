@@ -81,9 +81,9 @@ public static class EntityEntryExtensions
         AuditValueRedactor? redactor
     )
     {
-        ArgumentVerifier.NotNull(entityEntry, nameof(entityEntry));
-        ArgumentVerifier.NotNull(timeProvider, nameof(timeProvider));
-        ArgumentVerifier.NotNull(correlationIdAccessor, nameof(correlationIdAccessor));
+        ArgumentVerifier.NotNull(entityEntry);
+        ArgumentVerifier.NotNull(timeProvider);
+        ArgumentVerifier.NotNull(correlationIdAccessor);
 
         string? correlationIdValue = correlationIdAccessor.TryGetCorrelationId();
         AuditEntry auditEntry = new()

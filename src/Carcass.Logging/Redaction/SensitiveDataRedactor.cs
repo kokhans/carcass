@@ -40,7 +40,7 @@ public sealed partial class SensitiveDataRedactor
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="options" /> is null.</exception>
     public SensitiveDataRedactor(LoggingRedactionOptions options)
     {
-        ArgumentVerifier.NotNull(options, nameof(options));
+        ArgumentVerifier.NotNull(options);
 
         _options = options;
     }

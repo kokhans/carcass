@@ -62,7 +62,7 @@ public sealed class MongoDbTenantSessionFactory : IMongoDbTenantSessionFactory
         TimeProvider? timeProvider = null
     )
     {
-        ArgumentVerifier.NotNull(tenantDataOptionsProvider, nameof(tenantDataOptionsProvider));
+        ArgumentVerifier.NotNull(tenantDataOptionsProvider);
 
         _tenantDataOptionsProvider = tenantDataOptionsProvider;
         _mongoClientFactory = mongoClientFactory ?? (connectionString => new MongoClient(connectionString));
@@ -81,7 +81,7 @@ public sealed class MongoDbTenantSessionFactory : IMongoDbTenantSessionFactory
     /// <exception cref="InvalidOperationException">Thrown when no database name is available.</exception>
     public MongoDbSession CreateSession(TenantDataOptions options)
     {
-        ArgumentVerifier.NotNull(options, nameof(options));
+        ArgumentVerifier.NotNull(options);
         options.Validate();
 
         if (options.IsolationMode == TenantIsolationMode.SchemaPerTenant)

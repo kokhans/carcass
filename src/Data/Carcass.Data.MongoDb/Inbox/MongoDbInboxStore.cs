@@ -43,7 +43,7 @@ public sealed class MongoDbInboxStore : IInboxStore
     /// <param name="timeProvider">The optional time provider.</param>
     public MongoDbInboxStore(IMongoDbSession mongoDbSession, TimeProvider? timeProvider = null)
     {
-        ArgumentVerifier.NotNull(mongoDbSession, nameof(mongoDbSession));
+        ArgumentVerifier.NotNull(mongoDbSession);
 
         _mongoDbSession = mongoDbSession;
         _timeProvider = timeProvider ?? TimeProvider.System;

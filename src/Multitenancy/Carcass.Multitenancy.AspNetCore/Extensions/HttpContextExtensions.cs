@@ -49,7 +49,7 @@ public static class HttpContextExtensions
     public static TTenant? GetTenant<TTenant>(this HttpContext httpContext)
         where TTenant : class, ITenant
     {
-        ArgumentVerifier.NotNull(httpContext, nameof(httpContext));
+        ArgumentVerifier.NotNull(httpContext);
 
         return httpContext.Features.Get<TenantFeature<TTenant>>()?.Tenant;
     }
