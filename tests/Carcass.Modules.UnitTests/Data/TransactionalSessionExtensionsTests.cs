@@ -36,8 +36,7 @@ public sealed class TransactionalSessionExtensionsTests
         TestSession session = new();
 
         // Act
-        int result = await session.ExecuteInTransactionAsync(
-            _ =>
+        int result = await session.ExecuteInTransactionAsync(_ =>
             {
                 session.Events.Add("operation");
                 return Task.FromResult(42);
@@ -93,7 +92,8 @@ public sealed class TransactionalSessionExtensionsTests
 
         // Act
         InvalidOperationException exception = await Should.ThrowAsync<InvalidOperationException>(() =>
-            session.ExecuteInTransactionAsync(_ => Task.FromException(new InvalidOperationException("operation failure")))
+            session.ExecuteInTransactionAsync(_ =>
+                Task.FromException(new InvalidOperationException("operation failure")))
         );
 
         // Assert

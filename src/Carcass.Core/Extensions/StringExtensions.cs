@@ -1085,7 +1085,8 @@ public static class StringExtensions
     /// <param name="defaultValue">The value returned when parsing fails.</param>
     /// <returns>The parsed double or <paramref name="defaultValue" />.</returns>
     public static double ToDouble(this string? value, double defaultValue = 0d) =>
-        double.TryParse(value, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out double result)
+        double.TryParse(value, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture,
+            out double result)
             ? result
             : defaultValue;
 
@@ -1776,7 +1777,8 @@ public static class StringExtensions
         this string? value,
         DateTimeOffset defaultValue = default
     ) =>
-        DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out DateTimeOffset result)
+        DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces,
+            out DateTimeOffset result)
             ? result
             : defaultValue;
 

@@ -44,10 +44,12 @@ public sealed class CapitalizedAggregateNameResolutionStrategy : IAggregateNameR
     {
         ArgumentVerifier.NotNull(aggregateTypeName, nameof(aggregateTypeName));
 
-        List<string> words = aggregateTypeName
-            .Replace("Aggregate", string.Empty)
-            .SplitCapitalizedWords()
-            .ToList();
+        List<string> words =
+        [
+            .. aggregateTypeName
+                .Replace("Aggregate", string.Empty)
+                .SplitCapitalizedWords()
+        ];
 
         StringBuilder stringBuilder = new();
 

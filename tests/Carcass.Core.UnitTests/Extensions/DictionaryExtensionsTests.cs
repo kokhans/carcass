@@ -48,7 +48,8 @@ public sealed class DictionaryExtensionsTests
         IReadOnlyDictionary<string, int> dictionary = new Dictionary<string, int>();
 
         // Act & Assert
-        KeyNotFoundException exception = Should.Throw<KeyNotFoundException>(() => dictionary.GetRequiredValue("missing"));
+        KeyNotFoundException exception =
+            Should.Throw<KeyNotFoundException>(() => dictionary.GetRequiredValue("missing"));
         exception.Message.ShouldContain("missing");
     }
 

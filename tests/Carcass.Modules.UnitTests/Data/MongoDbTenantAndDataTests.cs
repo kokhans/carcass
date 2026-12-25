@@ -148,8 +148,8 @@ public sealed class MongoDbTenantAndDataTests
                 It.IsAny<FindOptions<TenantDocument, TenantDocument>>(),
                 It.IsAny<CancellationToken>()
             ))
-            .Callback<FilterDefinition<TenantDocument>, FindOptions<TenantDocument, TenantDocument>?, CancellationToken>(
-                (filter, _, _) => queryFilter = filter
+            .Callback<FilterDefinition<TenantDocument>, FindOptions<TenantDocument, TenantDocument>?,
+                CancellationToken>((filter, _, _) => queryFilter = filter
             )
             .ReturnsAsync(cursorMock.Object);
         collectionMock.Setup(collection => collection.ReplaceOneAsync(
@@ -158,8 +158,8 @@ public sealed class MongoDbTenantAndDataTests
                 It.IsAny<ReplaceOptions>(),
                 It.IsAny<CancellationToken>()
             ))
-            .Callback<FilterDefinition<TenantDocument>, TenantDocument, ReplaceOptions?, CancellationToken>(
-                (filter, _, _, _) => updateFilter = filter
+            .Callback<FilterDefinition<TenantDocument>, TenantDocument, ReplaceOptions?, CancellationToken>((filter, _,
+                    _, _) => updateFilter = filter
             )
             .ReturnsAsync(new ReplaceOneResult.Acknowledged(1, 1, null));
 
@@ -359,7 +359,8 @@ public sealed class MongoDbTenantAndDataTests
         duplicateAttempt.ShouldBeFalse();
     }
 
-    public sealed class TenantDocument : IIdentifiableDocument, ITenantifiableDocument, IMongoDbAuditableDocument, ISoftDeletableDocument
+    public sealed class TenantDocument : IIdentifiableDocument, ITenantifiableDocument, IMongoDbAuditableDocument,
+        ISoftDeletableDocument
     {
         public ObjectId Id { get; set; }
         public string? TenantId { get; set; }

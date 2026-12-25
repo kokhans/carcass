@@ -133,8 +133,7 @@ public sealed class AdditionalEnumerableExtensionsTests
         List<int> observed = [];
 
         // When
-        await source.ForEachAsync(
-            (item, _) =>
+        await source.ForEachAsync((item, _) =>
             {
                 observed.Add(item);
                 return Task.CompletedTask;
