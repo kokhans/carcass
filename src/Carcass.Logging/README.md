@@ -56,6 +56,7 @@ Default sensitive keys include `password`, `passwd`, `pwd`, `secret`, `token`, `
 
 `LoggingScopeEnricher` builds a logging scope from only safe contextual identifiers:
 
+- `traceId` from `Activity.Current.TraceId` when an activity exists.
 - `correlationId` from `ICorrelationIdAccessor`.
 - `tenantId` from `ITenantIdAccessor`.
 - `userId` from `IUserIdAccessor`.
@@ -72,10 +73,4 @@ The enricher omits missing values and does not include request bodies, tokens, o
 - `Carcass.Logging` provides adapters, redaction, and scope enrichment. It does not provide a log sink or logging provider.
 - Configure `Microsoft.Extensions.Logging` providers separately.
 - Redaction operates on log messages and structured property values. Never log secrets intentionally, even with redaction enabled.
-- Scope enrichment requires registered accessor implementations. Missing accessors produce no corresponding scope key.
-
-## Related Packages
-
-- [Carcass.Core](../Carcass.Core/README.md)
-- [Carcass.Http](../Carcass.Http/README.md)
-- [Packages and Dependency Injection](../../docs/packages.md)
+- Scope enrichment requires registered accessor implementations and an active activity for `traceId`. Missing values produce no corresponding scope key.

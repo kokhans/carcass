@@ -28,25 +28,21 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Carcass.Data.Core.EventSourcing.DomainEvents.Upgraders;
 
 /// <summary>
-///     A factory class that resolves and provides instances of domain event upgraders,
-///     which are responsible for upgrading domain events to their latest versions.
+///     Resolves registered domain event upgraders from the current service provider.
 /// </summary>
 public sealed class DomainEventUpgraderFactory : IDomainEventUpgraderFactory
 {
-    /// <summary>
-    ///     Provides functionality to create service scopes for resolving services within a specific scope.
-    /// </summary>
-    private readonly IServiceScopeFactory _serviceScopeFactory;
+    private readonly IServiceProvider _serviceProvider;
 
     /// <summary>
-    ///     A factory class for providing implementations of <see cref="IDomainEventUpgrader" />
-    ///     based on a given domain event type.
+    ///     Creates a domain event upgrader factory.
     /// </summary>
-    public DomainEventUpgraderFactory(IServiceScopeFactory serviceScopeFactory)
+    /// <param name="serviceProvider">The current service provider.</param>
+    public DomainEventUpgraderFactory(IServiceProvider serviceProvider)
     {
-        ArgumentVerifier.NotNull(serviceScopeFactory);
+        ArgumentVerifier.NotNull(serviceProvider);
 
-        _serviceScopeFactory = serviceScopeFactory;
+        _serviceProvider = serviceProvider;
     }
 
     /// <summary>
@@ -65,16 +61,16 @@ public sealed class DomainEventUpgraderFactory : IDomainEventUpgraderFactory
         if (string.IsNullOrWhiteSpace(domainEventType.FullName))
             return null;
 
-        using IServiceScope serviceScope = _serviceScopeFactory.CreateScope();
-        IServiceProvider serviceProvider = serviceScope.ServiceProvider;
-        DependencyStore<Type> dependencyStore = serviceProvider.GetRequiredService<DependencyStore<Type>>();
-        Type? eventUpgraderType = dependencyStore.GetOptionalDependency(domainEventType.FullName);
+        DependencyStore<Type>? dependencyStore = _serviceProvider.GetService<DependencyStore<Type>>();
+        Type? eventUpgraderType = dependencyStore?.GetOptionalDependency(domainEventType.FullName);
         if (eventUpgraderType is null)
             return null;
 
-        if (serviceProvider.GetRequiredService(eventUpgraderType) is IDomainEventUpgrader domainEventUpgrader)
+        if (_serviceProvider.GetService(eventUpgraderType) is IDomainEventUpgrader domainEventUpgrader)
             return domainEventUpgrader;
 
-        return null;
+        throw new InvalidOperationException(
+            $"Registered upgrader type '{eventUpgraderType.FullName}' does not implement IDomainEventUpgrader."
+        );
     }
 }

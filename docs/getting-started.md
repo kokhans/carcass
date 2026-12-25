@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
+- .NET 11 SDK
 - A code editor such as Visual Studio, JetBrains Rider, or Visual Studio Code
 
 ## Install Packages
@@ -65,6 +65,15 @@ dotnet build Carcass.slnx -c Release --no-restore
 dotnet test Carcass.slnx -c Release --no-build
 ```
 
+Run the benchmark console and Native AOT smoke sample from the repository root:
+
+```bash
+dotnet run --project benchmarks/Carcass.Benchmarks -c Release
+dotnet publish samples/Carcass.AotSmoke/Carcass.AotSmoke.csproj -c Release -r osx-arm64 --self-contained true
+```
+
+The runnable Orders sample and its SQLite tests are in `samples/Carcass.Sample.Orders` and `tests/Carcass.Sample.Orders.UnitTests`.
+
 ## Local NuGet Packaging
 
 Pack and publish packages to a local feed:
@@ -74,8 +83,3 @@ pwsh ./scripts/NuGetPackAndPublish.ps1 -Version 3.0.0
 ```
 
 Pass `-Source <path-or-url>` to target a different local feed or remote NuGet source, and `-ApiKey <key>` when pushing to a remote source.
-
-## Next Steps
-
-- [Packages and dependency injection](packages.md): package map, DI registrations, and per-module quickstarts.
-- [Project README](../README.md): feature overview and package index.

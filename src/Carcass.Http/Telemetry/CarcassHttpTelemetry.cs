@@ -20,13 +20,26 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
+
 namespace Carcass.Http.Telemetry;
 
 /// <summary>
-///     Defines OpenTelemetry semantic attribute names used by the HTTP pipeline.
+///     Defines OpenTelemetry semantic attribute names and instruments used by the HTTP pipeline.
 /// </summary>
 public static class CarcassHttpTelemetry
 {
+    /// <summary>
+    ///     Gets the HTTP ActivitySource name.
+    /// </summary>
+    public const string ActivitySourceName = "Carcass.Http";
+
+    /// <summary>
+    ///     Gets the HTTP Meter name.
+    /// </summary>
+    public const string MeterName = "Carcass.Http";
+
     /// <summary>
     ///     The HTTP request method attribute.
     /// </summary>
@@ -61,4 +74,32 @@ public static class CarcassHttpTelemetry
     ///     The Carcass user identifier attribute.
     /// </summary>
     public const string UserId = "carcass.user_id";
+
+    /// <summary>
+    ///     Gets the HTTP activity source.
+    /// </summary>
+    public static ActivitySource ActivitySource { get; } = new(ActivitySourceName);
+
+    /// <summary>
+    ///     Gets the HTTP meter.
+    /// </summary>
+    public static Meter Meter { get; } = new(MeterName);
+
+    /// <summary>
+    ///     Gets the HTTP request counter.
+    /// </summary>
+    public static Counter<long> Requests { get; } = Meter.CreateCounter<long>(
+        "carcass.http.requests",
+        "requests",
+        "Number of HTTP requests processed by the Carcass pipeline."
+    );
+
+    /// <summary>
+    ///     Gets the HTTP request duration histogram in milliseconds.
+    /// </summary>
+    public static Histogram<double> RequestDuration { get; } = Meter.CreateHistogram<double>(
+        "carcass.http.request.duration",
+        "ms",
+        "Duration of HTTP requests processed by the Carcass pipeline."
+    );
 }

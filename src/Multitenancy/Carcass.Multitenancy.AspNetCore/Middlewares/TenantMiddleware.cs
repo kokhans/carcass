@@ -114,7 +114,7 @@ public sealed class TenantMiddleware<TTenant> where TTenant : class, ITenant
                 return;
             }
 
-            feature = new TenantFeature<TTenant> {Tenant = resolvedTenant};
+            feature = new TenantFeature<TTenant> { Tenant = resolvedTenant };
             httpContext.Features.Set(feature);
         }
 

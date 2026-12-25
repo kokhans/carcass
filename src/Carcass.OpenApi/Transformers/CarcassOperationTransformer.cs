@@ -24,6 +24,7 @@ using System.Globalization;
 using System.Reflection;
 using Carcass.OpenApi.Options;
 using Carcass.OpenApi.Xml;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.OpenApi;
@@ -43,6 +44,7 @@ internal sealed class CarcassOperationTransformer(
     )
     {
         AddHeaderParameters(operation);
+        AddFailureResponses(operation);
 
         MethodInfo? method = GetMethod(context.Description);
         ApplyXmlDocumentation(operation, method);
@@ -61,6 +63,65 @@ internal sealed class CarcassOperationTransformer(
             AddHeaderParameter(operation, options.CorrelationHeaderName, "Request correlation identifier.");
     }
 
+    private void AddFailureResponses(OpenApiOperation operation)
+    {
+        if (!options.IncludeFailureResponses)
+            return;
+
+        operation.Responses ??= new OpenApiResponses();
+        AddFailureResponse(
+            operation,
+            "400",
+            "Validation failed.",
+            ProblemDetailsSchemaFactory.CreateValidationProblemSchema(),
+            ProblemDetailsSchemaFactory.CreateValidationExample()
+        );
+        AddFailureResponse(
+            operation,
+            "409",
+            "Domain conflict.",
+            ProblemDetailsSchemaFactory.CreateDomainProblemSchema(),
+            ProblemDetailsSchemaFactory.CreateDomainExample(
+                "https://httpstatuses.io/409",
+                "Conflict",
+                StatusCodes.Status409Conflict,
+                "domain.conflict",
+                "The domain state conflicts with the request."
+            )
+        );
+        AddFailureResponse(
+            operation,
+            "422",
+            "Domain rule violation.",
+            ProblemDetailsSchemaFactory.CreateDomainProblemSchema(),
+            ProblemDetailsSchemaFactory.CreateDomainExample(
+                "https://httpstatuses.io/422",
+                "Unprocessable Entity",
+                StatusCodes.Status422UnprocessableEntity,
+                "domain.rule-violation",
+                "The request violates a domain rule."
+            )
+        );
+    }
+
+    private static void AddFailureResponse(
+        OpenApiOperation operation,
+        string statusCode,
+        string description,
+        OpenApiSchema schema,
+        System.Text.Json.Nodes.JsonObject example
+    )
+    {
+        if (operation.Responses is null || operation.Responses.ContainsKey(statusCode))
+            return;
+
+        operation.Responses[statusCode] = ProblemDetailsSchemaFactory.CreateProblemResponse(
+            description,
+            schema,
+            example
+        );
+    }
+
     private static void AddHeaderParameter(OpenApiOperation operation, string name, string description)
     {
         if (operation.Parameters is not { } parameters)
@@ -73,13 +134,13 @@ internal sealed class CarcassOperationTransformer(
             return;
 
         parameters.Add(new OpenApiParameter
-            {
-                Name = name,
-                In = ParameterLocation.Header,
-                Required = false,
-                Description = description,
-                Schema = new OpenApiSchema {Type = JsonSchemaType.String}
-            }
+        {
+            Name = name,
+            In = ParameterLocation.Header,
+            Required = false,
+            Description = description,
+            Schema = new OpenApiSchema { Type = JsonSchemaType.String }
+        }
         );
     }
 
@@ -131,7 +192,7 @@ internal sealed class CarcassOperationTransformer(
             string statusCode = responseType.StatusCode.ToString(CultureInfo.InvariantCulture);
             if (operation.Responses is null || !operation.Responses.TryGetValue(statusCode, out IOpenApiResponse? existing))
             {
-                existing = new OpenApiResponse {Description = "Response."};
+                existing = new OpenApiResponse { Description = "Response." };
                 if (operation.Responses is not null)
                     operation.Responses[statusCode] = existing;
             }

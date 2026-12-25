@@ -51,6 +51,8 @@ public sealed class SystemTextJsonProvider : ISystemTextJsonProvider
     /// <param name="data">The JSON string to be deserialized.</param>
     /// <returns>The deserialized value, or default when deserialization fails.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="data" /> is null.</exception>
+    [RequiresUnreferencedCode("System.Text.Json reflection serialization is not trimming compatible.")]
+    [RequiresDynamicCode("System.Text.Json reflection serialization is not compatible with Native AOT.")]
     public T? TryDeserialize<T>(string data)
     {
         ArgumentVerifier.NotNull(data);
@@ -66,6 +68,8 @@ public sealed class SystemTextJsonProvider : ISystemTextJsonProvider
     /// <param name="value">The deserialized value when successful.</param>
     /// <returns><c>true</c> if deserialization succeeded; otherwise, <c>false</c>.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="data" /> is null.</exception>
+    [RequiresUnreferencedCode("System.Text.Json reflection serialization is not trimming compatible.")]
+    [RequiresDynamicCode("System.Text.Json reflection serialization is not compatible with Native AOT.")]
     public bool TryDeserialize<T>(string data, [MaybeNullWhen(false)] out T value)
     {
         ArgumentVerifier.NotNull(data);
@@ -103,6 +107,8 @@ public sealed class SystemTextJsonProvider : ISystemTextJsonProvider
     /// <exception cref="ArgumentNullException">
     ///     Thrown when <paramref name="data" /> or <paramref name="type" /> is null.
     /// </exception>
+    [RequiresUnreferencedCode("System.Text.Json reflection serialization is not trimming compatible.")]
+    [RequiresDynamicCode("System.Text.Json reflection serialization is not compatible with Native AOT.")]
     public object? TryDeserialize(string data, Type type)
     {
         ArgumentVerifier.NotNull(data);
@@ -121,6 +127,8 @@ public sealed class SystemTextJsonProvider : ISystemTextJsonProvider
     /// <exception cref="ArgumentNullException">
     ///     Thrown when <paramref name="data" /> or <paramref name="type" /> is null.
     /// </exception>
+    [RequiresUnreferencedCode("System.Text.Json reflection serialization is not trimming compatible.")]
+    [RequiresDynamicCode("System.Text.Json reflection serialization is not compatible with Native AOT.")]
     public bool TryDeserialize(string data, Type type, out object? value)
     {
         ArgumentVerifier.NotNull(data);
@@ -151,6 +159,8 @@ public sealed class SystemTextJsonProvider : ISystemTextJsonProvider
     /// <returns>The deserialized object.</returns>
     /// <exception cref="ArgumentNullException">Thrown if <paramref name="data" /> is null.</exception>
     /// <exception cref="InvalidOperationException">Thrown if deserialization yields a null object.</exception>
+    [RequiresUnreferencedCode("System.Text.Json reflection serialization is not trimming compatible.")]
+    [RequiresDynamicCode("System.Text.Json reflection serialization is not compatible with Native AOT.")]
     public T Deserialize<T>(string data)
     {
         ArgumentVerifier.NotNull(data);
@@ -168,6 +178,8 @@ public sealed class SystemTextJsonProvider : ISystemTextJsonProvider
     ///     Thrown when <paramref name="data" /> or <paramref name="type" /> is null.
     /// </exception>
     /// <exception cref="InvalidOperationException">Thrown if deserialization results in a null object.</exception>
+    [RequiresUnreferencedCode("System.Text.Json reflection serialization is not trimming compatible.")]
+    [RequiresDynamicCode("System.Text.Json reflection serialization is not compatible with Native AOT.")]
     public object Deserialize(string data, Type type)
     {
         ArgumentVerifier.NotNull(data);
@@ -186,6 +198,8 @@ public sealed class SystemTextJsonProvider : ISystemTextJsonProvider
     /// <param name="data">The object to serialize.</param>
     /// <returns>A JSON string representing the serialized object.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="data" /> is null.</exception>
+    [RequiresUnreferencedCode("System.Text.Json reflection serialization is not trimming compatible.")]
+    [RequiresDynamicCode("System.Text.Json reflection serialization is not compatible with Native AOT.")]
     public string Serialize<T>(T data)
     {
         if (data is null)
@@ -203,6 +217,8 @@ public sealed class SystemTextJsonProvider : ISystemTextJsonProvider
     /// <returns>The deserialized value, or default when deserialization fails.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="stream" /> is null.</exception>
     /// <exception cref="ArgumentException">Thrown when <paramref name="stream" /> is not readable.</exception>
+    [RequiresUnreferencedCode("System.Text.Json reflection serialization is not trimming compatible.")]
+    [RequiresDynamicCode("System.Text.Json reflection serialization is not compatible with Native AOT.")]
     public async Task<T?> TryDeserializeAsync<T>(
         Stream stream,
         CancellationToken cancellationToken = default
@@ -238,6 +254,8 @@ public sealed class SystemTextJsonProvider : ISystemTextJsonProvider
     ///     Thrown when <paramref name="data" /> or <paramref name="destination" /> is null.
     /// </exception>
     /// <exception cref="ArgumentException">Thrown when <paramref name="destination" /> is not writable.</exception>
+    [RequiresUnreferencedCode("System.Text.Json reflection serialization is not trimming compatible.")]
+    [RequiresDynamicCode("System.Text.Json reflection serialization is not compatible with Native AOT.")]
     public async Task SerializeAsync<T>(
         T data,
         Stream destination,

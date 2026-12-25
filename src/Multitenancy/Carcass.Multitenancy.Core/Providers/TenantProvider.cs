@@ -122,7 +122,7 @@ public sealed class TenantProvider<TTenant> : ITenantProvider<TTenant>
         }
 
         TTenant? tenant = await _tenantStore.LoadTenantAsync(resolvedTenantId, cancellationToken);
-        if (tenant is {IsActive: true})
+        if (tenant is { IsActive: true })
             return tenant;
 
         if (_options.RequireTenant)

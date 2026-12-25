@@ -96,6 +96,11 @@ public sealed class CarcassOpenApiOptions
     public bool IncludeCorrelationHeader { get; set; } = true;
 
     /// <summary>
+    ///     Gets or sets a value indicating whether validation and domain failure responses are added to operations.
+    /// </summary>
+    public bool IncludeFailureResponses { get; set; } = true;
+
+    /// <summary>
     ///     Gets or sets the correlation header name.
     /// </summary>
     public string CorrelationHeaderName { get; set; } = "X-Correlation-Id";

@@ -32,25 +32,6 @@ namespace Carcass.Core.UnitTests.Extensions;
 public sealed class ReflectionAndUtilityExtensionsExpandedTests
 {
     [Fact]
-    public void GivenObjects_WhenInspectingNullAndReferences_ThenShouldReturnExpectedResults()
-    {
-        // Given
-        object? nullValue = null;
-        object value = new();
-        string valueString = "value";
-
-        // When & Then
-        nullValue.IsNull().ShouldBeTrue();
-        value.IsNotNull().ShouldBeTrue();
-        value.IsSameReferenceAs(value).ShouldBeTrue();
-        value.IsSameReferenceAs(new object()).ShouldBeFalse();
-        ((string?) null).DefaultIfNull("fallback").ShouldBe("fallback");
-        valueString.DefaultIfNull("fallback").ShouldBe("value");
-        nullValue.ToNullString().ShouldBe(string.Empty);
-        valueString.ToNullString().ShouldBe("value");
-    }
-
-    [Fact]
     public void GivenNullableValues_WhenUsingIfNotNull_ThenShouldExecuteOrSelectOnlyForValues()
     {
         // Given
@@ -110,25 +91,17 @@ public sealed class ReflectionAndUtilityExtensionsExpandedTests
         // Given
         Disposable disposable = new();
         object plain = new();
-        string value = "b";
 
         // When & Then
         disposable.TryDispose().ShouldBeTrue();
         disposable.IsDisposed.ShouldBeTrue();
         plain.TryDispose().ShouldBeFalse();
-        value.IsIn("a", "b").ShouldBeTrue();
-        value.IsIn("x", "y").ShouldBeFalse();
-        value.IsNotIn("x", "y").ShouldBeTrue();
-        ((object) "value").As<string>().ShouldBe("value");
-        plain.As<string>().ShouldBeNull();
     }
 
     [Fact]
     public void GivenTypes_WhenInspectingCategories_ThenShouldReturnExpectedResults()
     {
         // When & Then
-        typeof(int?).UnwrapNullable().ShouldBe(typeof(int));
-        typeof(int).UnwrapNullable().ShouldBe(typeof(int));
         typeof(string).IsString().ShouldBeTrue();
         typeof(int).IsString().ShouldBeFalse();
         typeof(bool).IsBoolean().ShouldBeTrue();
@@ -149,8 +122,6 @@ public sealed class ReflectionAndUtilityExtensionsExpandedTests
     public void GivenTypes_WhenInspectingInheritanceAndInterfaces_ThenShouldReturnExpectedResults()
     {
         // When & Then
-        typeof(List<int>).IsDerivedFrom<IEnumerable<int>>().ShouldBeTrue();
-        typeof(List<int>).IsDerivedFrom<List<int>>().ShouldBeFalse();
         typeof(List<int>).IsSubclassOfRawGeneric(typeof(List<>)).ShouldBeTrue();
         typeof(string).IsSubclassOfRawGeneric(typeof(List<>)).ShouldBeFalse();
         typeof(List<int>).GetAllBaseTypes().ShouldContain(typeof(object));
@@ -166,11 +137,6 @@ public sealed class ReflectionAndUtilityExtensionsExpandedTests
         // When & Then
         typeof(Constructible).HasDefaultConstructor().ShouldBeTrue();
         typeof(NoDefaultConstructor).HasDefaultConstructor().ShouldBeFalse();
-        Constructible parameterless = (Constructible) typeof(Constructible).CreateInstance();
-        parameterless.Value.ShouldBe(0);
-        Constructible withArgument = (Constructible) typeof(Constructible).CreateInstance(42);
-        withArgument.Value.ShouldBe(42);
-        Should.Throw<MissingMethodException>(() => typeof(NoDefaultConstructor).CreateInstance());
     }
 
     [Fact]
@@ -178,14 +144,10 @@ public sealed class ReflectionAndUtilityExtensionsExpandedTests
     {
         // Given
         PropertyInfo property = typeof(DecoratedType).GetProperty(nameof(DecoratedType.Name))!;
-        MethodInfo method = typeof(DecoratedType).GetMethod(nameof(DecoratedType.Run))!;
         Type type = typeof(DecoratedType);
 
         // When & Then
-        property.GetAttribute<SampleAttribute>()!.Name.ShouldBe("property");
-        property.GetAttributes<SampleAttribute>().Count.ShouldBe(1);
-        property.HasAttribute<SampleAttribute>().ShouldBeTrue();
-        method.GetAttribute<SampleAttribute>()!.Name.ShouldBe("method");
+        property.IsDefined(typeof(SampleAttribute)).ShouldBeTrue();
         type.GetPropertiesWithAttribute<SampleAttribute>().Select(item => item.Name).ShouldBe(["Name"]);
         type.GetMethodsWithAttribute<SampleAttribute>().Select(item => item.Name).ShouldBe(["Run"]);
         typeof(List<int>).GetProperty("Item")!.IsIndexer().ShouldBeTrue();
@@ -225,10 +187,6 @@ public sealed class ReflectionAndUtilityExtensionsExpandedTests
         // When & Then
         assembly.GetTypesSafely().ShouldContain(typeof(ReflectionAndUtilityExtensionsExpandedTests));
         assembly.GetVersionString().ShouldNotBeNullOrWhiteSpace();
-        assembly.GetAttributes<AssemblyDescriptionAttribute>().ShouldNotBeNull();
-        typeof(ReflectionAndUtilityExtensionsExpandedTests).Assembly
-            .GetAttribute<ObsoleteAttribute>()
-            .ShouldBeNull();
     }
 
     [Fact]
@@ -240,22 +198,8 @@ public sealed class ReflectionAndUtilityExtensionsExpandedTests
         SampleEnum.Second.HasDescription().ShouldBeFalse();
         SampleEnum.First.GetDisplayName().ShouldBe("First value");
         SampleEnum.Second.GetDisplayName().ShouldBe("Second");
-        SampleEnum.First.IsDefined().ShouldBeTrue();
         (SampleFlags.Read | SampleFlags.Write).GetFlags().ShouldBe([SampleFlags.Read, SampleFlags.Write]);
         SampleFlags.None.GetFlags().ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void GivenEnumStrings_WhenParsing_ThenShouldReturnParsedOrFallbackValues()
-    {
-        // When & Then
-        "First".ParseEnum(SampleEnum.Second).ShouldBe(SampleEnum.First);
-        "first".ParseEnum(SampleEnum.Second).ShouldBe(SampleEnum.First);
-        "invalid".ParseEnum(SampleEnum.Second).ShouldBe(SampleEnum.Second);
-        "First".TryParseEnum(out SampleEnum parsed).ShouldBeTrue();
-        parsed.ShouldBe(SampleEnum.First);
-        "invalid".TryParseEnum(out SampleEnum _).ShouldBeFalse();
-        ((string?) null).TryParseEnum(out SampleEnum _).ShouldBeFalse();
     }
 
     [Fact]

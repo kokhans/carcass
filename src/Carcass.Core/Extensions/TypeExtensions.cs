@@ -29,44 +29,6 @@ namespace Carcass.Core.Extensions;
 /// </summary>
 public static class TypeExtensions
 {
-    /// <summary>
-    ///     Determines whether the type is a nullable value type.
-    /// </summary>
-    /// <param name="type">The type to inspect.</param>
-    /// <returns><c>true</c> when the type is <see cref="Nullable{T}" />; otherwise, <c>false</c>.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="type" /> is null.</exception>
-    public static bool IsNullable(this Type type)
-    {
-        ArgumentNullException.ThrowIfNull(type);
-
-        return Nullable.GetUnderlyingType(type) is not null;
-    }
-
-    /// <summary>
-    ///     Returns the underlying type when the type is nullable; otherwise, returns the type.
-    /// </summary>
-    /// <param name="type">The type to inspect.</param>
-    /// <returns>The underlying non-nullable type or the original type.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="type" /> is null.</exception>
-    public static Type UnwrapNullable(this Type type)
-    {
-        ArgumentNullException.ThrowIfNull(type);
-
-        return Nullable.GetUnderlyingType(type) ?? type;
-    }
-
-    /// <summary>
-    ///     Returns the default value for the type.
-    /// </summary>
-    /// <param name="type">The type to inspect.</param>
-    /// <returns>The default value for value types; otherwise, <c>null</c>.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="type" /> is null.</exception>
-    public static object? GetDefaultValue(this Type type)
-    {
-        ArgumentNullException.ThrowIfNull(type);
-
-        return type.IsValueType ? Activator.CreateInstance(type) : null;
-    }
 
     /// <summary>
     ///     Determines whether the type is a numeric type, including nullable numeric types.
@@ -78,7 +40,7 @@ public static class TypeExtensions
     {
         ArgumentNullException.ThrowIfNull(type);
 
-        Type candidate = type.UnwrapNullable();
+        Type candidate = Nullable.GetUnderlyingType(type) ?? type;
         return Type.GetTypeCode(candidate) is
             TypeCode.Byte or
             TypeCode.SByte or
@@ -116,7 +78,7 @@ public static class TypeExtensions
     {
         ArgumentNullException.ThrowIfNull(type);
 
-        return type.UnwrapNullable() == typeof(bool);
+        return (Nullable.GetUnderlyingType(type) ?? type) == typeof(bool);
     }
 
     /// <summary>
@@ -129,7 +91,7 @@ public static class TypeExtensions
     {
         ArgumentNullException.ThrowIfNull(type);
 
-        return Type.GetTypeCode(type.UnwrapNullable()) is
+        return Type.GetTypeCode(Nullable.GetUnderlyingType(type) ?? type) is
             TypeCode.Byte or
             TypeCode.SByte or
             TypeCode.Int16 or
@@ -150,7 +112,8 @@ public static class TypeExtensions
     {
         ArgumentNullException.ThrowIfNull(type);
 
-        return Type.GetTypeCode(type.UnwrapNullable()) is TypeCode.Single or TypeCode.Double or TypeCode.Decimal;
+        return Type.GetTypeCode(Nullable.GetUnderlyingType(type) ?? type) is
+            TypeCode.Single or TypeCode.Double or TypeCode.Decimal;
     }
 
     /// <summary>
@@ -163,7 +126,7 @@ public static class TypeExtensions
     {
         ArgumentNullException.ThrowIfNull(type);
 
-        Type candidate = type.UnwrapNullable();
+        Type candidate = Nullable.GetUnderlyingType(type) ?? type;
         return candidate == typeof(DateTime) ||
                candidate == typeof(DateTimeOffset) ||
                candidate == typeof(DateOnly) ||
@@ -182,34 +145,6 @@ public static class TypeExtensions
         ArgumentNullException.ThrowIfNull(type);
 
         return type.IsAbstract && type.IsSealed;
-    }
-
-    /// <summary>
-    ///     Determines whether the type is assignable to the specified type.
-    /// </summary>
-    /// <typeparam name="T">The target type.</typeparam>
-    /// <param name="type">The type to inspect.</param>
-    /// <returns><c>true</c> when the type is assignable to <typeparamref name="T" />; otherwise, <c>false</c>.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="type" /> is null.</exception>
-    public static bool Implements<T>(this Type type)
-    {
-        ArgumentNullException.ThrowIfNull(type);
-
-        return typeof(T).IsAssignableFrom(type);
-    }
-
-    /// <summary>
-    ///     Determines whether the type derives from the specified type, excluding the type itself.
-    /// </summary>
-    /// <typeparam name="T">The base or interface type.</typeparam>
-    /// <param name="type">The type to inspect.</param>
-    /// <returns><c>true</c> when the type derives from <typeparamref name="T" />; otherwise, <c>false</c>.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="type" /> is null.</exception>
-    public static bool IsDerivedFrom<T>(this Type type)
-    {
-        ArgumentNullException.ThrowIfNull(type);
-
-        return type != typeof(T) && typeof(T).IsAssignableFrom(type);
     }
 
     /// <summary>
@@ -299,38 +234,6 @@ public static class TypeExtensions
         ArgumentNullException.ThrowIfNull(type);
 
         return type.IsValueType || type.GetConstructor(Type.EmptyTypes) is not null;
-    }
-
-    /// <summary>
-    ///     Creates an instance of the type using the parameterless constructor.
-    /// </summary>
-    /// <param name="type">The type to instantiate.</param>
-    /// <returns>The created instance.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="type" /> is null.</exception>
-    /// <exception cref="InvalidOperationException">Thrown when the type cannot be instantiated.</exception>
-    public static object CreateInstance(this Type type)
-    {
-        ArgumentNullException.ThrowIfNull(type);
-
-        return Activator.CreateInstance(type) ??
-               throw new InvalidOperationException($"The type '{type.FullName}' cannot be instantiated.");
-    }
-
-    /// <summary>
-    ///     Creates an instance of the type using the specified constructor arguments.
-    /// </summary>
-    /// <param name="type">The type to instantiate.</param>
-    /// <param name="args">The constructor arguments.</param>
-    /// <returns>The created instance.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="type" /> is null.</exception>
-    /// <exception cref="InvalidOperationException">Thrown when the type cannot be instantiated.</exception>
-    public static object CreateInstance(this Type type, params object?[] args)
-    {
-        ArgumentNullException.ThrowIfNull(type);
-        ArgumentNullException.ThrowIfNull(args);
-
-        return Activator.CreateInstance(type, args) ??
-               throw new InvalidOperationException($"The type '{type.FullName}' cannot be instantiated.");
     }
 
     /// <summary>

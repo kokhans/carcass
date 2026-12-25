@@ -51,7 +51,7 @@ public sealed class SystemTextJsonProviderTests
             .Name.ShouldBe("json");
 
         using MemoryStream stream = new();
-        await provider.SerializeAsync(new TestPayload {Name = "stream"}, stream);
+        await provider.SerializeAsync(new TestPayload { Name = "stream" }, stream);
         stream.Position = 0;
         TestPayload? roundTripped = await provider.TryDeserializeAsync<TestPayload>(stream);
         roundTripped.ShouldNotBeNull();

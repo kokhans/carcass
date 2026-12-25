@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 using Carcass.Core;
+using Carcass.Data.Core.Diagnostics;
 using Carcass.Data.Core.Inbox.Abstracts;
 using Carcass.Data.MongoDb.Sessions.Abstracts;
 using MongoDB.Bson;
@@ -68,7 +69,10 @@ public sealed class MongoDbInboxStore : IInboxStore
 
         IList<InboxDocument> existing = await QueryMessageAsync(messageId, cancellationToken);
         if (existing.Count > 0)
+        {
+            CarcassDataTelemetry.InboxDuplicates.Add(1);
             return false;
+        }
 
         await _mongoDbSession.CreateAsync(
             CollectionName,
@@ -99,6 +103,7 @@ public sealed class MongoDbInboxStore : IInboxStore
 
         document.ProcessedAt = _timeProvider.GetUtcNow().UtcDateTime;
         await _mongoDbSession.UpdateAsync(CollectionName, document, cancellationToken);
+        CarcassDataTelemetry.InboxProcessed.Add(1);
     }
 
     /// <summary>

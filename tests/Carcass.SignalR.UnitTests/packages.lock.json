@@ -150,8 +150,7 @@
       "carcass.data.core": {
         "type": "Project",
         "dependencies": {
-          "Carcass.Core": "[3.0.0, )",
-          "MediatR.Contracts": "[2.0.1, )"
+          "Carcass.Core": "[3.0.0, )"
         }
       },
       "carcass.multitenancy.core": {
@@ -174,12 +173,6 @@
           "Carcass.Core": "[3.0.0, )",
           "Carcass.Multitenancy.Core": "[3.0.0, )"
         }
-      },
-      "MediatR.Contracts": {
-        "type": "CentralTransitive",
-        "requested": "[2.0.1, )",
-        "resolved": "2.0.1",
-        "contentHash": "FYv95bNT4UwcNA+G/J1oX5OpRiSUxteXaUt2BJbRSdRNiIUNbggJF69wy6mnk2wYToaanpdXZdCwVylt96MpwQ=="
       }
     }
   }

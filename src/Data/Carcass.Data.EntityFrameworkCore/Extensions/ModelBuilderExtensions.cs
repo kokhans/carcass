@@ -253,13 +253,14 @@ public static class ModelBuilderExtensions
         modelBuilder.Entity<EventRecord>(builder =>
         {
             builder.ToTable("carcass_events");
-            builder.HasKey(record => new {record.AggregateType, record.AggregateId, record.Version});
+            builder.HasKey(record => new { record.AggregateType, record.AggregateId, record.Version });
             builder.Property(record => record.AggregateType).HasMaxLength(256).IsRequired();
             builder.Property(record => record.EventType).HasMaxLength(1024).IsRequired();
             builder.Property(record => record.Payload).IsRequired();
             builder.Property(record => record.TenantId).HasMaxLength(128);
+            builder.Property(record => record.UserId).HasMaxLength(128);
             builder.Property(record => record.CorrelationId).HasMaxLength(128);
-            builder.HasIndex(record => new {record.AggregateType, record.AggregateId});
+            builder.HasIndex(record => record.EventId).IsUnique();
         });
 
         modelBuilder.Entity<SnapshotRecord>(builder =>
@@ -273,7 +274,7 @@ public static class ModelBuilderExtensions
         modelBuilder.Entity<CheckpointRecord>(builder =>
         {
             builder.ToTable("carcass_checkpoints");
-            builder.HasKey(record => new {record.GroupName, record.StreamName});
+            builder.HasKey(record => new { record.GroupName, record.StreamName });
             builder.Property(record => record.GroupName).HasMaxLength(256).IsRequired();
             builder.Property(record => record.StreamName).HasMaxLength(256).IsRequired();
             builder.Property(record => record.TenantId).HasMaxLength(128);
@@ -286,10 +287,11 @@ public static class ModelBuilderExtensions
             builder.Property(record => record.Type).HasMaxLength(1024).IsRequired();
             builder.Property(record => record.Payload).IsRequired();
             builder.Property(record => record.TenantId).HasMaxLength(128);
+            builder.Property(record => record.UserId).HasMaxLength(128);
             builder.Property(record => record.CorrelationId).HasMaxLength(128);
             builder.Property(record => record.IdempotencyKey).HasMaxLength(256);
             builder.HasIndex(record => record.IdempotencyKey).IsUnique();
-            builder.HasIndex(record => new {record.ProcessedAt, record.NextAttemptAt});
+            builder.HasIndex(record => new { record.ProcessedAt, record.NextAttemptAt });
         });
 
         modelBuilder.Entity<InboxRecord>(builder =>

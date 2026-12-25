@@ -51,7 +51,7 @@ public static class ApplicationBuilderExtensions
 
         CarcassHttpOptions options = app.ApplicationServices.GetRequiredService<CarcassHttpOptions>();
         if (options.ForwardedHeaders != ForwardedHeaders.None)
-            app.UseForwardedHeaders(new ForwardedHeadersOptions {ForwardedHeaders = options.ForwardedHeaders});
+            app.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = options.ForwardedHeaders });
         if (options.EnableResponseCompression)
             app.UseResponseCompression();
         app.UseMiddleware<CorrelationIdMiddleware>();

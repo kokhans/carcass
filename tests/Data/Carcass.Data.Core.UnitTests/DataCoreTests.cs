@@ -23,7 +23,9 @@
 using System.Text.Json;
 using Carcass.Core.Json.Providers;
 using Carcass.Data.Core.Audit;
+using Carcass.Data.Core.Domain.DomainEvents;
 using Carcass.Data.Core.EventSourcing.Aggregates.Abstracts;
+using Carcass.Data.Core.EventSourcing.DomainEvents.Registry;
 using Carcass.Data.Core.EventSourcing.EventStores;
 using Carcass.Data.Core.EventSourcing.EventStores.Abstracts;
 using Carcass.Data.Core.EventSourcing.Events;
@@ -65,7 +67,7 @@ public sealed class DataCoreTests
         InMemoryOutboxStore outbox = new();
         Testing.FixedTestTimeProvider timeProvider = new(new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero));
         OutboxProcessor processor = new(outbox, timeProvider);
-        await outbox.AddAsync(new OutboxMessage {Type = "test", Payload = "fail", OccurredAt = timeProvider.UtcNow.UtcDateTime});
+        await outbox.AddAsync(new OutboxMessage { Type = "test", Payload = "fail", OccurredAt = timeProvider.UtcNow.UtcDateTime });
         int attempts = 0;
 
         // Act & Assert
@@ -113,10 +115,64 @@ public sealed class DataCoreTests
     }
 
     [Fact]
+    public async Task GivenOutboxAndInbox_WhenDeliveryFailsAndRetries_ThenShouldProcessOnce()
+    {
+        // Arrange
+        InMemoryOutboxStore outbox = new();
+        InMemoryInboxStore inbox = new();
+        Testing.FixedTestTimeProvider timeProvider = new(new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero));
+        OutboxProcessor processor = new(outbox, timeProvider);
+        OutboxMessage message = new()
+        {
+            Type = "test",
+            Payload = "payload",
+            TenantId = "tenant-a",
+            OccurredAt = timeProvider.UtcNow.UtcDateTime
+        };
+        await outbox.AddAsync(message);
+        int attempts = 0;
+        async Task HandleAsync(OutboxMessage current, CancellationToken cancellationToken)
+        {
+            string messageId = current.Id.ToString("N");
+            if (!await inbox.TryBeginProcessingAsync(messageId, current.TenantId, cancellationToken))
+                return;
+            try
+            {
+                attempts++;
+                if (attempts == 1)
+                    throw new InvalidOperationException("retry");
+                await inbox.MarkProcessedAsync(messageId, cancellationToken);
+            }
+            catch
+            {
+                await inbox.MarkFailedAsync(messageId, cancellationToken);
+                throw;
+            }
+        }
+
+        // Act
+        int firstProcessed = await processor.ProcessBatchAsync(
+            10,
+            HandleAsync,
+            TimeSpan.FromMinutes(1),
+            CancellationToken.None
+        );
+        timeProvider.UtcNow = timeProvider.UtcNow.AddMinutes(1);
+        int secondProcessed = await processor.ProcessBatchAsync(10, HandleAsync, cancellationToken: CancellationToken.None);
+
+        // Assert
+        firstProcessed.ShouldBe(0);
+        secondProcessed.ShouldBe(1);
+        attempts.ShouldBe(2);
+        (await outbox.GetPendingAsync(10, timeProvider.UtcNow.UtcDateTime)).ShouldBeEmpty();
+        (await inbox.TryBeginProcessingAsync(message.Id.ToString("N"), message.TenantId)).ShouldBeFalse();
+    }
+
+    [Fact]
     public void GivenAggregate_WhenEventsApplied_ThenShouldTrackVersionAndHistory()
     {
         // Arrange
-        TestAggregate aggregate = new() {Id = Guid.NewGuid()};
+        TestAggregate aggregate = new() { Id = Guid.NewGuid() };
 
         // Act
         aggregate.Apply(new TestEvent("first"));
@@ -124,10 +180,10 @@ public sealed class DataCoreTests
 
         // Assert
         aggregate.Version.ShouldBe(1);
-        aggregate.History.Count.ShouldBe(2);
+        aggregate.DomainEvents.Count.ShouldBe(2);
         aggregate.Value.ShouldBe("second");
-        aggregate.ClearHistory();
-        aggregate.History.ShouldBeEmpty();
+        aggregate.ClearDomainEvents();
+        aggregate.DomainEvents.ShouldBeEmpty();
     }
 
     [Fact]
@@ -136,8 +192,10 @@ public sealed class DataCoreTests
         // Arrange
         InMemoryEventStore eventStore = new();
         SystemTextJsonProvider serializationProvider = new(new JsonSerializerOptions());
-        EventSourcedAggregateRepository repository = new(eventStore, serializationProvider);
-        TestAggregate aggregate = new() {Id = Guid.NewGuid()};
+        DomainEventTypeRegistry eventTypeRegistry = new();
+        eventTypeRegistry.Register<TestEvent>("tests.test-event");
+        EventSourcedAggregateRepository repository = new(eventStore, serializationProvider, eventTypeRegistry);
+        TestAggregate aggregate = new() { Id = Guid.NewGuid() };
         aggregate.Apply(new TestEvent("first"));
         aggregate.Apply(new TestEvent("second"));
 
@@ -149,7 +207,7 @@ public sealed class DataCoreTests
         loaded.Id.ShouldBe(aggregate.Id);
         loaded.Version.ShouldBe(1);
         loaded.Value.ShouldBe("second");
-        loaded.History.ShouldBeEmpty();
+        loaded.DomainEvents.ShouldBeEmpty();
     }
 
     [Fact]
@@ -162,7 +220,7 @@ public sealed class DataCoreTests
         redactor.IsSensitive("PasswordHash").ShouldBeTrue();
         redactor.Redact("PasswordHash", "secret").ShouldBe("[REDACTED]");
         redactor.Redact("Name", "value").ShouldBe("value");
-        AuditValueRedactor disabled = new(new AuditRedactionOptions {Enabled = false});
+        AuditValueRedactor disabled = new(new AuditRedactionOptions { Enabled = false });
         disabled.Redact("Password", "secret").ShouldBe("secret");
     }
 
@@ -192,14 +250,14 @@ public sealed class DataCoreTests
     {
         public string? Value { get; private set; }
 
-        protected override void When(object @event)
+        protected override void When(IDomainEvent @event)
         {
             if (@event is TestEvent testEvent)
                 Value = testEvent.Value;
         }
     }
 
-    private sealed record TestEvent(string Value);
+    private sealed record TestEvent(string Value) : IDomainEvent;
 
     private sealed class InMemoryEventStore : IEventStore
     {
@@ -219,7 +277,7 @@ public sealed class DataCoreTests
                 .DefaultIfEmpty(-1)
                 .Max();
             if (current != expectedVersion)
-                throw new EventStreamConcurrencyException("Concurrency conflict.");
+                throw new EventStreamConcurrencyException(aggregateType, aggregateId, expectedVersion, current);
 
             long version = expectedVersion;
             foreach (StoredEvent storedEvent in events)

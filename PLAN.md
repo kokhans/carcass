@@ -1,327 +1,185 @@
-﻿# Carcass Framework Roadmap and Deep Analysis
+﻿# Carcass Framework Plan
 
-## Purpose and Baseline
+## Design Rules
 
-- Carcass targets `net11.0` and provides reusable infrastructure building blocks rather than a full application platform.
-- The current source tree contains 11 packages: `Carcass.Core`, `Carcass.Http`, `Carcass.Logging`, `Carcass.Metadata`, `Carcass.OpenApi`, `Carcass.SignalR`, `Carcass.Data.Core`, `Carcass.Data.EntityFrameworkCore`, `Carcass.Data.MongoDb`, `Carcass.Multitenancy.Core`, and `Carcass.Multitenancy.AspNetCore`.
-- Every source project now has a matching unit test project, with shared test helpers in `tests/Carcass.Testing`; the solution passes 414 tests.
-- The framework keeps `Carcass.Core` free of ASP.NET Core, Entity Framework Core, MongoDB, and third-party container dependencies.
-- Dependency injection uses `Microsoft.Extensions.DependencyInjection`; new functionality must fit that model without container replacement or per-tenant child-container emulation.
-- This plan orders work by user value, architectural cohesion, tenant safety, and maintenance cost.
-- New packages and third-party dependencies require explicit approval because they expand the public support surface and lock files.
+- **Building blocks only:** Each package solves one infrastructure or modeling concern, and applications compose packages through standard .NET hosting, `IServiceCollection`, `IConfiguration`, and minimal APIs.
+- **No platform layer:** Carcass does not add a module kernel, application shell, UI framework, code generator, CLI, auto-controller layer, or container replacement.
+- **Pay for what you use:** Each feature remains independently installable, and removing a package leaves no unexpected runtime coupling.
+- **Architecture neutral:** Building blocks work in layered DDD, vertical-slice, modular monolith, and microservice codebases, and Carcass does not prescribe an application folder structure.
+- **Small public API:** Every block exposes one registration call and one obvious path for common tasks; advanced features stay opt-in, and base classes never become mandatory.
+- **Easy to connect and extend:** Registration uses standard dependency injection lifetimes, `TryAdd`, validated options, and existing .NET hosting abstractions; extension points exist only at real provider boundaries.
+- **Standard .NET first:** Target `net11.0`, use `System.Text.Json` source generation, `TimeProvider`, async validation, `ProblemDetails`, OpenAPI, OpenTelemetry, and AOT-friendly patterns.
+- **Fast by design:** Request paths contain no runtime reflection, assembly scanning, proxy generation, or dynamic code generation; metadata is resolved once at registration.
+- **Dependency discipline:** Core packages add no third-party runtime dependencies; optional providers carry their own SDK dependencies, and every new dependency requires explicit approval.
+- **Result is not a universal return type:** Use `Result<T>` only where an expected, recoverable failure is part of the method contract and callers must branch on the outcome; otherwise return normal values and use exceptions for invalid arguments, broken contracts, and unexpected infrastructure failures.
+- **Final quality only:** Every work item lands complete and in its final form; no placeholder interfaces, temporary compatibility layers, partial implementations, or release-stage compromises.
+- **Explicit compatibility rule:** Existing public APIs remain stable except extension methods that duplicate .NET 11 or referenced Microsoft.Extensions APIs; those duplicates are removed after an approved audit.
 
-## Current Package Assessment
+## Concepts and Carcass Boundaries
 
-| Package | Current Strengths | Main Gaps |
-| --- | --- | --- |
-| `Carcass.Core` | `Result<T>`, `ResultExecutor`, System.Text.Json providers and converters, accessors, `ArgumentVerifier`, helpers, and 464 extension methods in 35 non-partial classes. | No module composition, caching, event, current-user, validation, or feature abstractions. `ServiceProviderLocator` and dependency store APIs need a deprecation review. Extension growth needs governance. |
-| `Carcass.Multitenancy.Core` | Ambient tenant context, nested scopes, tenant builder, options, configuration-bound tenant options, in-memory store, resolution contracts, and strict resolution options. | Tenant stores are in-memory only. There is no tenant store caching, tenant lifecycle contract, explicit cross-tenant administrative scope, or durable tenant metadata model. |
-| `Carcass.Multitenancy.AspNetCore` | Header, path, claim, host, and composite strategies, middleware, request feature, and HTTP extensions. | Resolution is request-bound and has no caching decorator or endpoint metadata integration. Background consumers rely on manual scope restoration. |
-| `Carcass.Data.Core` | Provider-neutral sessions, transactional session contracts, tenant data options, audit contracts and redaction, event sourcing, outbox and inbox contracts, and specifications. | Sessions have no ambient scope or completion callbacks. Outbox processing has no hosted worker or generic dispatcher. Audit has no request or service-level store. `MediatR.Contracts` is used only for `IAuditEntryNotification`. Data filters cannot be temporarily disabled with an explicit administrative scope. |
-| `Carcass.Data.EntityFrameworkCore` | Shared database, database-per-tenant, and schema-per-tenant isolation, query filters, audit interceptor, soft delete, event store, snapshots, checkpoints, outbox, and inbox. | No concurrency stamp contract, migration helper contract, index or model validation report, or audited query-filter bypass. Provider-specific read models and bulk operations remain application responsibilities. |
-| `Carcass.Data.MongoDb` | Sessions, tenant filters, soft delete, audit parity, event store, snapshots, checkpoints, outbox, and inbox. | Schema-per-tenant isolation is intentionally unsupported. There is no index or initialization hook. `MongoDbSession` uses partial files that conflict with the no-partial-class direction. |
-| `Carcass.Http` | HTTP pipeline bootstrap, correlation, ProblemDetails, Result mapping, security headers, identity accessors, claim and permission helpers, CORS, rate limiting, health checks, output cache, compression, and telemetry helpers. | Claim helpers are not a permission system. No current-user abstraction, validation ProblemDetails pipeline, tenant-aware rate-limit partitioning, readiness checks, or standardized ActivitySource and Meter contract. |
-| `Carcass.Logging` | Typed and non-generic logger adapters, redaction, and safe contextual scopes. | Logging is intentionally sink-agnostic. There is no audit bridge, trace and span scope enrichment, or structured redaction coverage report. |
-| `Carcass.Metadata` | Tenant-aware in-memory metadata, validation, and conflict-aware ad-hoc metadata. | No durable provider, serialization contract, TTL, versioning, typed accessors, or metadata change notifications. |
-| `Carcass.OpenApi` | OpenAPI 3.2 documents, XML documentation, schema conventions, transformer hooks, multi-document support, security metadata, and a document index UI. | The UI is not interactive. Security definitions and versioning options need broader scenarios. No example generation contract. |
-| `Carcass.SignalR` | Typed hubs, publishers, envelopes, tenant targeting, connection tracking, validation, error filtering, outbox dispatch, metrics, and a recording test publisher. | Connection tracking and metrics are process-local. Outbox dispatch needs a hosted bridge. Backplane and authentication configuration remain application concerns. |
+### Domain-Driven Design
 
-## Refactoring and Cleanup Plan
+DDD puts business language and invariants at the center. Entities have identity, value objects are immutable values with structural equality, aggregates protect invariants inside one consistency boundary, and domain events describe business facts that already happened.
 
-### Core Contracts and API Surface
+Carcass supports DDD with small optional primitives in `Carcass.Data.Core`: entity and aggregate root contracts, value object support, the shared domain event contract, existing entity constraints such as audit and tenant contracts, specifications, and provider-neutral session contracts. Carcass does not generate domain models, force base classes, prescribe layers, or provide a generic repository layer. Plain classes and records remain valid domain models, and persistence stays behind explicit application code and provider contracts.
 
-- **`ArgumentVerifier`:** Align XML documentation with `CallerArgumentExpression` behavior, add tests for implicit argument names, and keep a separate whitespace validator if string rules need clearer semantics.
-- **`ServiceProviderLocator`:** Keep it for v3 compatibility, mark it obsolete in the next major version, and prefer constructor injection or `IServiceProvider` in all new code.
-- **`DependencyStore`, `DependencyResolver`, and `DependencyDescriptorAttribute`:** Treat these as legacy unless the module system adopts them directly; deprecate or remove them in v4.
-- **Extensions:** Freeze growth without an API review, remove ambiguous overloads, benchmark hot paths, and keep one class per file with no partial extension files.
-- **`Result<T>` and `ResultExecutor`:** Add consistent generic and non-generic use cases only where call sites exist; avoid duplicating exception-to-Result logic across modules.
-- **JSON providers:** Add source-generation and trimming guidance, validate `SystemTextJsonSettings` defaults, and keep serialization contracts independent from provider packages.
-- **Accessors:** Keep correlation, tenant, and user accessors small; introduce a broader current-user contract in the authorization package instead of expanding `Carcass.Core`.
+### Behavior-Driven Development
 
-### Sessions and Data
+BDD is a collaboration and testing practice built on concrete examples: discovery through examples, formulation of shared behavior, and automation through executable Given/When/Then checks. xUnit and Shouldly already handle test execution and assertions, and teams choose their own acceptance-test format, such as Gherkin with Reqnroll or another Cucumber-compatible tool.
 
-- **Sessions remain the unit-of-work abstraction:** Do not reintroduce `IUnitOfWork`; extend sessions with ambient scope support and transaction completion callbacks.
-- **Ambient session scope:** Add a provider-neutral scope factory that reuses an active session, begins or joins transactions explicitly, and restores state for background work.
-- **Completion callbacks:** Add commit and rollback callbacks so outbox messages, integration events, and audit records dispatch only after a successful commit.
-- **Outbox processing:** Add a generic dispatcher abstraction, retry and dead-letter options, and a hosted worker once background jobs exist.
-- **Inbox handling:** Add an idempotent handler wrapper that records message identifiers through `IInboxStore` before application work runs.
-- **Event sourcing:** Add default stream naming and snapshot resolution conventions, registration helpers for upgraders, and clearer concurrency failure metadata.
-- **Provider parity:** Add concurrency stamp contracts, index and migration hook contracts, and audited query-filter bypass to both relational and MongoDB providers where the provider supports it.
-- **Data filtering:** Add an explicit `IDataFilter` scope for disabling soft-delete and tenant filters in audited administrative flows; never disable filters implicitly.
-- **Audit expansion:** Add request and service audit scopes, an audit store and query contract, and entity history reads while reusing existing redaction options.
-- **Dependency removal:** Replace `IAuditEntryNotification : INotification` with a Carcass notification contract in v4 and remove `MediatR.Contracts` from `Carcass.Data.Core`.
-- **MongoDb session layout:** Replace the `MongoDbSession` partial files with one cohesive class or extracted collaborators that do not require partial declarations.
+Carcass does not ship a BDD framework, scenario DSL, or test runner package. Carcass keeps behavior testable through interfaces, provider-neutral contracts, injected `TimeProvider`, and accessor abstractions. Repository tests use Given/When/Then naming and Shouldly assertions, and examples document the practice. Acceptance-test tooling chosen by an application team stays outside Carcass.
 
-### Multitenancy
+### CQRS
 
-- **Tenant stores:** Add durable `ITenantStore<TTenant>` providers and a tenant store caching decorator with invalidation.
-- **Tenant resolution cache:** Cache resolved tenant identifiers per request or explicit scope with strict invalidation and no cross-tenant leakage.
-- **Cross-tenant administration:** Add an explicit administrative scope that runs without an ambient tenant, disables tenant filters only with audit logging, and restores the previous scope.
-- **Background propagation:** Capture the current tenant when queuing jobs and integration events, then restore it through `ITenantScopeFactory` before execution.
-- **Tenant lifecycle:** Define contracts for tenant creation, activation, suspension, and deletion events without coupling to a specific persistence provider.
-- **Tenant options:** Keep tenant options and tenant-aware factories as the supported extension mechanism; do not emulate per-tenant service registration overrides.
+CQRS separates state-changing commands from read queries. The write side protects invariants and records facts; the read side returns shapes optimized for callers and reporting. CQRS is an architectural boundary, not a command dispatcher requirement.
 
-### HTTP, Logging, Metadata, OpenAPI, and SignalR
+Carcass does not add `ICommandHandler`, `IQueryHandler`, dispatchers, pipelines, or a mediator abstraction. Applications write explicit handlers, application services, or minimal API endpoints and call domain behavior directly. Carcass supplies building blocks around that work: provider-neutral sessions and transactions, specifications for queries, audit and tenant contracts, outbox and inbox records for integration, event sourcing contracts for event-driven writes, and `Result<T>` when a handler chooses to return an expected failure.
 
-- **HTTP identity:** Introduce a current-user abstraction and permission checker; keep claim helpers as low-level extensions.
-- **HTTP validation:** Map validation failures to ProblemDetails consistently and expose an endpoint filter for request validation.
-- **HTTP resilience:** Add tenant-aware rate-limit partitioning, readiness and liveness health checks, and distributed limiter guidance.
-- **HTTP observability:** Standardize `ActivitySource` and `Meter` names and tags across HTTP, data, outbox, and SignalR.
-- **Logging:** Add optional trace, span, user, and tenant scope enrichment; keep the package free of log sinks.
-- **Metadata:** Add a serializable value contract, durable provider abstractions, TTL and versioning options, typed accessors, and change notifications.
-- **OpenAPI:** Add optional interactive UI integration through a separate package, broader security scheme support, examples, and document versioning metadata.
-- **SignalR:** Add a hosted outbox dispatch bridge, optional distributed connection tracking contract, OpenTelemetry metrics, and clearer authentication guidance.
+### Event Sourcing
 
-### Tests and Documentation
+Event sourcing stores business facts as the source of truth and rebuilds aggregate state by applying those events. It provides a complete history, explicit business transitions, and natural integration points through domain events. Event sourcing is a domain choice, not a default for every bounded context.
 
-- **Per-source test projects:** Keep one unit test project for every `src` project and add a matching project when a source project is added.
-- **Shared test support:** Keep `tests/Carcass.Testing` internal to the repository until its API stabilizes; decide later whether to publish it as `Carcass.Testing`.
-- **Test coverage rules:** Cover happy paths, failure paths, tenant isolation, cancellation, disposal, retries, and concurrency for every new module.
-- **Documentation rules:** Every new package needs a sibling `README.md`, a solution entry, lock files, and updates to `docs/getting-started.md` and `docs/packages.md`.
-- **Architecture checks:** Add tests that verify `Carcass.Core` has no forbidden dependencies and that provider packages do not reference each other.
+Carcass supplies event sourcing primitives in `Carcass.Data.Core` and provider implementations in Entity Framework Core and MongoDB: an event-sourced aggregate base, a domain event marker, an event store contract with optimistic concurrency, a repository that loads aggregates from events plus optional snapshots, snapshot and checkpoint stores, and event upgrader contracts. Carcass deliberately does not implement database-engine features such as projection daemons, subscription engines, global event positions, dynamic consistency boundaries, or generic stream identifier systems. Applications own read-model projections and scheduling; providers expose the queries their storage supports; Carcass keeps the contracts small and storage-neutral.
 
-## Removal and Consolidation Candidates
+### Transactional Outbox and Inbox
 
-| Candidate | Current Use | Recommendation |
-| --- | --- | --- |
-| `DependencyStore`, `DependencyResolver`, and `DependencyDescriptorAttribute` | Small legacy API surface in `Carcass.Core` with limited test and package use. | Deprecate in v3, remove in v4 unless `Carcass.Modularity` adopts the attribute as module metadata. |
-| `ServiceProviderLocator` | Compatibility fallback for APIs that cannot use constructor injection. | Keep for v3, mark obsolete, and remove from recommended patterns in v4. |
-| `MediatR.Contracts` reference | Used only by `IAuditEntryNotification : INotification` in `Carcass.Data.Core`. | Replace with a Carcass notification contract in v4 and remove the dependency. |
-| `MongoDbSession` partial files | `MongoDbSession.cs`, `MongoDbSession.Read.cs`, and `MongoDbSession.Write.cs` split one type. | Consolidate into one file or extract explicit collaborators without partial declarations. |
-| Duplicate identity accessors | `Carcass.Core` user accessors and `Carcass.Http` HTTP user accessors overlap with a future current-user contract. | Keep v3 compatibility, then evaluate a single current-user abstraction in v4. |
-| Extension overloads | A few helpers have multiple near-identical overloads. | Audit ambiguity and remove overloads that add no distinct behavior. |
-| Retired v2 packages | Former package families such as `Carcass.Swashbuckle`, `Carcass.Json.*`, and `Carcass.Yaml.*` are no longer in the solution. | Keep them retired; require a separate proposal and dependency review before restoring any of them. |
+The outbox keeps an application change and its integration message in the same transaction; the inbox makes consumer handling idempotent. Carcass provides outbox and inbox contracts, in-memory implementations, and a batch processor. It does not provide a background job platform or distributed broker; applications host the processor with standard .NET services and choose their transport separately.
 
-## Missing Capabilities and Proposed Packages
+## Gaps
 
-### Package Proposal Summary
+| Area | Gaps |
+| --- | --- |
+| Domain modeling | `Carcass.Data.Core` has entity contracts and event sourcing, but lacks small state-based entity, aggregate root, value object, and shared domain event primitives. `Result<T>` guidance is missing, which encourages overuse instead of selective use. |
+| BDD practice | Tests follow Given/When/Then naming, but there are no documented examples that show domain behavior, event-sourcing behavior, and acceptance flows with xUnit, Shouldly, and an optional Cucumber-compatible tool. |
+| CQRS boundaries | The repository has no concise explanation of which Carcass blocks support write and read paths, and no examples show explicit application handlers without a dispatcher framework. |
+| Event sourcing | Loading uses `Type.GetType` and assembly-qualified event names; there is no explicit event type registry, stable event name mapping, or source-generation-friendly serialization. Upgrader contracts are not connected to aggregate replay. Event metadata is incomplete, snapshots are written on every save when configured, and concurrency failures lack rich details. Event append and outbox writes are not covered by an end-to-end atomic transaction test. |
+| Sessions and outbox | Session composition is explicit and correct, but outbox processing, inbox idempotency, and provider transaction integration lack complete examples and provider-level verification. |
+| Data providers | Event metadata fields are not populated consistently across Entity Framework Core and MongoDB. Provider indexes and event lookup patterns for history reads are not documented or verified. `MongoDbSession` is split across partial files. |
+| Multitenancy | Event metadata, outbox messages, audit records, and background processing do not have one verified path that captures and restores tenant and correlation context. |
+| HTTP and API contracts | There is no reusable validation flow that uses .NET 11 asynchronous validation, no standard `ProblemDetails` mapping for validation failures, and no OpenAPI examples for validation and domain failures. Existing middleware maps exceptions, but the complete contract is undocumented. |
+| Observability | Packages do not share one `ActivitySource` and `Meter` naming convention. Event appends, outbox processing, inbox handling, and HTTP request outcomes lack consistent traces, metrics, and health signals. |
+| Performance and AOT | There is no benchmark project, no performance budget, no AOT or trimming smoke test, and no dependency guard. Event replay uses reflection, serialization lacks source-generation coverage, and hot-path allocation costs are unmeasured. |
+| Extensions | The 464 extension methods in 35 classes have not been audited against .NET 11 and the Microsoft.Extensions libraries already referenced by Carcass. Duplicate methods add surface area and ambiguity. |
+| Developer experience | There are no runnable samples, no guides for DDD, BDD, CQRS, event sourcing, transactions, or `Result<T>` usage, and no package dependency map. |
+| Lower-priority packages | `Carcass.Metadata` remains an in-memory metadata store, and `Carcass.SignalR` connection tracking and metrics remain process-local. Both are usable building blocks, and neither has a concrete requirement for additional infrastructure. |
 
-| Priority | Proposed Package | Purpose | Initial Dependencies | Decision Gate |
-| --- | --- | --- | --- | --- |
-| P0 | `Carcass.Modularity` | Module graph, lifecycle hooks, and assembly registration conventions. | `Carcass.Core`, dependency injection abstractions. | Approve project addition and public API. |
-| P1 | `Carcass.Caching` | Tenant-aware cache abstraction with an in-memory provider and distributed provider contract. | `Carcass.Core`, dependency injection abstractions. | Approve whether to reuse `Microsoft.Extensions.Caching.Abstractions`. |
-| P1 | `Carcass.Events` | Local event bus, integration event contracts, handler discovery, and outbox bridge. | `Carcass.Core`; optional bridge package or `Carcass.Data.Core` integration. | Approve package boundary with data outbox. |
-| P1 | `Carcass.BackgroundJobs` | Queued jobs, periodic workers, retries, and hosted execution. | `Carcass.Core`, hosting abstractions. | Approve hosting dependency. |
-| P1 | `Carcass.Authorization` | Current-user contract, permission definitions, permission checker, and resource checks. | `Carcass.Core`; HTTP policy integration in `Carcass.Http`. | Approve whether current user belongs here or in `Carcass.Core`. |
-| P2 | `Carcass.Settings` | Global, tenant, and user settings with validation and caching. | `Carcass.Core`, `Carcass.Multitenancy.Core`, `Carcass.Caching`. | Approve package count and provider model. |
-| P2 | `Carcass.Features` | Named feature flags with tenant and user evaluation. | `Carcass.Core`, `Carcass.Multitenancy.Core`, `Carcass.Settings`, `Carcass.Caching`. | Decide whether to merge into `Carcass.Settings`. |
-| P2 | `Carcass.Validation` | Validation contracts, DataAnnotations adapter, and validation pipeline hooks. | `Carcass.Core`; ProblemDetails integration in `Carcass.Http`. | Approve optional FluentValidation integration separately. |
-| P2 | `Carcass.DistributedLocking` | Distributed lock abstraction with in-memory and provider-backed implementations. | `Carcass.Core`; provider packages later. | Approve provider strategy. |
-| P3 | `Carcass.Storage` | BLOB storage abstraction with memory and local providers. | `Carcass.Core`; cloud providers as separate packages. | Defer until a consumer needs it. |
-| P3 | `Carcass.Templating` | Text template abstractions and a simple token renderer. | `Carcass.Core`; optional engine integration later. | Defer until email or notification work needs it. |
-| P3 | `Carcass.Emailing` | Email sender abstraction and provider contracts. | `Carcass.Core`; SMTP provider as a separate package. | Defer until a consumer needs it. |
-| P3 | `Carcass.Data.Seeding` | Seeding contracts and ordered seed runner for providers. | `Carcass.Data.Core` and selected provider. | Defer until tenant provisioning is planned. |
+## Decisions
 
-### P0: Carcass.Modularity
+1. **Domain primitives stay in `Carcass.Data.Core`:** There is no separate domain package. `Carcass.Data.Core` already owns entity contracts, domain events, specifications, audit and tenant contracts, and event sourcing. Keeping primitives there avoids splitting DDD concepts across packages and avoids another install step for consumers.
+2. **No testing package and no BDD DSL:** xUnit and Shouldly already cover execution and assertions, while teams may choose Reqnroll, Cucumber, or another tool. Carcass keeps its contracts testable and documents Given/When/Then examples; it does not publish a test framework. Existing shared fakes stay in `tests/Carcass.Testing` only because multiple test projects reuse them, and that project is never packed or published.
+3. **No application handler package:** Carcass does not define command or query handler contracts, dispatchers, or pipelines. CQRS is achieved by explicit application services, handlers, or minimal API endpoints using the domain, session, specification, outbox, and event-sourcing primitives directly. An endpoint injects `CancelOrderHandler` and calls `HandleAsync` directly; no dispatcher lookup, reflection, or pipeline sits between the endpoint and the handler. This removes a layer of indirection and avoids forcing every application into one dispatch style.
+4. **Projection hosting stays application-owned:** Carcass provides event storage, snapshots, checkpoints, and event contracts, but no projection daemon or lifecycle engine. Three options were evaluated:
+   - **Core projection engine:** consistent across providers, but adds hosting state and a lowest-common-denominator model to `Carcass.Data.Core`, which turns a building block into an application runtime.
+   - **Provider projection engine:** allows provider-specific queries and transactions, but duplicates behavior across Entity Framework Core and MongoDB and makes provider replacement harder.
+   - **Application-owned projections:** keeps Carcass small and explicit; the application reads events through its provider, updates read models, and saves checkpoints through `ICheckpointRepository`. The trade-off is application-owned polling and recovery code.
 
-- **Problem:** Consumers compose packages manually through many `AddCarcass...` calls, and there is no dependency graph or startup lifecycle for multi-package applications.
-- **Scope:** Module marker interface, dependency attributes, topological ordering, `ConfigureServices` hooks, initialization and shutdown hooks, assembly scanning, and duplicate registration diagnostics.
-- **Public API sketch:**
+   The application-owned option is selected. Example shape:
 
-```csharp
-public interface ICarcassModule
-{
-    void ConfigureServices(IServiceCollection services, IConfiguration configuration);
-    Task InitializeAsync(IServiceProvider services, CancellationToken cancellationToken = default);
-}
-[AttributeUsage(AttributeTargets.Class, AllowMultiple = true)]
-public sealed class DependsOnAttribute(Type moduleType) : Attribute;
-services.AddCarcassModules<MyApplicationModule>();
-```
+   ```csharp
+   public sealed class OrderReadModelWorker(
+       IServiceScopeFactory scopeFactory,
+       TimeProvider timeProvider
+   ) : BackgroundService
+   {
+       protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+       {
+           while (!stoppingToken.IsCancellationRequested)
+           {
+               await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
+               await OrderProjection.RunOnceAsync(scope.ServiceProvider, stoppingToken);
+               await Task.Delay(TimeSpan.FromSeconds(1), timeProvider, stoppingToken);
+           }
+       }
+   }
+   ```
 
-- **Design rules:** Modules must be deterministic, idempotent, and safe for repeated registration; module discovery must not require reflection at request time.
-- **Integration:** Existing packages expose optional module classes while keeping their current `AddCarcass...` extension methods as the stable low-level API.
-- **Non-goals:** No Autofac integration, no per-tenant module graphs, and no runtime plugin loading in the first release.
-- **Tests:** Cover circular dependencies, duplicate modules, dependency ordering, repeated registration, and initialization failure rollback.
-- **Exit criteria:** A sample solution composes at least three Carcass packages through modules, and existing direct registration tests remain unchanged.
+5. **No stream identity abstraction:** Event-sourced aggregates keep the existing `Guid` identity in the event store contract. Strongly typed identifiers are domain wrappers around that identity. Carcass does not add generic stream keys, global positions, projection daemons, or database-engine concepts.
+6. **Benchmarks are explicit and dependency-free:** A release-mode benchmark console project measures event serialization, event append and load, snapshot plus tail replay, upcasting, optimistic concurrency, outbox enqueue and processing, inbox handling, session transactions, extension method hot paths, and registration time. Each benchmark uses warmups, multiple iterations, a fixed `TimeProvider` where applicable, and allocation measurements through `GC.GetAllocatedBytesForCurrentThread`. Results are recorded in documentation and compared before and after changes with a ten percent regression threshold.
+7. **No further `Carcass.Metadata` or `Carcass.SignalR` work is scheduled:** Metadata stays an in-memory building block unless an application needs a durable store, and SignalR stays process-local unless an application needs a shared connection tracker or backplane. Both remain stable and outside this plan.
 
-### P1: Carcass.Caching
+## Work Items
 
-- **Problem:** Tenant-aware caching is required by settings, features, metadata, permission checks, tenant resolution, and application services, but the framework currently has no cache abstraction.
-- **Scope:** Cache item options, absolute and sliding expiration, tenant-aware key prefixing, tag-based invalidation, stampede protection, and an in-memory provider.
-- **Public API sketch:**
+### 1. Audit and Remove Duplicate Extension Methods
 
-```csharp
-public interface ICarcassCache
-{
-    Task<T?> GetOrSetAsync<T>(
-        string key,
-        Func<CancellationToken, Task<T>> factory,
-        CacheEntryOptions? options = null,
-        CancellationToken cancellationToken = default
-    );
-    Task RemoveAsync(string key, CancellationToken cancellationToken = default);
-    Task RemoveByTagAsync(string tag, CancellationToken cancellationToken = default);
-}
-```
+- Inventory all 464 extension methods under `Carcass.Core.Extensions`.
+- Compare each method with .NET 11 APIs and the referenced Microsoft.Extensions libraries.
+- Remove methods that duplicate existing platform behavior or add no clear value over a direct call.
+- Consolidate ambiguous overloads and keep one class per file with no partial extension files.
+- Update tests, XML documentation, and `Carcass.Core/README.md` to reflect the final method set.
+- Benchmark retained hot-path helpers to detect regressions.
+- Acceptance: a complete audit record exists, duplicate methods are removed, documentation matches the final API, and all tests pass.
 
-- **Design rules:** Cache keys include tenant scope by default; administrative global keys must be explicit; serialization must remain provider-specific.
-- **Provider strategy:** Reuse `Microsoft.Extensions.Caching.Abstractions` if it covers the contract; otherwise add a minimal abstraction and keep Redis and database providers optional.
-- **Tests:** Cover expiration, tag invalidation, tenant isolation, concurrent factory invocation, cancellation, and value-type handling.
-- **Exit criteria:** Settings, features, and tenant resolution can consume the cache without depending on a distributed provider.
+### 2. Add Optional DDD Primitives to `Carcass.Data.Core`
 
-### P1: Carcass.Events
+- Add small optional primitives for entities, aggregate roots, value objects, and domain events in `Carcass.Data.Core` namespaces alongside existing entity and event contracts.
+- Keep plain classes and records supported; no mandatory base classes, no generic repository layer, and no persistence dependency.
+- Keep aggregate identity generic in the domain primitive while event-sourced storage retains the documented `Guid` contract.
+- Align domain event collection on aggregates with the existing event-sourcing contract without duplicating event types.
+- Document `Result<T>` usage rules and add examples showing expected domain outcomes versus exceptions and normal return values.
+- Acceptance: domain models can use entities, value objects, and domain events without provider dependencies, and documentation explains when `Result<T>` is appropriate.
 
-- **Problem:** Event sourcing events are domain events, SignalR has its own outbox dispatcher, and the framework has no general event bus for application integration events.
-- **Scope:** Handler contracts, local in-process publishing, handler registration, tenant-aware publishing, transactional outbox enqueueing, and idempotent consumption through the existing inbox contract.
-- **Public API sketch:**
+### 3. Harden Event Sourcing Contracts and Providers
 
-```csharp
-public interface IIntegrationEvent;
-public interface IEventHandler<in TEvent> where TEvent : IIntegrationEvent
-{
-    Task HandleAsync(TEvent integrationEvent, CancellationToken cancellationToken = default);
-}
-public interface ILocalEventBus
-{
-    Task PublishAsync<TEvent>(TEvent integrationEvent, CancellationToken cancellationToken = default)
-        where TEvent : IIntegrationEvent;
-}
-```
+- Add explicit event type registration with stable event names and serializer delegates; remove assembly-qualified name lookup and `Type.GetType` from replay.
+- Wire the existing event upgrader contracts into aggregate replay and test multi-step event upgrades.
+- Populate event metadata consistently from `TimeProvider`, tenant, correlation, and payload data; persist and read metadata through Entity Framework Core and MongoDB.
+- Make snapshots opt-in through a documented policy instead of writing on every save; verify snapshot plus tail replay and snapshot version checks.
+- Enrich concurrency failures with expected version and actual version details.
+- Verify that one provider transaction can append events and enqueue outbox messages atomically, and cover the failure path.
+- Consolidate `MongoDbSession` partial files into one cohesive type or explicit collaborators.
+- Keep the event store contract simple: append events with expected version, load events from a version, and apply snapshots; do not add stream engines, projection daemons, subscription engines, or global positions.
+- Acceptance: event round-trip, upcasting, metadata, snapshot policy, optimistic concurrency, and atomic outbox behavior pass in both relational and document providers, and replay contains no reflection type lookup.
 
-- **Design rules:** In-process publishing is synchronous with respect to handler failures unless configured otherwise; outbox publishing decouples durability from delivery.
-- **Design rules:** Event payloads are immutable records or JSON-serializable contracts; handlers declare idempotency through inbox-aware wrappers.
-- **Integration:** Existing `OutboxMessage`, `IOutboxStore`, and `OutboxProcessor` remain provider-neutral building blocks; the event bridge uses transaction completion callbacks from sessions.
-- **Tests:** Cover handler ordering, missing handlers, handler failure, retry, duplicate delivery, tenant propagation, and transaction rollback.
-- **Exit criteria:** A consumer can publish an integration event inside a session, persist the outbox entry atomically, and dispatch it after commit without SignalR-specific code.
+### 4. Complete Session, Outbox, Inbox, and HTTP Flows
 
-### P1: Carcass.BackgroundJobs
+- Add end-to-end examples and tests for explicit session transactions, transactional outbox enqueue, outbox batch processing, and inbox idempotency.
+- Use .NET 11 asynchronous DataAnnotations validation in a small endpoint validation helper under `Carcass.Http`.
+- Map validation failures and unhandled exceptions to stable `ProblemDetails`; map `Result<T>` only when a handler explicitly chooses to return it.
+- Add OpenAPI examples and schemas for validation failures and domain failures without forcing `Result<T>` on every endpoint.
+- Capture tenant, user, and correlation metadata in event, outbox, audit, and HTTP flows through existing accessors.
+- Acceptance: a minimal API feature can validate input, execute a command inside a session, persist an aggregate with outbox data, process the outbox idempotently, and return consistent `ProblemDetails` on failure.
 
-- **Problem:** Outbox processing, tenant provisioning, periodic cleanup, and integration event retries need a shared hosted execution model.
-- **Scope:** Queued job contracts, job arguments, retry and backoff policy, periodic worker abstraction, tenant context capture, and an in-memory hosting implementation.
-- **Public API sketch:**
+### 5. Standardize Observability
 
-```csharp
-public interface IBackgroundJobManager
-{
-    Task<string> EnqueueAsync<TJob, TArgs>(
-        TArgs args,
-        CancellationToken cancellationToken = default
-    ) where TJob : IBackgroundJob<TArgs>;
-}
-public interface IBackgroundJob<in TArgs>
-{
-    Task ExecuteAsync(TArgs args, CancellationToken cancellationToken = default);
-}
-```
+- Define consistent `ActivitySource` and `Meter` names and tags across `Carcass.Http`, data providers, event appends, outbox processing, and inbox handling.
+- Add counters and histograms for event append duration, event count, outbox backlog, retry count, inbox duplicates, and handler duration.
+- Add health checks for storage connectivity and outbox backlog.
+- Enrich logging scopes with trace, correlation, tenant, and user metadata without logging payloads or secrets.
+- Acceptance: one request and one background outbox cycle emit consistent traces, metrics, health signals, and redacted logs.
 
-- **Design rules:** Jobs resolve a new service scope, restore the captured tenant, and never reuse request-scoped services across jobs.
-- **Provider strategy:** Provide an in-memory implementation first; add Hangfire, Quartz, or RabbitMQ integrations only as separate approved packages.
-- **Tests:** Cover retry backoff, cancellation, tenant restoration, handler exceptions, shutdown behavior, and duplicate execution protection.
-- **Exit criteria:** The outbox processor runs through the hosted worker, and application code can enqueue a job without referencing a third-party scheduler.
+### 6. Add Benchmarks and AOT Verification
 
-### P1: Carcass.Authorization
+- Add a `benchmarks/` console project with no runtime third-party dependency.
+- Measure event serialization, event append and load, snapshot plus tail replay, upcasting, concurrency conflicts, outbox batch processing, inbox handling, session transaction overhead, extension hot paths, and startup registration time.
+- Use Release builds, warmups, deterministic inputs, and allocation measurement through `GC.GetAllocatedBytesForCurrentThread`.
+- Record benchmark results and thresholds in documentation and compare changes against the ten percent regression threshold.
+- Add a minimal AOT and trimming smoke sample and verify event registry, serialization, and dependency injection paths produce no trimming warnings.
+- Add architecture tests that enforce allowed package dependencies, no provider-to-provider references, and no third-party runtime dependencies in core packages.
+- Acceptance: benchmarks build and run, AOT smoke sample builds cleanly, and dependency guard tests fail on unapproved package references.
 
-- **Problem:** `Carcass.Http` exposes claim and permission string helpers, but there is no permission definition system, policy integration, current-user abstraction, or resource-based authorization contract.
-- **Scope:** Current-user contract, permission definitions and providers, permission checker, permission grant store contract, ASP.NET Core policy integration, and resource authorization hooks.
-- **Public API sketch:**
+### 7. Document and Demonstrate the Final Shape
 
-```csharp
-public interface IPermissionChecker
-{
-    Task<bool> IsGrantedAsync(
-        string permissionName,
-        string? resourceKey = null,
-        CancellationToken cancellationToken = default
-    );
-}
-public sealed record PermissionDefinition(string Name, string? ParentName = null, bool IsEnabledByDefault = false);
-```
+- Add one runnable sample application that uses DDD primitives, optional event sourcing, explicit CQRS handlers, minimal APIs, validation, outbox processing, and xUnit plus Shouldly Given/When/Then tests.
+- Add concise guides for DDD, BDD, CQRS, event sourcing, `Result<T>` usage, transactions, and performance measurement.
+- Add a package dependency map and a short guide for choosing blocks without adding unused packages.
+- Explain the no-framework boundaries for BDD, CQRS dispatch, and projection hosting so consumers know they can use their preferred tools.
+- Acceptance: the sample builds and passes tests in CI, documentation matches the final APIs, and every new behavior has an executable example.
 
-- **Design rules:** Permission names are constants or definitions, not ad hoc strings in endpoint attributes; tenant scope is part of grant evaluation.
-- **Integration:** `Carcass.Http` adds policy provider registration and endpoint conventions; `Carcass.Logging` enriches scopes with user and tenant identifiers.
-- **Tests:** Cover parent permission inheritance, disabled permissions, tenant-scoped grants, resource checks, anonymous callers, and authorization failure ProblemDetails.
-- **Exit criteria:** An endpoint can require a permission definition, a test checker can grant or deny it, and the response uses a stable ProblemDetails contract.
+## Excluded Scope
 
-### P2 and P3 Modules
+- Module kernels, plugin systems, runtime assembly scanning, and container replacements.
+- Command and query dispatchers, mediator abstractions, pipelines, and auto-registration magic.
+- BDD runners, scenario DSLs, and test-framework wrappers.
+- Projection daemons, subscription engines, global event positions, stream identifier engines, and distributed event brokers.
+- Auto-generated REST controllers, dynamic client proxies, UI themes, virtual file systems, and code generators.
+- Application modules such as identity, permissions, feature management, settings, billing, and SaaS administration.
+- New work on `Carcass.Metadata` and `Carcass.SignalR` without a concrete application requirement.
 
-- **Settings and features:** Resolve values in order from user, tenant, global default, and configuration; cache resolved values; invalidate on tenant change; keep provider stores replaceable.
-- **Validation:** Define a small `IValidator<T>` pipeline, adapt DataAnnotations, and expose ProblemDetails integration without forcing FluentValidation on consumers.
-- **Distributed locking:** Start with an in-memory implementation and add provider packages after jobs and outbox require multi-instance coordination.
-- **Storage, templating, and emailing:** Defer until a concrete consumer exists; keep the old `Carcass.Media.*` packages retired until a replacement design is approved.
-- **Data seeding:** Add ordered seed contracts and provider hooks when tenant provisioning is implemented.
+## Completion Criteria
 
-## ABP-Inspired Feature Evaluation
-
-| ABP Capability | ABP Pattern | Carcass Decision | Rationale and Plan |
-| --- | --- | --- | --- |
-| Modularity | `AbpModule`, `[DependsOn]`, `ConfigureServices`, and application initialization hooks. | Adopt selectively. | Add `Carcass.Modularity` with deterministic graph ordering and hooks while preserving direct `AddCarcass...` registration methods. |
-| Dependency injection conventions | Marker interfaces and attributes for automatic registration. | Adopt in a limited form. | Assembly scanning belongs in `Carcass.Modularity`; avoid hidden registration magic in `Carcass.Core`. |
-| Unit of Work | Ambient unit-of-work scope with transactions and completion callbacks. | Adapt to sessions. | Sessions already represent the unit of work; add ambient session scope and completion callbacks instead of a second `IUnitOfWork` abstraction. |
-| Local and distributed event bus | Local event bus plus distributed event bus integrations. | Adopt core, defer transports. | Add `Carcass.Events` and bridge it to the existing outbox; add provider integrations only after transport requirements are known. |
-| Background jobs and workers | Queued jobs, periodic workers, and provider integrations. | Adopt core, defer providers. | Add an in-memory hosted implementation in `Carcass.BackgroundJobs` and use it for outbox processing. |
-| Distributed caching | Cache abstraction with memory and Redis providers. | Adopt core, defer distributed provider. | Add tenant-aware `Carcass.Caching`; approve Redis only when a multi-instance requirement exists. |
-| Authorization and permissions | Permission definitions, checkers, policies, and resource authorization. | Adopt. | Add `Carcass.Authorization` and integrate policy support in `Carcass.Http`; existing claim helpers remain as low-level building blocks. |
-| Feature management and settings | Feature flags and settings scoped by tenant and user. | Adopt after caching and multitenancy. | Add `Carcass.Settings` and `Carcass.Features` with layered resolution and cache invalidation. |
-| Validation | Validation abstractions and FluentValidation integration. | Adopt core, defer FluentValidation. | Add `Carcass.Validation` with DataAnnotations support; approve FluentValidation only if consumers request it. |
-| Audit logging and entity histories | Request, service, and method auditing with entity property histories. | Extend existing audit. | Keep provider audit entries and redaction; add request and service audit scopes and a queryable audit store contract. |
-| Data filtering | Enable and disable filters such as soft delete and multi-tenancy. | Adopt with safeguards. | Add explicit, audited `IDataFilter` scopes to data providers; prohibit implicit bypass. |
-| Distributed locking | Named locks across nodes with provider integrations. | Defer until jobs and outbox need multi-instance coordination. | Add `Carcass.DistributedLocking` when the provider strategy is approved. |
-| Concurrency check | Optimistic concurrency stamp on entities. | Adopt optional contracts. | Add concurrency stamp contracts and provider handling without forcing every entity to use one. |
-| Localization | JSON resources, inheritance, extensions, and UI integration. | Reuse .NET localization. | Use `Microsoft.Extensions.Localization`; add a JSON resource provider only if tenant overrides require it. |
-| Object to object mapping | Mapping abstraction with AutoMapper integration. | Do not adopt by default. | Prefer explicit mapping or System.Text.Json-based contracts; revisit only with a concrete consumer. |
-| BLOB storing | Storage abstraction with memory, file system, database, and cloud providers. | Defer. | Add `Carcass.Storage` only when a consumer replaces the retired media packages. |
-| Email, SMS, and text templating | Sender abstractions with template providers. | Defer. | Add `Carcass.Emailing` and `Carcass.Templating` after notifications become a roadmap priority. |
-| Virtual file system, theming, and UI | Embedded files, UI themes, and bundled assets. | Reject. | Carcass is an infrastructure framework, not a UI platform; ASP.NET Core and frontend tooling own these concerns. |
-| Auto REST APIs and dynamic clients | Convention-based controllers and generated client proxies. | Reject for core. | Keep API documentation in `Carcass.OpenApi`; application teams choose their own endpoint and client generation approach. |
-| Application modules | Identity, SaaS, account, and payment modules. | Reject for now. | Carcass should stay modular infrastructure; application modules would expand scope and dependency risk. |
-| CSRF and anti-forgery | Built-in ASP.NET Core integration. | Reuse ASP.NET Core. | Document and test the built-in pattern instead of storing another implementation. |
-| Test infrastructure | Integrated test base classes and test modules. | Adopt minimal helpers. | Keep shared fakes and time helpers in `tests/Carcass.Testing`; publish a package only after stable consumer demand. |
-| Data seeding | Ordered seed contributors with provider integration. | Defer. | Add seeding contracts when tenant provisioning and deployment workflows are designed. |
-
-## Cross-Cutting Engineering Standards
-
-- **Dependency policy:** `Carcass.Core` remains free of ASP.NET Core, Entity Framework Core, MongoDB, and third-party container dependencies.
-- **Package policy:** Each new package needs one clear responsibility, a sibling README, XML documentation, a matching test project, and lock file updates.
-- **Provider policy:** Provider packages depend on abstractions, never on each other; optional providers remain separate packages.
-- **Tenant policy:** Caches, settings, features, event handlers, background jobs, metadata, and audit entries carry tenant scope explicitly.
-- **Security policy:** Validation, authorization, CSRF, redaction, and rate limiting never disable safeguards to simplify a task.
-- **Observability policy:** Every background path emits activity tags, structured logs, and metrics without logging secrets or request bodies.
-- **Error policy:** `Result<T>` handles expected failures; exceptions handle contract violations; ProblemDetails is the HTTP boundary contract.
-- **Compatibility policy:** v3.x changes are additive where possible; removals, renames, and dependency changes are reserved for a major release.
-- **Testing policy:** Tests are deterministic, offline, tenant-safe, cancellation-aware, and cover failure paths as well as happy paths.
-- **Documentation policy:** New concepts need a short quickstart, configuration reference, limitations section, and link from `docs/packages.md`.
-
-## Delivery Plan and Acceptance Criteria
-
-| Phase | Scope | Primary Packages | Exit Criteria |
-| --- | --- | --- | --- |
-| Phase 0: Baseline | Warning cleanup, per-source test projects, README restoration, and documentation tone cleanup. | All current packages and tests. | Solution restores in locked mode, style check passes, build has zero warnings, and all 414 tests pass. |
-| Phase 1: Composition | Module graph, lifecycle hooks, assembly registration, and architecture tests. | `Carcass.Modularity`, `Carcass.Core`. | Multi-package sample initializes through modules; cycle and duplicate tests pass. |
-| Phase 2: Async Platform | Tenant-aware cache, local event bus, outbox bridge, background jobs, and distributed lock contract. | `Carcass.Caching`, `Carcass.Events`, `Carcass.BackgroundJobs`, `Carcass.Data.Core`. | Integration event commits atomically with a session, dispatches through a hosted worker, and handles retries and duplicates. |
-| Phase 3: SaaS Platform | Current user, permission definitions, policy integration, settings, features, validation, and tenant store caching. | `Carcass.Authorization`, `Carcass.Settings`, `Carcass.Features`, `Carcass.Validation`, `Carcass.Multitenancy.Core`, `Carcass.Http`. | Tenant-scoped authorization, settings, and feature checks work through DI and produce stable ProblemDetails responses. |
-| Phase 4: Data Hardening | Ambient session scope, completion callbacks, `IDataFilter`, concurrency stamps, audit store, provider hooks, and MongoDb cleanup. | `Carcass.Data.Core`, `Carcass.Data.EntityFrameworkCore`, `Carcass.Data.MongoDb`. | Administrative cross-tenant operations are explicit and audited; both providers pass parity tests. |
-| Phase 5: Ecosystem | Interactive OpenAPI UI, SignalR outbox bridge, storage, templating, emailing, and optional testing package. | `Carcass.OpenApi`, `Carcass.SignalR`, proposed P3 packages. | Each approved package ships with README, tests, documentation, and locked dependencies. |
-
-## Open Decisions
-
-1. **Module package boundary:** Should `Carcass.Modularity` be a new package or a namespace inside `Carcass.Core`?
-2. **Cache dependency:** Is `Microsoft.Extensions.Caching.Abstractions` acceptable, or should `Carcass.Caching` define its own dependency-free contracts first?
-3. **Hosting dependency:** Does `Carcass.BackgroundJobs` use `Microsoft.Extensions.Hosting.Abstractions` or a minimal internal worker abstraction?
-4. **Event package boundary:** Should the outbox bridge live in `Carcass.Events`, `Carcass.Data.Core`, or a separate bridge package?
-5. **Current user location:** Should `ICurrentUser` belong to `Carcass.Authorization` or `Carcass.Core`?
-6. **Settings and features:** Are two packages justified, or should `Carcass.Features` be a namespace inside `Carcass.Settings`?
-7. **MediatR removal:** Is removing `MediatR.Contracts` from `Carcass.Data.Core` approved for the next major release?
-8. **Legacy Core APIs:** Are `DependencyStore`, `DependencyResolver`, and `DependencyDescriptorAttribute` still supported, or should they be removed in v4?
-9. **Test support package:** Should `tests/Carcass.Testing` remain repository-only or become a published `Carcass.Testing` package?
-10. **New project approval:** Each proposed source project requires approval before creation because it adds packaging, CI, documentation, and support surface.
-
-## References
-
-- [ABP Framework](https://abp.io/framework)
-- [ABP Documentation](https://abp.io/docs/latest/)
-- [ABP Modularity](https://abp.io/docs/latest/framework/architecture/modularity/basics)
-- [ABP Multi-Tenancy](https://abp.io/docs/latest/framework/architecture/multi-tenancy)
-- [ABP Unit of Work](https://abp.io/docs/latest/framework/architecture/domain-driven-design/unit-of-work)
-- [ABP Event Bus](https://abp.io/docs/latest/framework/infrastructure/event-bus)
-- [ABP Background Jobs](https://abp.io/docs/latest/framework/infrastructure/background-jobs)
-- [ABP Caching](https://abp.io/docs/latest/framework/fundamentals/caching)
-- [ABP Authorization](https://abp.io/docs/latest/framework/fundamentals/authorization)
-- [ABP Features](https://abp.io/docs/latest/framework/infrastructure/features)
-- [ABP Settings](https://abp.io/docs/latest/framework/infrastructure/settings)
-- [ABP Validation](https://abp.io/docs/latest/framework/fundamentals/validation)
-- [ABP Audit Logging](https://abp.io/docs/latest/framework/infrastructure/audit-logging)
-- [ABP Data Filtering](https://abp.io/docs/latest/framework/infrastructure/data-filtering)
-- [ABP Distributed Locking](https://abp.io/docs/latest/framework/infrastructure/distributed-locking)
-- [Carcass Package Guide](docs/packages.md)
-- [Carcass Getting Started](docs/getting-started.md)
+- **Simplicity:** Every package remains independently usable with one obvious registration call and no mandatory base class or hidden convention.
+- **Performance:** Hot paths contain no reflection or dynamic code generation, benchmarks cover new runtime behavior, and no change exceeds the agreed regression threshold.
+- **Correctness:** Every new or changed behavior has happy-path, failure-path, cancellation, concurrency, retry, and tenant-isolation coverage where applicable.
+- **Dependencies:** No third-party runtime dependency enters a core package, and dependency guards enforce package boundaries.
+- **Documentation:** Every changed API has XML documentation, an updated sibling `README.md`, and a guide or sample demonstrating the final usage.
+- **Compatibility:** Only duplicate extension methods are removed under the explicit cleanup rule; all other public APIs remain stable.

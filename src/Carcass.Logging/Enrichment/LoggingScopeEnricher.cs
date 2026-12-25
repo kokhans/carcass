@@ -20,6 +20,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Diagnostics;
 using Carcass.Core;
 using Carcass.Core.Accessors.CorrelationId.Abstracts;
 using Carcass.Core.Accessors.TenantId.Abstracts;
@@ -44,6 +45,9 @@ public sealed class LoggingScopeEnricher(
     public IReadOnlyDictionary<string, object?> CreateScopeState()
     {
         Dictionary<string, object?> state = new(StringComparer.Ordinal);
+        Activity? activity = Activity.Current;
+        if (activity is not null && activity.TraceId != default)
+            state["traceId"] = activity.TraceId.ToString();
         AddIfPresent(state, "correlationId", correlationIdAccessor?.TryGetCorrelationId());
         AddIfPresent(state, "tenantId", tenantIdAccessor?.TryGetTenantId());
         AddIfPresent(state, "userId", userIdAccessor?.TryGetUserId());

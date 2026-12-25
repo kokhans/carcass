@@ -4,19 +4,19 @@ Carcass packages are designed to be composed through `Microsoft.Extensions.Depen
 
 ## Package Map
 
-| Package                            | Purpose                                                                                               | Primary Registrations                                                                                                                                                                   |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Carcass.Core`                     | Core abstractions, accessors, results, JSON serialization, helpers, and extensions                    | `AddCarcassNullableUserIdAccessor`, `AddCarcassNullableCorrelationIdAccessor`, `AddCarcassNullableTenantIdAccessor`, `AddCarcassDependencyStore<T>`, `AddCarcassSystemTextJsonProvider` |
-| `Carcass.Http`                     | HTTP pipeline, identity, claims, CORS, correlation, ProblemDetails, health checks, and telemetry      | `AddCarcassHttp`, `UseCarcassHttp`, `MapCarcassHealthChecks`, `AddCarcassCors`, `AddCarcassHttpUserIdentityProvider`, `AddCarcassHttpUserIdAccessor`                                    |
-| `Carcass.Logging`                  | Logger adapters, redaction, and safe enrichment scopes                                                | `AddCarcassLoggerAdapterFactory`                                                                                                                                                        |
-| `Carcass.Metadata`                 | Validated, tenant-aware metadata and ad-hoc metadata                                                  | `AddCarcassInMemoryMetadataStore`, `AddCarcassAdHocMetadataAccessor`                                                                                                                    |
-| `Carcass.Multitenancy.Core`        | Tenant model, ambient context, scopes, stores, options, and resolution contracts                      | `AddCarcassMultitenancy<TTenant>`, `AddCarcassInMemoryTenantStore<TTenant>`, `AddCarcassTenantProvider<TTenant>`                                                                        |
-| `Carcass.Multitenancy.AspNetCore`  | ASP.NET Core strategies, middleware, request feature, and HTTP extensions                             | `AddCarcassMultitenancyAspNetCore<TTenant>`, `UseCarcassMultitenancy<TTenant>`                                                                                                          |
-| `Carcass.Data.Core`                | Transactional sessions, tenant data options, audit, event sourcing, outbox, inbox, and specifications | `AddCarcassTenantDataOptionsProvider`, `AddCarcassInMemoryOutboxStore`, `AddCarcassInMemoryInboxStore`, `AddCarcassEventSourcedAggregateRepository`                                     |
-| `Carcass.Data.EntityFrameworkCore` | Entity Framework Core provider with tenant isolation, audit, event sourcing, and outbox               | `AddCarcassEntityFrameworkCoreSession<TDbContext>`, `AddCarcassEntityFrameworkCoreEventStore<TDbContext>`, `AddCarcassEntityFrameworkCoreOutboxStore<TDbContext>`                       |
-| `Carcass.Data.MongoDb`             | MongoDB provider with tenant isolation, audit, event sourcing, and outbox                             | `AddCarcassMongoDb`, `AddCarcassMongoDbSession`, `AddCarcassMongoDbTenantSessionFactory`, `AddCarcassMongoDbOutboxStore`                                                                |
-| `Carcass.OpenApi`                  | ASP.NET Core OpenAPI 3.2 documents, schemas, transformers, and UI index                             | `AddCarcassOpenApi`, `UseCarcassOpenApi`, `UseCarcassOpenApiUi`                                                                                                                         |
-| `Carcass.SignalR`                  | Typed hubs, publishers, envelopes, tenant targeting, outbox dispatch, and metrics                     | `AddCarcassSignalR`, `AddCarcassSignalRTenant<TTenant>`, `AddCarcassSignalRPublisher<THub>`                                                                                             |
+| Package                            | Purpose                                                                                                                                         | Primary Registrations                                                                                                                                                                                                                                                                   |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Carcass.Core`                     | Core abstractions, accessors, results, JSON serialization, helpers, and extensions                                                              | `AddCarcassNullableUserIdAccessor`, `AddCarcassNullableCorrelationIdAccessor`, `AddCarcassNullableTenantIdAccessor`, `AddCarcassDependencyStore<T>`, `AddCarcassSystemTextJsonProvider`                                                                                                 |
+| `Carcass.Http`                     | HTTP pipeline, identity, claims, CORS, correlation, validation helper, ProblemDetails mapping, health checks, and telemetry                     | `AddCarcassHttp`, `UseCarcassHttp`, `MapCarcassHealthChecks`, `AddCarcassCors`, `AddCarcassHttpUserIdentityProvider`, `AddCarcassHttpUserIdAccessor`                                                                                                                                    |
+| `Carcass.Logging`                  | Logger adapters, redaction, and safe trace, tenant, user, and correlation scope enrichment                                                      | `AddCarcassLoggerAdapterFactory`                                                                                                                                                                                                                                                        |
+| `Carcass.Metadata`                 | Validated, tenant-aware metadata and ad-hoc metadata                                                                                            | `AddCarcassInMemoryMetadataStore`, `AddCarcassAdHocMetadataAccessor`                                                                                                                                                                                                                    |
+| `Carcass.Multitenancy.Core`        | Tenant model, ambient context, scopes, stores, options, and resolution contracts                                                                | `AddCarcassMultitenancy<TTenant>`, `AddCarcassInMemoryTenantStore<TTenant>`, `AddCarcassTenantProvider<TTenant>`                                                                                                                                                                        |
+| `Carcass.Multitenancy.AspNetCore`  | ASP.NET Core strategies, middleware, request feature, and HTTP extensions                                                                       | `AddCarcassMultitenancyAspNetCore<TTenant>`, `UseCarcassMultitenancy<TTenant>`                                                                                                                                                                                                          |
+| `Carcass.Data.Core`                | Domain primitives, sessions, tenant data options, audit, event sourcing, snapshots, outbox, inbox, health checks, telemetry, and specifications | `AddCarcassTenantDataOptionsProvider`, `AddCarcassDomainEvent<TEvent>`, `AddCarcassEventSourcingDomainEvents`, `AddCarcassEventSourcedAggregateRepository`, `AddCarcassInMemoryOutboxStore`, `AddCarcassInMemoryInboxStore`                                                             |
+| `Carcass.Data.EntityFrameworkCore` | Entity Framework Core provider with tenant isolation, audit, event sourcing, snapshots, checkpoints, outbox, inbox, indexes, and health checks  | `AddCarcassEntityFrameworkCoreSession<TDbContext>`, `AddCarcassEntityFrameworkCoreEventStore<TDbContext>`, `AddCarcassEntityFrameworkCoreSnapshotRepository<TDbContext>`, `AddCarcassEntityFrameworkCoreOutboxStore<TDbContext>`, `AddCarcassEntityFrameworkCoreInboxStore<TDbContext>` |
+| `Carcass.Data.MongoDb`             | MongoDB provider with tenant isolation, audit, event sourcing, snapshots, checkpoints, outbox, inbox, index helpers, and health checks          | `AddCarcassMongoDb`, `AddCarcassMongoDbSession`, `AddCarcassMongoDbEventStore`, `AddCarcassMongoDbSnapshotRepository`, `AddCarcassMongoDbOutboxStore`, `AddCarcassMongoDbInboxStore`, `AddCarcassMongoDbTenantSessionFactory`                                                           |
+| `Carcass.OpenApi`                  | ASP.NET Core OpenAPI 3.2 documents, schemas, failure responses, transformers, and UI index                                                      | `AddCarcassOpenApi`, `UseCarcassOpenApi`, `UseCarcassOpenApiUi`                                                                                                                                                                                                                         |
+| `Carcass.SignalR`                  | Typed hubs, publishers, envelopes, tenant targeting, outbox dispatch, and metrics                                                               | `AddCarcassSignalR`, `AddCarcassSignalRTenant<TTenant>`, `AddCarcassSignalRPublisher<THub>`                                                                                                                                                                                             |
 
 ## Quickstarts
 
@@ -35,6 +35,8 @@ services.AddCarcassSystemTextJsonProvider(new JsonSerializerOptions(JsonSerializ
 Result<int> parsed = Result<int>.Fail(failureReason: "Invalid input.");
 Result<string> mapped = parsed.Map(value => value.ToString());
 ```
+
+`Result<T>` is reserved for expected, recoverable failures where callers must branch on the outcome. Domain methods throw for invariant violations, handlers return ordinary values unless an expected failure requires branching, and HTTP validation or unhandled exceptions use `ProblemDetails`.
 
 ### Multitenancy
 
@@ -94,7 +96,7 @@ app.UseCarcassHttp();
 app.MapCarcassHealthChecks();
 ```
 
-`CarcassProblemDetailsFactory` maps exceptions and validation failures to deterministic status codes, and `Result<T>.ToHttpResult()` writes payloads or `application/problem+json` responses. `ClaimsPrincipalExtensions.HasPermission` supports exact claims, `*`, and prefix wildcards.
+`CarcassProblemDetailsFactory` maps validation failures and `DomainException` values to deterministic status codes and problem shapes. `DomainFailureKind.Validation` maps to 400, `RuleViolation` to 422, `NotFound` to 404, `Conflict` to 409, and `Forbidden` to 403. `Result<T>.ToHttpResult()` writes payloads or `application/problem+json` responses when a handler explicitly returns `Result<T>`. `ValidationEndpointExtensions.ValidateAsync` validates request models with .NET 11 asynchronous validation and returns an `application/problem+json` validation result when invalid. `ClaimsPrincipalExtensions.HasPermission` supports exact claims, `*`, and prefix wildcards.
 
 ### OpenAPI
 
@@ -116,7 +118,7 @@ app.UseCarcassOpenApi();
 app.UseCarcassOpenApiUi();
 ```
 
-`Carcass.OpenApi` uses `Microsoft.AspNetCore.OpenApi` with OpenAPI 3.2 defaults, XML documentation, `[Obsolete]` mapping, bearer security, tenant and correlation headers, schema conventions for `Result`, `ProblemDetails`, pagination, strongly typed identifiers, enums, unions, binary responses, and server-sent events. Document, operation, and schema transformer hooks are available on `CarcassOpenApiOptions`.
+`Carcass.OpenApi` uses `Microsoft.AspNetCore.OpenApi` with OpenAPI 3.2 defaults, XML documentation, `[Obsolete]` mapping, bearer security, tenant and correlation headers, schema conventions for `Result`, `ProblemDetails`, pagination, strongly typed identifiers, enums, unions, binary responses, and server-sent events. `IncludeFailureResponses` defaults to true and adds 400, 409, and 422 `application/problem+json` responses with shared `ValidationProblemDetails` and `DomainProblemDetails` component schemas and examples to affected operations. Document, operation, and schema transformer hooks are available on `CarcassOpenApiOptions`.
 
 ### Logging
 
@@ -130,7 +132,7 @@ services.AddCarcassLoggerAdapterFactory(options =>
 });
 ```
 
-`LoggerAdapterFactory` wraps loggers with structured redaction. `LoggingScopeEnricher` adds safe correlation, tenant, and user identifiers to logging scopes without request bodies, tokens, or personal data.
+`LoggerAdapterFactory` wraps loggers with structured redaction. `LoggingScopeEnricher` adds the current activity `traceId` and safe correlation, tenant, and user identifiers to logging scopes without request bodies, tokens, or personal data.
 
 ### Metadata
 
@@ -153,20 +155,34 @@ When an `ITenantIdAccessor` is registered, metadata keys are automatically scope
 ### Data Core
 
 ```csharp
+using System.Text.Json;
+using Carcass.Core.Abstracts;
+using Carcass.Core.Json.Providers;
+using Carcass.Data.Core.EventSourcing;
+using Carcass.Data.Core.EventSourcing.Snapshotting;
 using Carcass.Data.Core.Tenancy;
 using Microsoft.Extensions.DependencyInjection;
 
+services.AddSingleton<ISerializationProvider>(_ => new SystemTextJsonProvider(new JsonSerializerOptions()));
 services.AddCarcassTenantDataOptionsProvider(tenantId => TenantDataOptions.Create(
     tenantId,
     TenantIsolationMode.SharedDatabase,
     configuration.GetConnectionString("Default")!
 ));
+services.AddCarcassEventSourcingDomainEvents();
+services.AddCarcassDomainEvent<OrderPlaced>(
+    "orders.order-placed",
+    1,
+    serializer: static (_, domainEvent) => JsonSerializer.Serialize(domainEvent, OrdersJsonContext.Default.OrderPlaced),
+    deserializer: static (_, payload) => JsonSerializer.Deserialize(payload, OrdersJsonContext.Default.OrderPlaced)
+);
+services.AddCarcassEventSourcingOptions(new EventSourcingOptions {SnapshotPolicy = SnapshotPolicy.Every(50)});
+services.AddCarcassEventSourcedAggregateRepository();
 services.AddCarcassInMemoryOutboxStore();
 services.AddCarcassInMemoryInboxStore();
-services.AddCarcassEventSourcedAggregateRepository();
 ```
 
-`Carcass.Data.Core` owns provider-neutral contracts for transactional sessions, tenant data options, audit redaction, event sourcing, snapshots, checkpoints, outbox, inbox, and query specifications.
+`Carcass.Data.Core` owns optional DDD primitives (`Entity<TId>`, `AggregateRoot<TId>`, `ValueObject`, `IDomainEvent`), provider-neutral session contracts, tenant data options, audit redaction, explicit event registration, event upgraders, snapshot policies, checkpoints, outbox and inbox, `OutboxHealthCheck`, telemetry definitions, and query specifications. Snapshots default to `SnapshotPolicy.Disabled`.
 
 ### Entity Framework Core
 
@@ -186,7 +202,7 @@ DbContextOptionsBuilder<MyDbContext> builder = new DbContextOptionsBuilder<MyDbC
 builder.UseCarcassAudit(useAuditEntry: true, JsonColumnType.Jsonb);
 ```
 
-`EntityFrameworkCoreDbContext<TDbContext>` applies tenant filters, tenant assignment, protected tenant updates, soft delete, audit v2 metadata, and support entities. Configure tenant isolation with `UseCarcassTenantDataOptions` or `AddCarcassEntityFrameworkCoreTenantDbContextFactory<TDbContext>`.
+`EntityFrameworkCoreDbContext<TDbContext>` applies tenant filters, tenant assignment, protected tenant updates, soft delete, audit v2 metadata, and support entities. Configure tenant isolation with `UseCarcassTenantDataOptions` or `AddCarcassEntityFrameworkCoreTenantDbContextFactory<TDbContext>`. `ApplyCarcassDataModel` configures the event stream primary key `(AggregateType, AggregateId, Version)`, unique `EventId` indexes, and outbox processing indexes; standard aggregate history reads use the stream key. Register `EntityFrameworkCoreStorageHealthCheck<TDbContext>` with `AddHealthChecks` for readiness checks.
 
 ### MongoDB
 
@@ -203,7 +219,7 @@ services.AddCarcassMongoDbInboxStore();
 services.AddCarcassMongoDbTenantSessionFactory();
 ```
 
-`MongoDbSession` defaults to scoped lifetime, passes active transactions to every operation, applies soft-delete and tenant filters, and supports both `string` and `ObjectId` identifiers. Configure the connection string and database name in the `Carcass:MongoDb` configuration section.
+`MongoDbSession` defaults to scoped lifetime, passes active transactions to every operation, applies soft-delete and tenant filters, and supports both `string` and `ObjectId` identifiers. Configure the connection string and database name in the `Carcass:MongoDb` configuration section. Call `MongoDbEventStore.EnsureIndexesAsync` during startup or deployment to create the unique stream version index and unique event identifier index. Register `MongoDbStorageHealthCheck` with `AddHealthChecks` for readiness checks.
 
 ### SignalR
 
@@ -217,8 +233,3 @@ services.AddCarcassSignalRPublisher<OrdersHub>();
 ```
 
 `IHubPublisher<THub>` publishes envelopes to all tenant connections, groups, users, connections, or exclusions. `CarcassHub` provides connection tracking and tenant group helpers, `TenantHubFilter<TTenant>` opens a tenant scope per invocation, and `HubOutboxDispatcher` dispatches outbox-backed publications.
-
-## Related Guides
-
-- [Getting Started](getting-started.md)
-- [Releasing](releasing.md)

@@ -21,6 +21,9 @@
 // SOFTWARE.
 
 using Carcass.Core;
+using Carcass.Core.Accessors.CorrelationId.Abstracts;
+using Carcass.Core.Accessors.TenantId.Abstracts;
+using Carcass.Core.Accessors.UserId.Abstracts;
 using Carcass.Data.Core.Outbox;
 using Carcass.Data.Core.Outbox.Abstracts;
 using Carcass.Data.MongoDb.Sessions.Abstracts;
@@ -35,17 +38,31 @@ public sealed class MongoDbOutboxStore : IOutboxStore
 {
     private const string CollectionName = "carcass_outbox";
     private readonly IMongoDbSession _mongoDbSession;
+    private readonly ITenantIdAccessor? _tenantIdAccessor;
+    private readonly IUserIdAccessor? _userIdAccessor;
+    private readonly ICorrelationIdAccessor? _correlationIdAccessor;
 
     /// <summary>
     ///     Creates a MongoDB outbox store.
     /// </summary>
     /// <param name="mongoDbSession">The MongoDB session.</param>
+    /// <param name="tenantIdAccessor">The optional tenant identifier accessor.</param>
+    /// <param name="userIdAccessor">The optional user identifier accessor.</param>
+    /// <param name="correlationIdAccessor">The optional correlation identifier accessor.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="mongoDbSession" /> is null.</exception>
-    public MongoDbOutboxStore(IMongoDbSession mongoDbSession)
+    public MongoDbOutboxStore(
+        IMongoDbSession mongoDbSession,
+        ITenantIdAccessor? tenantIdAccessor = null,
+        IUserIdAccessor? userIdAccessor = null,
+        ICorrelationIdAccessor? correlationIdAccessor = null
+    )
     {
         ArgumentVerifier.NotNull(mongoDbSession);
 
         _mongoDbSession = mongoDbSession;
+        _tenantIdAccessor = tenantIdAccessor;
+        _userIdAccessor = userIdAccessor;
+        _correlationIdAccessor = correlationIdAccessor;
     }
 
     /// <summary>
@@ -58,6 +75,9 @@ public sealed class MongoDbOutboxStore : IOutboxStore
     {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentVerifier.NotNull(message);
+        message.TenantId ??= _tenantIdAccessor?.TryGetTenantId();
+        message.UserId ??= _userIdAccessor?.TryGetUserId();
+        message.CorrelationId ??= _correlationIdAccessor?.TryGetCorrelationId();
 
         await _mongoDbSession.CreateAsync(
             CollectionName,
@@ -68,6 +88,7 @@ public sealed class MongoDbOutboxStore : IOutboxStore
                 Type = message.Type,
                 Payload = message.Payload,
                 TenantId = message.TenantId,
+                UserId = message.UserId,
                 CorrelationId = message.CorrelationId,
                 IdempotencyKey = message.IdempotencyKey,
                 OccurredAt = message.OccurredAt,
@@ -111,6 +132,7 @@ public sealed class MongoDbOutboxStore : IOutboxStore
                 Type = document.Type,
                 Payload = document.Payload,
                 TenantId = document.TenantId,
+                UserId = document.UserId,
                 CorrelationId = document.CorrelationId,
                 IdempotencyKey = document.IdempotencyKey,
                 OccurredAt = document.OccurredAt,

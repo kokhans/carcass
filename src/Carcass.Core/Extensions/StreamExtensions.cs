@@ -89,23 +89,6 @@ public static class StreamExtensions
     }
 
     /// <summary>
-    ///     Resets the stream position to the beginning.
-    /// </summary>
-    /// <param name="stream">The stream to rewind.</param>
-    /// <returns>The same stream instance.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="stream" /> is null.</exception>
-    /// <exception cref="NotSupportedException">Thrown when the stream cannot seek.</exception>
-    public static Stream Rewind(this Stream stream)
-    {
-        ArgumentNullException.ThrowIfNull(stream);
-        if (!stream.CanSeek)
-            throw new NotSupportedException("The stream does not support seeking.");
-
-        stream.Position = 0;
-        return stream;
-    }
-
-    /// <summary>
     ///     Copies the stream content into a new memory stream without disposing the source stream.
     /// </summary>
     /// <param name="stream">The stream to copy.</param>

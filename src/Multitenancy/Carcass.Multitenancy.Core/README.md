@@ -92,9 +92,3 @@ Options are validated with DataAnnotations. Missing or invalid sections throw `I
 
 - Use tenant options, tenant-aware factories, or explicit application code for tenant-specific services.
 - This package has no ASP.NET Core dependency and does not perform HTTP resolution. Use `Carcass.Multitenancy.AspNetCore` for HTTP hosts.
-
-## Related Packages
-
-- [Carcass.Multitenancy.AspNetCore](../Carcass.Multitenancy.AspNetCore/README.md)
-- [Carcass.Data.Core](../../Data/Carcass.Data.Core/README.md)
-- [Packages and Dependency Injection](../../../docs/packages.md)

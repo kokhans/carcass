@@ -20,17 +20,30 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-namespace Carcass.Data.Core.EventSourcing.DomainEvents.Locators.Abstracts;
+using System.Text.Json.Serialization;
+using Carcass.Data.Core.Domain.DomainEvents;
+using Carcass.Data.Core.EventSourcing.Aggregates.Abstracts;
 
-/// <summary>
-///     Defines a contract for locating domain event types by name.
-/// </summary>
-public interface IDomainEventLocator
+namespace Carcass.Benchmarks;
+
+internal sealed record CounterIncremented(int Amount) : IDomainEvent;
+
+internal sealed record CounterIncrementedV1(int Amount) : IDomainEvent;
+
+internal sealed record CounterIncrementedV2(int Amount) : IDomainEvent;
+
+internal sealed class CounterAggregate : Aggregate
 {
-    /// <summary>
-    ///     Gets the domain event type associated with the specified domain event name.
-    /// </summary>
-    /// <param name="domainEventName">The name of the domain event.</param>
-    /// <returns>The matching domain event type, or null if not found.</returns>
-    Type? GetDomainEventType(string domainEventName);
+    public int Total { get; set; }
+
+    protected override void When(IDomainEvent @event)
+    {
+        if (@event is CounterIncremented incremented)
+            Total += incremented.Amount;
+        else if (@event is CounterIncrementedV2 upgraded)
+            Total += upgraded.Amount;
+    }
 }
+
+[JsonSerializable(typeof(CounterIncremented))]
+internal sealed partial class BenchmarkJsonContext : JsonSerializerContext;

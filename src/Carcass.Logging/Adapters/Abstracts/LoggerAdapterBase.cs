@@ -88,7 +88,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Trace,
         new EventId((int) LogLevel.Trace),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, null);
 
     /// <summary>
@@ -108,7 +108,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Trace,
         new EventId((int) LogLevel.Trace),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, null);
 
     /// <summary>
@@ -131,7 +131,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Trace,
         new EventId((int) LogLevel.Trace),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, arg3, null);
 
     /// <summary>
@@ -157,7 +157,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Trace,
         new EventId((int) LogLevel.Trace),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, arg3, arg4, null);
 
     /// <summary>
@@ -186,7 +186,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Trace,
         new EventId((int) LogLevel.Trace),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, arg3, arg4, arg5, null);
 
     /// <summary>
@@ -218,7 +218,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Trace,
         new EventId((int) LogLevel.Trace),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, arg3, arg4, arg5, arg6, null);
 
     /// <summary>
@@ -242,7 +242,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Debug,
         new EventId((int) LogLevel.Debug),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, null);
 
     /// <summary>
@@ -262,7 +262,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Debug,
         new EventId((int) LogLevel.Debug),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, null);
 
     /// <summary>
@@ -285,7 +285,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Debug,
         new EventId((int) LogLevel.Debug),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, arg3, null);
 
     /// <summary>
@@ -311,7 +311,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Debug,
         new EventId((int) LogLevel.Debug),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, arg3, arg4, null);
 
     /// <summary>
@@ -340,7 +340,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Debug,
         new EventId((int) LogLevel.Debug),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, arg3, arg4, arg5, null);
 
     /// <summary>
@@ -372,7 +372,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Debug,
         new EventId((int) LogLevel.Debug),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, arg3, arg4, arg5, arg6, null);
 
     /// <summary>
@@ -400,7 +400,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Information,
         new EventId((int) LogLevel.Information),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, null);
 
     /// <summary>
@@ -420,7 +420,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Information,
         new EventId((int) LogLevel.Information),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, null);
 
     /// <summary>
@@ -443,7 +443,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Information,
         new EventId((int) LogLevel.Information),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, arg3, null);
 
     /// <summary>
@@ -469,7 +469,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Information,
         new EventId((int) LogLevel.Information),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, arg3, arg4, null);
 
     /// <summary>
@@ -498,7 +498,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Information,
         new EventId((int) LogLevel.Information),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, arg3, arg4, arg5, null);
 
     /// <summary>
@@ -530,7 +530,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Information,
         new EventId((int) LogLevel.Information),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, arg3, arg4, arg5, arg6, null);
 
     /// <summary>
@@ -558,7 +558,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Warning,
         new EventId((int) LogLevel.Warning),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, null);
 
     /// <summary>
@@ -578,7 +578,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Warning,
         new EventId((int) LogLevel.Warning),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, null);
 
     /// <summary>
@@ -601,7 +601,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Warning,
         new EventId((int) LogLevel.Warning),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, arg3, null);
 
     /// <summary>
@@ -627,7 +627,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Warning,
         new EventId((int) LogLevel.Warning),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, arg3, arg4, null);
 
     /// <summary>
@@ -656,7 +656,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Warning,
         new EventId((int) LogLevel.Warning),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, arg3, arg4, arg5, null);
 
     /// <summary>
@@ -688,7 +688,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Warning,
         new EventId((int) LogLevel.Warning),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, arg3, arg4, arg5, arg6, null);
 
     /// <summary>
@@ -732,7 +732,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Error,
         new EventId((int) LogLevel.Error),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, exception);
 
     /// <summary>
@@ -754,7 +754,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Error,
         new EventId((int) LogLevel.Error),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, exception);
 
     /// <summary>
@@ -779,7 +779,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Error,
         new EventId((int) LogLevel.Error),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, arg3, exception);
 
     /// <summary>
@@ -807,7 +807,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Error,
         new EventId((int) LogLevel.Error),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, arg3, arg4, exception);
 
     /// <summary>
@@ -838,7 +838,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Error,
         new EventId((int) LogLevel.Error),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, arg3, arg4, arg5, exception);
 
     /// <summary>
@@ -872,7 +872,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Error,
         new EventId((int) LogLevel.Error),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, arg3, arg4, arg5, arg6, exception);
 
     /// <summary>
@@ -916,7 +916,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Critical,
         new EventId((int) LogLevel.Critical),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, exception);
 
     /// <summary>
@@ -938,7 +938,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Critical,
         new EventId((int) LogLevel.Critical),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, exception);
 
     /// <summary>
@@ -963,7 +963,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Critical,
         new EventId((int) LogLevel.Critical),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, arg3, exception);
 
     /// <summary>
@@ -991,7 +991,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Critical,
         new EventId((int) LogLevel.Critical),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, arg3, arg4, exception);
 
     /// <summary>
@@ -1022,7 +1022,7 @@ public abstract class LoggerAdapterBase
         LogLevel.Critical,
         new EventId((int) LogLevel.Critical),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, arg3, arg4, arg5, exception);
 
     /// <summary>
@@ -1056,6 +1056,6 @@ public abstract class LoggerAdapterBase
         LogLevel.Critical,
         new EventId((int) LogLevel.Critical),
         formatString,
-        new LogDefineOptions {SkipEnabledCheck = false}
+        new LogDefineOptions { SkipEnabledCheck = false }
     ).Invoke(_logger, arg1, arg2, arg3, arg4, arg5, arg6, exception);
 }

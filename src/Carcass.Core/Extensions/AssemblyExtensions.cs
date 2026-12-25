@@ -52,34 +52,6 @@ public static class AssemblyExtensions
     }
 
     /// <summary>
-    ///     Returns the first assembly-level custom attribute of the specified type.
-    /// </summary>
-    /// <typeparam name="TAttribute">The attribute type.</typeparam>
-    /// <param name="assembly">The assembly to inspect.</param>
-    /// <returns>The attribute when found; otherwise, <c>null</c>.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="assembly" /> is null.</exception>
-    public static TAttribute? GetAttribute<TAttribute>(this Assembly assembly) where TAttribute : Attribute
-    {
-        ArgumentNullException.ThrowIfNull(assembly);
-
-        return assembly.GetCustomAttributes(typeof(TAttribute), false).OfType<TAttribute>().FirstOrDefault();
-    }
-
-    /// <summary>
-    ///     Returns all assembly-level custom attributes of the specified type.
-    /// </summary>
-    /// <typeparam name="TAttribute">The attribute type.</typeparam>
-    /// <param name="assembly">The assembly to inspect.</param>
-    /// <returns>The matching attributes.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="assembly" /> is null.</exception>
-    public static IReadOnlyList<TAttribute> GetAttributes<TAttribute>(this Assembly assembly) where TAttribute : Attribute
-    {
-        ArgumentNullException.ThrowIfNull(assembly);
-
-        return assembly.GetCustomAttributes(typeof(TAttribute), false).OfType<TAttribute>().ToList().AsReadOnly();
-    }
-
-    /// <summary>
     ///     Returns the assembly version string.
     /// </summary>
     /// <param name="assembly">The assembly to inspect.</param>

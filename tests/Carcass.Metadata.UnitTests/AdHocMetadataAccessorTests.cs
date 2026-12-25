@@ -122,5 +122,5 @@ public sealed class AdHocMetadataAccessorTests
     private static AdHocMetadataAccessor CreateAccessor(
         InMemoryMetadataStore store,
         AdHocMetadataResolutionStrategy strategy
-    ) => new(Microsoft.Extensions.Options.Options.Create(new AdHocMetadataAccessorOptions {ResolutionStrategy = strategy}), store);
+    ) => new(Microsoft.Extensions.Options.Options.Create(new AdHocMetadataAccessorOptions { ResolutionStrategy = strategy }), store);
 }

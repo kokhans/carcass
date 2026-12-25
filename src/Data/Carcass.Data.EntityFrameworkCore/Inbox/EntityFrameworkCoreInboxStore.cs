@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 using Carcass.Core;
+using Carcass.Data.Core.Diagnostics;
 using Carcass.Data.Core.Inbox.Abstracts;
 using Microsoft.EntityFrameworkCore;
 
@@ -67,9 +68,12 @@ public sealed class EntityFrameworkCoreInboxStore<TDbContext> : IInboxStore wher
 
         DbSet<InboxRecord> records = _dbContext.Set<InboxRecord>();
         if (await records.AsNoTracking().AnyAsync(record => record.MessageId == messageId, cancellationToken))
+        {
+            CarcassDataTelemetry.InboxDuplicates.Add(1);
             return false;
+        }
 
-        records.Add(new InboxRecord {MessageId = messageId, TenantId = tenantId});
+        records.Add(new InboxRecord { MessageId = messageId, TenantId = tenantId });
         try
         {
             await _dbContext.SaveChangesAsync(cancellationToken);
@@ -78,6 +82,7 @@ public sealed class EntityFrameworkCoreInboxStore<TDbContext> : IInboxStore wher
         catch (DbUpdateException)
         {
             _dbContext.Entry(records.Local.Single(record => record.MessageId == messageId)).State = EntityState.Detached;
+            CarcassDataTelemetry.InboxDuplicates.Add(1);
             return false;
         }
     }
@@ -97,6 +102,7 @@ public sealed class EntityFrameworkCoreInboxStore<TDbContext> : IInboxStore wher
 
         record.ProcessedAt = _timeProvider.GetUtcNow().UtcDateTime;
         await _dbContext.SaveChangesAsync(cancellationToken);
+        CarcassDataTelemetry.InboxProcessed.Add(1);
     }
 
     /// <summary>

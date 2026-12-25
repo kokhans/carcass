@@ -31,55 +31,6 @@ namespace Carcass.Core.Extensions;
 /// </summary>
 public static class ReflectionExtensions
 {
-    /// <summary>
-    ///     Returns the first custom attribute of the specified type.
-    /// </summary>
-    /// <typeparam name="TAttribute">The attribute type.</typeparam>
-    /// <param name="member">The member to inspect.</param>
-    /// <param name="inherit">Whether inherited attributes are searched.</param>
-    /// <returns>The attribute when found; otherwise, <c>null</c>.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="member" /> is null.</exception>
-    public static TAttribute? GetAttribute<TAttribute>(
-        this MemberInfo member,
-        bool inherit = true
-    ) where TAttribute : Attribute
-    {
-        ArgumentNullException.ThrowIfNull(member);
-
-        return member.GetCustomAttributes(typeof(TAttribute), inherit).OfType<TAttribute>().FirstOrDefault();
-    }
-
-    /// <summary>
-    ///     Returns all custom attributes of the specified type.
-    /// </summary>
-    /// <typeparam name="TAttribute">The attribute type.</typeparam>
-    /// <param name="member">The member to inspect.</param>
-    /// <param name="inherit">Whether inherited attributes are searched.</param>
-    /// <returns>The matching attributes.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="member" /> is null.</exception>
-    public static IReadOnlyList<TAttribute> GetAttributes<TAttribute>(
-        this MemberInfo member,
-        bool inherit = true
-    ) where TAttribute : Attribute
-    {
-        ArgumentNullException.ThrowIfNull(member);
-
-        return member.GetCustomAttributes(typeof(TAttribute), inherit).OfType<TAttribute>().ToList().AsReadOnly();
-    }
-
-    /// <summary>
-    ///     Determines whether the member has the specified attribute.
-    /// </summary>
-    /// <typeparam name="TAttribute">The attribute type.</typeparam>
-    /// <param name="member">The member to inspect.</param>
-    /// <param name="inherit">Whether inherited attributes are searched.</param>
-    /// <returns><c>true</c> when the attribute exists; otherwise, <c>false</c>.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="member" /> is null.</exception>
-    public static bool HasAttribute<TAttribute>(
-        this MemberInfo member,
-        bool inherit = true
-    ) where TAttribute : Attribute =>
-        member.GetAttribute<TAttribute>(inherit) is not null;
 
     /// <summary>
     ///     Gets a public instance property value from the object by name.
@@ -188,7 +139,7 @@ public static class ReflectionExtensions
         List<PropertyInfo> properties = [];
         foreach (PropertyInfo property in type.GetProperties(BindingFlags.Instance | BindingFlags.Public))
         {
-            if (property.HasAttribute<TAttribute>(inherit))
+            if (property.IsDefined(typeof(TAttribute), inherit))
                 properties.Add(property);
         }
 
@@ -213,7 +164,7 @@ public static class ReflectionExtensions
         List<MethodInfo> methods = [];
         foreach (MethodInfo method in type.GetMethods(BindingFlags.Instance | BindingFlags.Public))
         {
-            if (method.HasAttribute<TAttribute>(inherit))
+            if (method.IsDefined(typeof(TAttribute), inherit))
                 methods.Add(method);
         }
 

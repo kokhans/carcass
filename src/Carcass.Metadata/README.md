@@ -74,9 +74,3 @@ When an `ITenantIdAccessor` is registered, the in-memory store scopes keys by te
 - Values are stored as in-memory objects and are not serialized.
 - The package provides no distributed or database-backed metadata store. Applications can implement `IMetadataStore`.
 - Ad-hoc metadata is per `IAdHocMetadataAccessor` instance and is not shared between scopes.
-
-## Related Packages
-
-- [Carcass.Core](../Carcass.Core/README.md)
-- [Carcass.Multitenancy.Core](../Multitenancy/Carcass.Multitenancy.Core/README.md)
-- [Packages and Dependency Injection](../../docs/packages.md)

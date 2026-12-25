@@ -86,18 +86,27 @@ The `Carcass:Http` section supports the following options.
 
 ## ProblemDetails and Results
 
-`CarcassProblemDetailsFactory` maps exceptions and validation failures to deterministic status codes.
+`CarcassProblemDetailsFactory` maps validation failures, `DomainException` values, and unhandled exceptions to deterministic status codes and problem shapes.
 
 - `ValidationException` and `ArgumentException` map to 400.
+- `DomainException` maps `DomainFailureKind.Validation` to 400, `RuleViolation` to 422, `NotFound` to 404, `Conflict` to 409, and `Forbidden` to 403. Problem details include the stable `code` and optional `errors` extensions.
 - `UnauthorizedAccessException` maps to 403.
 - `KeyNotFoundException` and `FileNotFoundException` map to 404.
 - `OperationCanceledException` and `TimeoutException` map to 408.
 - `NotImplementedException` maps to 501.
 - Other exceptions map to 500.
 
-`Result<T>.ToHttpResult()` writes successful payloads as JSON and failed results as `application/problem+json`.
+`Result<T>.ToHttpResult()` writes successful payloads as JSON and failed results as `application/problem+json` only when a handler explicitly returns `Result<T>`. `ValidationEndpointExtensions.ValidateAsync` validates minimal API request models using .NET 11 asynchronous validation when available, falls back to `Validator.TryValidateObject`, honors cancellation tokens, and returns a consistent `application/problem+json` validation result with multiple errors.
 
 `ExceptionHandlingMiddleware` writes problem details for unhandled exceptions and preserves `traceId` and `correlationId` extension values.
+
+## Telemetry
+
+`CarcassHttpTelemetry` defines the `Carcass.Http` activity source and meter.
+
+- Activity spans use `http.request.method`, `url.path`, `url.scheme`, `http.response.status_code`, `carcass.correlation_id`, `carcass.tenant_id`, and `carcass.user_id` tags.
+- `carcass.http.requests` counts requests and `carcass.http.request.duration` records request duration in milliseconds.
+- The middleware reuses the current activity when one exists and creates its own activity otherwise.
 
 ## Identity and Claims
 
@@ -112,10 +121,4 @@ The `Carcass:Http` section supports the following options.
 - CORS registration requires at least one allowed origin.
 - Rate limiting uses the default in-memory partition by remote IP address. Use a distributed limiter for multi-instance deployments.
 - OpenAPI document generation is provided by `Carcass.OpenApi`, not this package.
-
-## Related Packages
-
-- [Carcass.OpenApi](../Carcass.OpenApi/README.md)
-- [Carcass.Logging](../Carcass.Logging/README.md)
-- [Carcass.Multitenancy.AspNetCore](../Multitenancy/Carcass.Multitenancy.AspNetCore/README.md)
-- [Packages and Dependency Injection](../../docs/packages.md)
+- Health checks for storage and outbox backlog come from data provider packages and `Carcass.Data.Core`; `Carcass.Http` maps the configured health check endpoint.

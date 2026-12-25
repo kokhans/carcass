@@ -20,7 +20,6 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using System.Collections.ObjectModel;
 using Carcass.Core.Extensions;
 using Shouldly;
 using Xunit;
@@ -34,8 +33,6 @@ public sealed class EnumerableExtensionsExpandedTests
     {
         // Given
         int[] source = [1, 2, 3];
-        int[] single = [1];
-        int[] empty = [];
 
         int[] duplicates = [1, 1, 2, 2];
         int[] repeated = [1, 2, 2, 3, 3, 3];
@@ -43,16 +40,6 @@ public sealed class EnumerableExtensionsExpandedTests
         // When & Then
         ((IEnumerable<int>?) null).AsEmptyIfNull().ShouldBeEmpty();
         source.AsEmptyIfNull().ShouldBe(source);
-        source.HasItems().ShouldBeTrue();
-        empty.HasItems().ShouldBeFalse();
-        source.None().ShouldBeFalse();
-        empty.None().ShouldBeTrue();
-        source.None(value => value > 5).ShouldBeTrue();
-        source.None(value => value == 2).ShouldBeFalse();
-        single.IsSingle().ShouldBeTrue();
-        source.IsSingle().ShouldBeFalse();
-        source.CountOf(3).ShouldBeTrue();
-        source.CountOf(2).ShouldBeFalse();
         source.CountDistinct().ShouldBe(3);
         duplicates.CountDistinct().ShouldBe(2);
         repeated.HasDuplicates().ShouldBeTrue();
@@ -69,18 +56,6 @@ public sealed class EnumerableExtensionsExpandedTests
         // When & Then
         source.GetDuplicates().ToArray().ShouldBe([1, 2]);
         unique.GetDuplicates().ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void GivenNegativeCountOrNullArgs_WhenInspecting_ThenShouldThrow()
-    {
-        // Given
-        int[] source = [1, 2];
-
-        // Act & Assert
-        Should.Throw<ArgumentOutOfRangeException>(() => source.CountOf(-1));
-        Should.Throw<ArgumentNullException>(() => ((IEnumerable<int>) null!).None());
-        Should.Throw<ArgumentNullException>(() => source.None(null!));
     }
 
     [Fact]
@@ -275,28 +250,6 @@ public sealed class EnumerableExtensionsExpandedTests
         single.TryGetSingle(out int only).ShouldBeTrue();
         only.ShouldBe(1);
         many.TryGetSingle(out int _).ShouldBeFalse();
-    }
-
-    [Fact]
-    public void GivenSequence_WhenConvertingCollections_ThenShouldReturnExpectedContainers()
-    {
-        // Given
-        int[] source = [1, 2, 3];
-
-        // When
-        Queue<int> queue = source.ToQueue();
-        Stack<int> stack = source.ToStack();
-        LinkedList<int> linked = source.ToLinkedList();
-        ObservableCollection<int> observable = source.ToObservableCollection();
-        ReadOnlyCollection<int> readOnly = source.ToReadOnlyCollection();
-
-        // Then
-        queue.Dequeue().ShouldBe(1);
-        stack.Pop().ShouldBe(3);
-        linked.Count.ShouldBe(3);
-        observable.ShouldBe([1, 2, 3]);
-        readOnly.ShouldBe([1, 2, 3]);
-        source.ToDelimitedString("|").ShouldBe("1|2|3");
     }
 
     [Fact]

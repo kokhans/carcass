@@ -77,8 +77,3 @@ The default header name is `X-Tenant-Id`. Customize strategy options through the
 - This package requires `Microsoft.AspNetCore.App`.
 - Resolution requires at least one registered strategy and a registered tenant store.
 - Use `Carcass.Multitenancy.Core` for non-HTTP hosts and background workers.
-
-## Related Packages
-
-- [Carcass.Multitenancy.Core](../Carcass.Multitenancy.Core/README.md)
-- [Carcass.Http](../../Carcass.Http/README.md)

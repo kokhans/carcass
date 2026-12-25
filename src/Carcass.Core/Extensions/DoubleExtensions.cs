@@ -56,22 +56,4 @@ public static class DoubleExtensions
     public static double PercentageOf(this double value, double total) =>
         total == 0d ? 0d : value / total * 100d;
 
-    /// <summary>
-    ///     Clamps the double value to the inclusive range.
-    /// </summary>
-    /// <param name="value">The value to clamp.</param>
-    /// <param name="min">The inclusive minimum.</param>
-    /// <param name="max">The inclusive maximum.</param>
-    /// <returns>The clamped value.</returns>
-    /// <exception cref="ArgumentException">Thrown when <paramref name="min" /> is greater than <paramref name="max" />.</exception>
-    public static double Clamp(this double value, double min, double max)
-    {
-        if (min > max)
-            throw new ArgumentException("The minimum value cannot be greater than the maximum value.", nameof(min));
-
-        if (value < min)
-            return min;
-
-        return value > max ? max : value;
-    }
 }

@@ -33,21 +33,10 @@ public sealed class UtilityExtensionsExpandedTests
     public void GivenCharacters_WhenInspectingClassification_ThenShouldReturnExpectedResults()
     {
         // When & Then
-        'a'.IsAsciiLetter().ShouldBeTrue();
-        'Z'.IsAsciiLetter().ShouldBeTrue();
-        '1'.IsAsciiLetter().ShouldBeFalse();
-        '1'.IsAsciiDigit().ShouldBeTrue();
-        'a'.IsAsciiDigit().ShouldBeFalse();
-        'a'.IsAsciiLetterOrDigit().ShouldBeTrue();
-        '!'.IsAsciiLetterOrDigit().ShouldBeFalse();
-        'f'.IsHexDigit().ShouldBeTrue();
-        'G'.IsHexDigit().ShouldBeFalse();
         'a'.IsVowel().ShouldBeTrue();
         'E'.IsVowel().ShouldBeTrue();
         'b'.IsConsonant().ShouldBeTrue();
         'a'.IsConsonant().ShouldBeFalse();
-        'x'.Repeat(3).ShouldBe("xxx");
-        Should.Throw<ArgumentOutOfRangeException>(() => 'x'.Repeat(-1));
     }
 
     [Fact]
@@ -64,8 +53,6 @@ public sealed class UtilityExtensionsExpandedTests
         observed.ShouldBe(["true", "false", "if-true", "if-false"]);
         true.ToYesNo().ShouldBe("Yes");
         false.ToYesNo("Y", "N").ShouldBe("N");
-        true.ToInt32().ShouldBe(1);
-        false.ToInt32().ShouldBe(0);
         true.Toggle().ShouldBeFalse();
         Should.Throw<ArgumentNullException>(() => true.IfTrue(null!));
     }
@@ -81,14 +68,9 @@ public sealed class UtilityExtensionsExpandedTests
         Guid? parsed = base64.FromBase64Guid();
 
         // Then
-        Guid.Empty.IsEmpty().ShouldBeTrue();
-        guid.IsNotEmpty().ShouldBeTrue();
         parsed.ShouldBe(guid);
-        guid.ToStringWithoutHyphens().Length.ShouldBe(32);
-        guid.ToStringWithoutHyphens().ShouldNotContain("-");
         "invalid".FromBase64Guid().ShouldBeNull();
         ((string?) null).FromBase64Guid().ShouldBeNull();
-        
     }
 
     [Fact]
@@ -103,11 +85,10 @@ public sealed class UtilityExtensionsExpandedTests
             .AppendIf(false, "-no")
             .AppendIfNotNull("-value")
             .AppendIfNotNull(null)
-            .AppendLineIfNotNull(null)
-            .AppendJoin(",", ["a", null, "b"]);
+            .AppendLineIfNotNull(null);
 
         // Then
-        builder.ToString().ShouldBe("start-yes-valuea,,b");
+        builder.ToString().ShouldBe("start-yes-value");
     }
 
     [Fact]
@@ -145,19 +126,11 @@ public sealed class UtilityExtensionsExpandedTests
 
         // When
         byte[] combined = first.Combine(second);
-        byte[] slice = combined.CopySlice(1, 2);
-        MemoryStream stream = combined.ToMemoryStream()!;
+        using MemoryStream stream = new(combined);
 
         // Then
-        first.ToHexString().ShouldBe("0102");
-        first.ToBase64String().ShouldBe("AQI=");
-        "AQI=".Base64ToBytes().ShouldBe(first);
-        Encoding.UTF8.GetBytes("hi").ToUtf8String().ShouldBe("hi");
         combined.ShouldBe([1, 2, 3, 4]);
-        slice.ShouldBe([2, 3]);
         stream.ToByteArray().ShouldBe(combined);
-        Should.Throw<ArgumentOutOfRangeException>(() => first.CopySlice(1, 5));
-        ((byte[]?) null).ToHexString().ShouldBeNull();
     }
 
     [Fact]
@@ -168,24 +141,14 @@ public sealed class UtilityExtensionsExpandedTests
 
         // When
         stream.WriteString("hello");
-        stream.Rewind();
+        stream.Position = 0;
         string text = stream.ReadToEnd()!;
-        stream.Rewind();
+        stream.Position = 0;
         using MemoryStream copy = stream.ToMemoryStream();
 
         // Then
         text.ShouldBe("hello");
         copy.ToByteArray().ShouldBe(Encoding.UTF8.GetBytes("hello"));
-    }
-
-    [Fact]
-    public void GivenNonSeekableStream_WhenRewinding_ThenShouldThrow()
-    {
-        // Given
-        using NonSeekableStream stream = new();
-
-        // Act & Assert
-        Should.Throw<NotSupportedException>(() => stream.Rewind());
     }
 
     [Fact]
@@ -203,7 +166,6 @@ public sealed class UtilityExtensionsExpandedTests
         // Then
         uri.IsWebUri().ShouldBeTrue();
         new Uri("ftp://example.com/file").IsWebUri().ShouldBeFalse();
-        uri.GetQueryString().ShouldBe("x=1&name=hello+world");
         parameters["x"].ShouldBe("1");
         parameters["name"].ShouldBe("hello world");
         added.GetQueryParameters()["y"].ShouldBe("2");
@@ -222,7 +184,7 @@ public sealed class UtilityExtensionsExpandedTests
         int tapped = await Task.FromResult(5).TapAsync(observed.Add);
         int mapped = await Task.FromResult(5).MapAsync(value => value * 2);
         int bound = await Task.FromResult(5).BindAsync(value => Task.FromResult(value + 1));
-        int[] all = await new[] {Task.FromResult(1), Task.FromResult(2)}.WhenAll();
+        int[] all = await Task.WhenAll(new[] { Task.FromResult(1), Task.FromResult(2) });
 
         // Then
         tapped.ShouldBe(5);

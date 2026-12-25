@@ -76,53 +76,6 @@ public static class EnumExtensions
     }
 
     /// <summary>
-    ///     Parses a string into the enumeration type or returns a fallback value.
-    /// </summary>
-    /// <typeparam name="TEnum">The enumeration type.</typeparam>
-    /// <param name="value">The string to parse.</param>
-    /// <param name="defaultValue">The value returned when parsing fails.</param>
-    /// <param name="ignoreCase">Whether parsing ignores case.</param>
-    /// <returns>The parsed enumeration value or <paramref name="defaultValue" />.</returns>
-    public static TEnum ParseEnum<TEnum>(
-        this string? value,
-        TEnum defaultValue,
-        bool ignoreCase = true
-    ) where TEnum : struct, Enum =>
-        value is not null && Enum.TryParse(value, ignoreCase, out TEnum result) ? result : defaultValue;
-
-    /// <summary>
-    ///     Attempts to parse a string into the enumeration type.
-    /// </summary>
-    /// <typeparam name="TEnum">The enumeration type.</typeparam>
-    /// <param name="value">The string to parse.</param>
-    /// <param name="result">The parsed enumeration value when successful.</param>
-    /// <param name="ignoreCase">Whether parsing ignores case.</param>
-    /// <returns><c>true</c> when parsing succeeds; otherwise, <c>false</c>.</returns>
-    public static bool TryParseEnum<TEnum>(
-        this string? value,
-        out TEnum result,
-        bool ignoreCase = true
-    ) where TEnum : struct, Enum
-    {
-        if (value is null)
-        {
-            result = default;
-            return false;
-        }
-
-        return Enum.TryParse(value, ignoreCase, out result);
-    }
-
-    /// <summary>
-    ///     Determines whether the value is defined in the enumeration.
-    /// </summary>
-    /// <typeparam name="TEnum">The enumeration type.</typeparam>
-    /// <param name="value">The enumeration value to inspect.</param>
-    /// <returns><c>true</c> when the value is defined; otherwise, <c>false</c>.</returns>
-    public static bool IsDefined<TEnum>(this TEnum value) where TEnum : struct, Enum =>
-        Enum.IsDefined(value);
-
-    /// <summary>
     ///     Returns the defined flags set in a flags enumeration value.
     /// </summary>
     /// <typeparam name="TEnum">The enumeration type.</typeparam>

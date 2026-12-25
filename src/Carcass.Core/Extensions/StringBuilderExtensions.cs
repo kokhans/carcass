@@ -90,29 +90,6 @@ public static class StringBuilderExtensions
     }
 
     /// <summary>
-    ///     Appends all values separated by the specified separator.
-    /// </summary>
-    /// <param name="builder">The builder to update.</param>
-    /// <param name="separator">The separator placed between values.</param>
-    /// <param name="values">The values to append.</param>
-    /// <returns>The same builder instance.</returns>
-    /// <exception cref="ArgumentNullException">
-    ///     Thrown when <paramref name="builder" />, <paramref name="separator" />, or <paramref name="values" /> is null.
-    /// </exception>
-    public static StringBuilder AppendJoin(
-        this StringBuilder builder,
-        string separator,
-        IEnumerable<string?> values
-    )
-    {
-        ArgumentNullException.ThrowIfNull(builder);
-        ArgumentNullException.ThrowIfNull(separator);
-        ArgumentNullException.ThrowIfNull(values);
-
-        return builder.Append(string.Join(separator, values));
-    }
-
-    /// <summary>
     ///     Removes trailing occurrences of the specified character.
     /// </summary>
     /// <param name="builder">The builder to update.</param>

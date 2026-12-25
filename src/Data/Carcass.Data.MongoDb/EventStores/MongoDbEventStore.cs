@@ -22,12 +22,15 @@
 
 using System.Collections.Concurrent;
 using Carcass.Core;
+using Carcass.Core.Accessors.CorrelationId.Abstracts;
 using Carcass.Core.Accessors.TenantId.Abstracts;
+using Carcass.Core.Accessors.UserId.Abstracts;
 using Carcass.Data.Core.EventSourcing.EventStores;
 using Carcass.Data.Core.EventSourcing.EventStores.Abstracts;
 using Carcass.Data.Core.EventSourcing.Events;
 using Carcass.Data.MongoDb.Sessions.Abstracts;
 using MongoDB.Bson;
+using MongoDB.Driver;
 
 namespace Carcass.Data.MongoDb.EventStores;
 
@@ -41,19 +44,34 @@ public sealed class MongoDbEventStore : IEventStore
 
     private readonly IMongoDbSession _mongoDbSession;
     private readonly ITenantIdAccessor? _tenantIdAccessor;
+    private readonly IUserIdAccessor? _userIdAccessor;
+    private readonly ICorrelationIdAccessor? _correlationIdAccessor;
+    private readonly TimeProvider _timeProvider;
 
     /// <summary>
     ///     Creates a MongoDB event store.
     /// </summary>
     /// <param name="mongoDbSession">The MongoDB session.</param>
     /// <param name="tenantIdAccessor">The optional tenant identifier accessor.</param>
+    /// <param name="userIdAccessor">The optional user identifier accessor.</param>
+    /// <param name="correlationIdAccessor">The optional correlation identifier accessor.</param>
+    /// <param name="timeProvider">The optional time provider.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="mongoDbSession" /> is null.</exception>
-    public MongoDbEventStore(IMongoDbSession mongoDbSession, ITenantIdAccessor? tenantIdAccessor = null)
+    public MongoDbEventStore(
+        IMongoDbSession mongoDbSession,
+        ITenantIdAccessor? tenantIdAccessor = null,
+        IUserIdAccessor? userIdAccessor = null,
+        ICorrelationIdAccessor? correlationIdAccessor = null,
+        TimeProvider? timeProvider = null
+    )
     {
         ArgumentVerifier.NotNull(mongoDbSession);
 
         _mongoDbSession = mongoDbSession;
         _tenantIdAccessor = tenantIdAccessor;
+        _userIdAccessor = userIdAccessor;
+        _correlationIdAccessor = correlationIdAccessor;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     /// <summary>
@@ -87,29 +105,41 @@ public sealed class MongoDbEventStore : IEventStore
         try
         {
             string? tenantId = _tenantIdAccessor?.TryGetTenantId();
+            string? userId = _userIdAccessor?.TryGetUserId();
+            string? correlationId = _correlationIdAccessor?.TryGetCorrelationId();
             IList<EventDocument> existing = await QueryEventsAsync(aggregateType, aggregateId, tenantId, cancellationToken);
             long currentVersion = existing.Count == 0 ? -1 : existing.Max(document => document.Version);
             if (currentVersion != expectedVersion)
                 throw new EventStreamConcurrencyException(
-                    $"Concurrency conflict for aggregate '{aggregateType}' ({aggregateId}). Expected version {expectedVersion}, actual {currentVersion}."
+                    aggregateType,
+                    aggregateId,
+                    expectedVersion,
+                    currentVersion
                 );
 
             long version = expectedVersion;
             foreach (StoredEvent storedEvent in events.OrderBy(item => item.Version))
             {
                 version++;
+                storedEvent.TenantId ??= tenantId;
+                storedEvent.UserId ??= userId;
+                storedEvent.CorrelationId ??= correlationId;
+                if (storedEvent.OccurredAt == default)
+                    storedEvent.OccurredAt = _timeProvider.GetUtcNow().UtcDateTime;
                 await _mongoDbSession.CreateAsync(
                     CollectionName,
                     new EventDocument
                     {
                         Id = ObjectId.GenerateNewId(),
+                        EventId = storedEvent.EventId == Guid.Empty ? Guid.NewGuid() : storedEvent.EventId,
                         AggregateType = aggregateType,
                         AggregateId = aggregateId,
                         Version = version,
                         EventType = storedEvent.EventType,
                         Payload = storedEvent.Payload,
                         OccurredAt = storedEvent.OccurredAt,
-                        TenantId = storedEvent.TenantId ?? tenantId,
+                        TenantId = storedEvent.TenantId,
+                        UserId = storedEvent.UserId,
                         CorrelationId = storedEvent.CorrelationId
                     },
                     cancellationToken
@@ -122,6 +152,38 @@ public sealed class MongoDbEventStore : IEventStore
         {
             streamLock.Release();
         }
+    }
+
+    /// <summary>
+    ///     Ensures indexes required by aggregate history reads.
+    /// </summary>
+    /// <param name="cancellationToken">A cancellation token.</param>
+    /// <returns>A task representing the operation.</returns>
+    public async Task EnsureIndexesAsync(CancellationToken cancellationToken = default)
+    {
+        await _mongoDbSession.EnsureIndexAsync(
+            CollectionName,
+            Builders<EventDocument>.IndexKeys
+                .Ascending(document => document.AggregateType)
+                .Ascending(document => document.AggregateId)
+                .Ascending(document => document.Version),
+            new CreateIndexOptions
+            {
+                Name = "ux_carcass_events_stream_version",
+                Unique = true
+            },
+            cancellationToken
+        );
+        await _mongoDbSession.EnsureIndexAsync(
+            CollectionName,
+            Builders<EventDocument>.IndexKeys.Ascending(document => document.EventId),
+            new CreateIndexOptions
+            {
+                Name = "ux_carcass_events_event_id",
+                Unique = true
+            },
+            cancellationToken
+        );
     }
 
     /// <summary>
@@ -150,6 +212,7 @@ public sealed class MongoDbEventStore : IEventStore
             .OrderBy(document => document.Version)
             .Select(document => new StoredEvent
             {
+                EventId = document.EventId,
                 AggregateType = document.AggregateType,
                 AggregateId = document.AggregateId,
                 Version = document.Version,
@@ -157,6 +220,7 @@ public sealed class MongoDbEventStore : IEventStore
                 Payload = document.Payload,
                 OccurredAt = document.OccurredAt,
                 TenantId = document.TenantId,
+                UserId = document.UserId,
                 CorrelationId = document.CorrelationId
             })
             .ToArray();

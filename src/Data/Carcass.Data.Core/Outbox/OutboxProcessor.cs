@@ -20,7 +20,9 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Diagnostics;
 using Carcass.Core;
+using Carcass.Data.Core.Diagnostics;
 using Carcass.Data.Core.Outbox.Abstracts;
 
 namespace Carcass.Data.Core.Outbox;
@@ -56,15 +58,29 @@ public sealed class OutboxProcessor(
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchSize);
 
         DateTime utcNow = _timeProvider.GetUtcNow().UtcDateTime;
+        using Activity? batchActivity = CarcassDataTelemetry.ActivitySource.StartActivity("outbox.process-batch");
         IReadOnlyList<OutboxMessage> messages = await _outboxStore.GetPendingAsync(
             batchSize,
             utcNow,
             cancellationToken
         );
+        CarcassDataTelemetry.OutboxBacklog.Record(messages.Count);
+        batchActivity?.SetTag(CarcassDataTelemetry.OutcomeTag, "observed");
         int processed = 0;
         foreach (OutboxMessage message in messages)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            using Activity? messageActivity = CarcassDataTelemetry.ActivitySource.StartActivity("outbox.handle");
+            messageActivity?.SetTag(CarcassDataTelemetry.OutboxTypeTag, message.Type);
+            if (!string.IsNullOrWhiteSpace(message.TenantId))
+                messageActivity?.SetTag(CarcassDataTelemetry.TenantIdTag, message.TenantId);
+            if (!string.IsNullOrWhiteSpace(message.CorrelationId))
+                messageActivity?.SetTag(CarcassDataTelemetry.CorrelationIdTag, message.CorrelationId);
+            KeyValuePair<string, object?>[] tags =
+            [
+                new(CarcassDataTelemetry.OutboxTypeTag, message.Type)
+            ];
+            long started = Stopwatch.GetTimestamp();
             try
             {
                 await handler(message, cancellationToken);
@@ -73,15 +89,27 @@ public sealed class OutboxProcessor(
                     _timeProvider.GetUtcNow().UtcDateTime,
                     cancellationToken
                 );
+                CarcassDataTelemetry.OutboxProcessed.Add(1, tags);
+                messageActivity?.SetStatus(ActivityStatusCode.Ok);
                 processed++;
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
+                CarcassDataTelemetry.OutboxFailed.Add(1, tags);
+                CarcassDataTelemetry.OutboxRetryScheduled.Add(1, tags);
+                messageActivity?.SetStatus(ActivityStatusCode.Error, exception.Message);
                 await _outboxStore.MarkFailedAsync(
                     message.Id,
                     exception.Message,
                     _timeProvider.GetUtcNow().UtcDateTime + (retryDelay ?? TimeSpan.FromSeconds(30)),
                     cancellationToken
+                );
+            }
+            finally
+            {
+                CarcassDataTelemetry.OutboxHandlerDuration.Record(
+                    Stopwatch.GetElapsedTime(started).TotalMilliseconds,
+                    tags
                 );
             }
         }

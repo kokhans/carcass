@@ -21,7 +21,9 @@
 // SOFTWARE.
 
 using Carcass.Core;
+using Carcass.Core.Accessors.CorrelationId.Abstracts;
 using Carcass.Core.Accessors.TenantId.Abstracts;
+using Carcass.Core.Accessors.UserId.Abstracts;
 using Carcass.Data.Core.EventSourcing.EventStores;
 using Carcass.Data.Core.EventSourcing.EventStores.Abstracts;
 using Carcass.Data.Core.EventSourcing.Events;
@@ -37,19 +39,34 @@ public sealed class EntityFrameworkCoreEventStore<TDbContext> : IEventStore wher
 {
     private readonly TDbContext _dbContext;
     private readonly ITenantIdAccessor? _tenantIdAccessor;
+    private readonly IUserIdAccessor? _userIdAccessor;
+    private readonly ICorrelationIdAccessor? _correlationIdAccessor;
+    private readonly TimeProvider _timeProvider;
 
     /// <summary>
     ///     Creates an Entity Framework Core event store.
     /// </summary>
     /// <param name="dbContext">The DbContext.</param>
     /// <param name="tenantIdAccessor">The optional ambient tenant identifier accessor.</param>
+    /// <param name="userIdAccessor">The optional ambient user identifier accessor.</param>
+    /// <param name="correlationIdAccessor">The optional ambient correlation identifier accessor.</param>
+    /// <param name="timeProvider">The optional time provider.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="dbContext" /> is null.</exception>
-    public EntityFrameworkCoreEventStore(TDbContext dbContext, ITenantIdAccessor? tenantIdAccessor = null)
+    public EntityFrameworkCoreEventStore(
+        TDbContext dbContext,
+        ITenantIdAccessor? tenantIdAccessor = null,
+        IUserIdAccessor? userIdAccessor = null,
+        ICorrelationIdAccessor? correlationIdAccessor = null,
+        TimeProvider? timeProvider = null
+    )
     {
         ArgumentVerifier.NotNull(dbContext);
 
         _dbContext = dbContext;
         _tenantIdAccessor = tenantIdAccessor;
+        _userIdAccessor = userIdAccessor;
+        _correlationIdAccessor = correlationIdAccessor;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     /// <summary>
@@ -83,10 +100,15 @@ public sealed class EntityFrameworkCoreEventStore<TDbContext> : IEventStore wher
             .MaxAsync(record => (long?) record.Version, cancellationToken);
         if ((currentVersion ?? -1) != expectedVersion)
             throw new EventStreamConcurrencyException(
-                $"Concurrency conflict for aggregate '{aggregateType}' ({aggregateId}). Expected version {expectedVersion}, actual {(currentVersion ?? -1)}."
+                aggregateType,
+                aggregateId,
+                expectedVersion,
+                currentVersion ?? -1
             );
 
         string? tenantId = _tenantIdAccessor?.TryGetTenantId();
+        string? userId = _userIdAccessor?.TryGetUserId();
+        string? correlationId = _correlationIdAccessor?.TryGetCorrelationId();
         long version = expectedVersion;
         foreach (StoredEvent storedEvent in events.OrderBy(item => item.Version))
         {
@@ -95,9 +117,14 @@ public sealed class EntityFrameworkCoreEventStore<TDbContext> : IEventStore wher
             storedEvent.AggregateId = aggregateId;
             storedEvent.Version = version;
             storedEvent.TenantId ??= tenantId;
+            storedEvent.UserId ??= userId;
+            storedEvent.CorrelationId ??= correlationId;
+            if (storedEvent.OccurredAt == default)
+                storedEvent.OccurredAt = _timeProvider.GetUtcNow().UtcDateTime;
             eventRecords.Add(
                 new EventRecord
                 {
+                    EventId = storedEvent.EventId == Guid.Empty ? Guid.NewGuid() : storedEvent.EventId,
                     AggregateType = storedEvent.AggregateType,
                     AggregateId = storedEvent.AggregateId,
                     Version = storedEvent.Version,
@@ -105,6 +132,7 @@ public sealed class EntityFrameworkCoreEventStore<TDbContext> : IEventStore wher
                     Payload = storedEvent.Payload,
                     OccurredAt = storedEvent.OccurredAt,
                     TenantId = storedEvent.TenantId,
+                    UserId = storedEvent.UserId,
                     CorrelationId = storedEvent.CorrelationId
                 }
             );
@@ -114,10 +142,27 @@ public sealed class EntityFrameworkCoreEventStore<TDbContext> : IEventStore wher
         {
             await _dbContext.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception)
         {
+            long? actualVersion = null;
+            try
+            {
+                actualVersion = await eventRecords
+                    .AsNoTracking()
+                    .Where(record => record.AggregateType == aggregateType && record.AggregateId == aggregateId)
+                    .MaxAsync(record => (long?) record.Version, cancellationToken);
+            }
+            catch
+            {
+                // Keep the conflict details when the follow-up query cannot observe the stream.
+            }
+
             throw new EventStreamConcurrencyException(
-                $"Concurrency conflict while appending events for aggregate '{aggregateType}' ({aggregateId})."
+                aggregateType,
+                aggregateId,
+                expectedVersion,
+                actualVersion ?? -1,
+                exception
             );
         }
 
@@ -150,16 +195,18 @@ public sealed class EntityFrameworkCoreEventStore<TDbContext> : IEventStore wher
                              record.Version >= fromVersion)
             .OrderBy(record => record.Version)
             .Select(record => new StoredEvent
-                {
-                    AggregateType = record.AggregateType,
-                    AggregateId = record.AggregateId,
-                    Version = record.Version,
-                    EventType = record.EventType,
-                    Payload = record.Payload,
-                    OccurredAt = record.OccurredAt,
-                    TenantId = record.TenantId,
-                    CorrelationId = record.CorrelationId
-                }
+            {
+                EventId = record.EventId,
+                AggregateType = record.AggregateType,
+                AggregateId = record.AggregateId,
+                Version = record.Version,
+                EventType = record.EventType,
+                Payload = record.Payload,
+                OccurredAt = record.OccurredAt,
+                TenantId = record.TenantId,
+                UserId = record.UserId,
+                CorrelationId = record.CorrelationId
+            }
             )
             .ToListAsync(cancellationToken);
     }

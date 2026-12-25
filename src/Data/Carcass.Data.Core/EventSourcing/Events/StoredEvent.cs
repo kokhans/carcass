@@ -28,6 +28,11 @@ namespace Carcass.Data.Core.EventSourcing.Events;
 public sealed class StoredEvent
 {
     /// <summary>
+    ///     Gets or sets the unique event identifier.
+    /// </summary>
+    public Guid EventId { get; set; }
+
+    /// <summary>
     ///     Gets or sets the aggregate type name.
     /// </summary>
     public string AggregateType { get; set; } = string.Empty;
@@ -43,7 +48,7 @@ public sealed class StoredEvent
     public long Version { get; set; }
 
     /// <summary>
-    ///     Gets or sets the event CLR type name.
+    ///     Gets or sets the stable event name used for registration and replay.
     /// </summary>
     public string EventType { get; set; } = string.Empty;
 
@@ -61,6 +66,11 @@ public sealed class StoredEvent
     ///     Gets or sets the tenant identifier.
     /// </summary>
     public string? TenantId { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the user identifier.
+    /// </summary>
+    public string? UserId { get; set; }
 
     /// <summary>
     ///     Gets or sets the correlation identifier.

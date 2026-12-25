@@ -22,6 +22,7 @@
 
 using Carcass.Data.MongoDb.Entities.Abstracts;
 using MongoDB.Bson;
+using MongoDB.Driver;
 
 namespace Carcass.Data.MongoDb.Sessions.Abstracts;
 
@@ -83,4 +84,14 @@ public interface IMongoDbWriteSession
     /// </summary>
     Task DeleteAsync<TDocument>(ObjectId id, CancellationToken cancellationToken = default)
         where TDocument : class, IIdentifiableDocument;
+
+    /// <summary>
+    ///     Ensures an index exists for a collection.
+    /// </summary>
+    Task EnsureIndexAsync<TDocument>(
+        string collectionName,
+        IndexKeysDefinition<TDocument> keys,
+        CreateIndexOptions? options = null,
+        CancellationToken cancellationToken = default
+    ) where TDocument : class, IIdentifiableDocument;
 }

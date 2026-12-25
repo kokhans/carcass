@@ -51,7 +51,7 @@ public sealed class TenantResolutionTests
         // Arrange
         DefaultHttpContext httpContext = new();
         httpContext.Request.Headers["X-Tenant-Id"] = "tenant-header";
-        HttpContextAccessor accessor = new() {HttpContext = httpContext};
+        HttpContextAccessor accessor = new() { HttpContext = httpContext };
         HeaderTenantResolutionStrategy strategy = new(accessor);
 
         // Act
@@ -67,7 +67,7 @@ public sealed class TenantResolutionTests
         // Arrange
         DefaultHttpContext httpContext = new();
         httpContext.Request.Path = "/tenants/tenant-path/orders";
-        HttpContextAccessor accessor = new() {HttpContext = httpContext};
+        HttpContextAccessor accessor = new() { HttpContext = httpContext };
         PathTenantResolutionStrategy strategy = new(accessor);
 
         // Act
@@ -83,7 +83,7 @@ public sealed class TenantResolutionTests
         // Arrange
         DefaultHttpContext httpContext = new();
         httpContext.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("tenant", "tenant-claim")]));
-        HttpContextAccessor accessor = new() {HttpContext = httpContext};
+        HttpContextAccessor accessor = new() { HttpContext = httpContext };
         ClaimTenantResolutionStrategy strategy = new(accessor, "tenant");
 
         // Act
@@ -145,7 +145,7 @@ public sealed class TenantResolutionTests
     public async Task GivenInactiveTenant_WhenTenantProviderResolves_ThenShouldReturnNull()
     {
         // Arrange
-        RecordingTenantStore store = new() {IsActive = false};
+        RecordingTenantStore store = new() { IsActive = false };
         TenantProvider<TestTenant> provider = new(new StaticTenantResolutionStrategy("inactive"), store);
 
         // Act
@@ -191,7 +191,7 @@ public sealed class TenantResolutionTests
         // Arrange
         DefaultHttpContext httpContext = new();
         TestTenant expected = new("tenant-feature");
-        httpContext.Features.Set(new TenantFeature<TestTenant> {Tenant = expected});
+        httpContext.Features.Set(new TenantFeature<TestTenant> { Tenant = expected });
         RecordingTenantProvider provider = new(new TestTenant("unused"));
         TenantAccessor<TestTenant> accessor = new();
         TenantMiddleware<TestTenant> middleware = new(_ => Task.CompletedTask);

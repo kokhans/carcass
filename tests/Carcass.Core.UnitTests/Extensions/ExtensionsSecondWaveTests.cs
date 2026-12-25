@@ -104,32 +104,6 @@ public sealed class ExtensionsSecondWaveTests
     }
 
     [Fact]
-    public void GivenText_WhenConvertingDateTimeOffsetTimeSpanAndEnum_ThenShouldReturnParsedOrFallbackValues()
-    {
-        // When & Then
-        DateTimeOffset offset = "2026-12-25T10:00:00+02:00".ToDateTimeOffset();
-        offset.Year.ShouldBe(2026);
-        offset.Hour.ShouldBe(10);
-        offset.Offset.ShouldBe(TimeSpan.FromHours(2));
-        "invalid".ToDateTimeOffset(DateTimeOffset.UnixEpoch).ShouldBe(DateTimeOffset.UnixEpoch);
-        "01:30:00".ToTimeSpan().ShouldBe(TimeSpan.FromMinutes(90));
-        "invalid".ToTimeSpan(TimeSpan.FromSeconds(5)).ShouldBe(TimeSpan.FromSeconds(5));
-        "second".ToEnum(SampleEnum.First).ShouldBe(SampleEnum.Second);
-        "invalid".ToEnum(SampleEnum.First).ShouldBe(SampleEnum.First);
-    }
-
-    [Fact]
-    public void GivenNestedSequence_WhenFlattening_ThenShouldYieldAllElements()
-    {
-        // Given
-        IEnumerable<IEnumerable<int>> source = [new[] {1, 2}, new[] {3, 4}];
-
-        // When & Then
-        source.Flatten().ToArray().ShouldBe([1, 2, 3, 4]);
-        Should.Throw<ArgumentNullException>(() => ((IEnumerable<IEnumerable<int>>) null!).Flatten());
-    }
-
-    [Fact]
     public void GivenSequence_WhenFindingPredicateIndexesAndLastValues_ThenShouldReturnExpectedResults()
     {
         // Given
@@ -261,7 +235,7 @@ public sealed class ExtensionsSecondWaveTests
     public void GivenDictionary_WhenUpdatingInspectingAndEnumerating_ThenShouldReturnExpectedResults()
     {
         // Given
-        Dictionary<string, int> dictionary = new() {{"a", 1}};
+        Dictionary<string, int> dictionary = new() { { "a", 1 } };
         List<string> observed = [];
 
         // When
@@ -308,7 +282,6 @@ public sealed class ExtensionsSecondWaveTests
         nullActionCalled.ShouldBeTrue();
         missing.IfNull(() => "created", "existing").ShouldBe("created");
         present.IfNull(() => "created", "existing").ShouldBe("existing");
-        present.ToSingleArray().ShouldBe([present]);
     }
 
     private enum SampleEnum

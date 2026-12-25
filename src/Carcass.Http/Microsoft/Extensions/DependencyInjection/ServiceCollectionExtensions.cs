@@ -153,6 +153,7 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<IValidateOptions<CarcassHttpOptions>, CarcassHttpOptionsValidator>();
         services.AddHttpContextAccessor();
         services.AddProblemDetails();
+        services.AddValidation(_ => { });
         services.AddCors();
         services.TryAddScoped<ICorrelationIdAccessor, HttpCorrelationIdAccessor>();
         RegisterHttpUserIdAccessor(services);

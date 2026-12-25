@@ -69,7 +69,11 @@ public sealed class HttpTelemetryMiddleware
             return;
         }
 
-        Activity? activity = Activity.Current;
+        Activity? ownActivity = Activity.Current is null
+            ? CarcassHttpTelemetry.ActivitySource.StartActivity("http.request")
+            : null;
+        using IDisposable? activityScope = ownActivity;
+        Activity? activity = ownActivity ?? Activity.Current;
         if (activity is not null)
         {
             activity.SetTag(CarcassHttpTelemetry.HttpRequestMethod, context.Request.Method);
@@ -78,13 +82,25 @@ public sealed class HttpTelemetryMiddleware
             SetContextTags(activity, context);
         }
 
+        long started = Stopwatch.GetTimestamp();
         try
         {
             await _next(context);
         }
         finally
         {
-            activity?.SetTag(CarcassHttpTelemetry.HttpResponseStatusCode, context.Response.StatusCode);
+            int statusCode = context.Response.StatusCode;
+            activity?.SetTag(CarcassHttpTelemetry.HttpResponseStatusCode, statusCode);
+            KeyValuePair<string, object?>[] tags =
+            [
+                new(CarcassHttpTelemetry.HttpRequestMethod, context.Request.Method),
+                new(CarcassHttpTelemetry.HttpResponseStatusCode, statusCode)
+            ];
+            CarcassHttpTelemetry.Requests.Add(1, tags);
+            CarcassHttpTelemetry.RequestDuration.Record(
+                Stopwatch.GetElapsedTime(started).TotalMilliseconds,
+                tags
+            );
         }
     }
 

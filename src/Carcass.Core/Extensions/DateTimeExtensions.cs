@@ -144,14 +144,6 @@ public static class DateTimeExtensions
         !value.IsWeekend();
 
     /// <summary>
-    ///     Determines whether the date belongs to a leap year.
-    /// </summary>
-    /// <param name="value">The date and time to inspect.</param>
-    /// <returns><c>true</c> when the year is a leap year; otherwise, <c>false</c>.</returns>
-    public static bool IsLeapYear(this DateTime value) =>
-        DateTime.IsLeapYear(value.Year);
-
-    /// <summary>
     ///     Determines whether the date is February 29.
     /// </summary>
     /// <param name="value">The date and time to inspect.</param>
@@ -256,14 +248,6 @@ public static class DateTimeExtensions
 
         return value.Date.AddDays(daysUntil);
     }
-
-    /// <summary>
-    ///     Converts the date and time to a date-only value.
-    /// </summary>
-    /// <param name="value">The date and time to convert.</param>
-    /// <returns>The date portion.</returns>
-    public static DateOnly ToDateOnly(this DateTime value) =>
-        DateOnly.FromDateTime(value);
 
     /// <summary>
     ///     Converts the date and time ticks to Unix time in seconds, treating the value as UTC.

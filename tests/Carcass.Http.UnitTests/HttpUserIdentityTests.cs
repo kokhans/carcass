@@ -43,7 +43,7 @@ public sealed class HttpUserIdentityTests
         // Arrange
         DefaultHttpContext httpContext = new();
         httpContext.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", "user-1")]));
-        HttpContextAccessor accessor = new() {HttpContext = httpContext};
+        HttpContextAccessor accessor = new() { HttpContext = httpContext };
         HttpUserIdentityProvider provider = new(
             new LoggerAdapterFactory(NullLoggerFactory.Instance),
             accessor,
@@ -70,7 +70,7 @@ public sealed class HttpUserIdentityTests
                 ]
             )
         );
-        HttpContextAccessor accessor = new() {HttpContext = httpContext};
+        HttpContextAccessor accessor = new() { HttpContext = httpContext };
         HttpUserIdentityProvider provider = new(
             new LoggerAdapterFactory(NullLoggerFactory.Instance),
             accessor,

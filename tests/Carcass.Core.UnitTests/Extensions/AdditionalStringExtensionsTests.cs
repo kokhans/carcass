@@ -41,39 +41,6 @@ public sealed class AdditionalStringExtensionsTests
         actual.ShouldBeNull();
     }
 
-    [Theory]
-    [InlineData("alpha", "ALPHA", true)]
-    [InlineData("alpha", "beta", false)]
-    [InlineData(null, null, true)]
-    [InlineData("alpha", null, false)]
-    public void GivenTwoStrings_WhenEqualsIgnoreCase_ThenShouldCompareIgnoringCase(
-        string? left,
-        string? right,
-        bool expected
-    )
-    {
-        // When
-        bool actual = left.EqualsIgnoreCase(right);
-
-        // Then
-        actual.ShouldBe(expected);
-    }
-
-    [Fact]
-    public void GivenText_WhenCheckingCaseInsensitiveParts_ThenShouldReturnExpectedResults()
-    {
-        // Given
-        const string value = "Carcass Framework";
-
-        // When & Then
-        value.ContainsIgnoreCase("FRAMEWORK").ShouldBeTrue();
-        value.StartsWithIgnoreCase("carcass").ShouldBeTrue();
-        value.EndsWithIgnoreCase("WORK").ShouldBeTrue();
-        value.ContainsIgnoreCase(null).ShouldBeFalse();
-        ((string?) null).StartsWithIgnoreCase("carcass").ShouldBeFalse();
-        value.EndsWithIgnoreCase("missing").ShouldBeFalse();
-    }
-
     [Fact]
     public void GivenString_WhenTruncated_ThenShouldApplyMaximumLengthAndSuffix()
     {

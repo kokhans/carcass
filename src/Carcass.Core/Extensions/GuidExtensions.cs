@@ -29,21 +29,6 @@ namespace Carcass.Core.Extensions;
 /// </summary>
 public static class GuidExtensions
 {
-    /// <summary>
-    ///     Determines whether the GUID is equal to <see cref="Guid.Empty" />.
-    /// </summary>
-    /// <param name="value">The GUID to inspect.</param>
-    /// <returns><c>true</c> when the GUID is empty; otherwise, <c>false</c>.</returns>
-    public static bool IsEmpty(this Guid value) =>
-        value == Guid.Empty;
-
-    /// <summary>
-    ///     Determines whether the GUID is not equal to <see cref="Guid.Empty" />.
-    /// </summary>
-    /// <param name="value">The GUID to inspect.</param>
-    /// <returns><c>true</c> when the GUID is not empty; otherwise, <c>false</c>.</returns>
-    public static bool IsNotEmpty(this Guid value) =>
-        value != Guid.Empty;
 
     /// <summary>
     ///     Converts the GUID to a Base64 string.
@@ -52,14 +37,6 @@ public static class GuidExtensions
     /// <returns>The Base64 representation of the GUID bytes.</returns>
     public static string ToBase64String(this Guid value) =>
         Convert.ToBase64String(value.ToByteArray());
-
-    /// <summary>
-    ///     Converts the GUID to its 32-digit hexadecimal representation without hyphens.
-    /// </summary>
-    /// <param name="value">The GUID to convert.</param>
-    /// <returns>The GUID string without hyphens.</returns>
-    public static string ToStringWithoutHyphens(this Guid value) =>
-        value.ToString("N");
 
     /// <summary>
     ///     Converts a Base64 string to a GUID.

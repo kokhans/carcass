@@ -18,7 +18,7 @@ Result<string> mapped = parsed.Map(value => value.ToString());
 Result<int> failed = Result<int>.Fail(failureReason: "Invalid input.");
 ```
 
-`Result<T>` avoids exception-driven flow for expected failures. Use `ResultExecutor.ExecuteAsync` to convert exceptions into failed results at a boundary.
+`Result<T>` is reserved for expected, recoverable failures where callers must branch on the outcome. Domain methods throw `DomainException` for invariant violations, and ordinary APIs return normal values. Use `ResultExecutor.ExecuteAsync` only when a boundary intentionally converts exceptions into a failed result.
 
 ```csharp
 using Carcass.Core;
@@ -54,13 +54,16 @@ services.AddCarcassSystemTextJsonProvider(new JsonSerializerOptions(JsonSerializ
 `ISerializationProvider` is the Carcass serialization contract. `SystemTextJsonProvider` implements it with System.Text.Json, synchronous and asynchronous stream APIs, real `TryDeserialize` semantics, value-type support, and invariant-culture `DateOnly` and `TimeOnly` converters.
 
 ```csharp
+using System.Text.Json;
 using Carcass.Core.Abstracts;
 using Carcass.Core.Json.Providers;
 
-ISerializationProvider serializer = new SystemTextJsonProvider();
+ISerializationProvider serializer = new SystemTextJsonProvider(new JsonSerializerOptions());
 string json = serializer.Serialize(new {Name = "Carcass"});
 bool parsedOk = serializer.TryDeserialize<MyPayload>(json, out MyPayload? payload);
 ```
+
+The reflection-based generic and `Type` overloads on `ISerializationProvider` and `SystemTextJsonProvider` are annotated `[RequiresUnreferencedCode]` and `[RequiresDynamicCode]`. Native AOT and trimmed applications pass explicit `JsonSerializerContext` delegates to event registrations or serialize directly with `JsonTypeInfo<T>`.
 
 ## Service Locator Fallback
 
@@ -85,14 +88,14 @@ Use `ServiceProviderLocator.Reset()` in test cleanup when replacing the static p
 
 ## Utilities
 
-`Carcass.Core` also provides `ArgumentVerifier`, `Disposable`, `ShortGuid`, `ShortCode`, `SlugHelper`, `UrlHelper`, `AsyncHelper`, and `HashCodeHelper`.
+`Carcass.Core` also provides `ArgumentVerifier`, `Disposable`, `ShortGuid`, `ShortCode`, `SlugHelper`, `UrlHelper`, `AsyncHelper`, `HashCodeHelper`, and `DomainException` with `DomainFailureKind`.
 
 ## Extensions
 
-`Carcass.Core.Extensions` contains more than 460 extension methods in 35 non-partial static classes and uses only .NET APIs. Each class lives in its own file.
+`Carcass.Core.Extensions` contains 379 extension methods in 35 non-partial static classes and uses only .NET APIs and referenced Microsoft.Extensions libraries. Each class lives in its own file. Duplicate methods already provided by .NET 11 or Microsoft.Extensions were removed.
 
 - **Strings:** case conversion, comparison, search, extraction, truncation, masking, validation, parsing, Base64, SHA-256 hashing, and character cleanup.
-- **Enumerables and collections:** filtering, partitioning, paging, slicing, shuffling, searching, aggregation, conversion, range operations, queues, stacks, and observable collections.
+- **Enumerables and collections:** filtering, partitioning, paging, slicing, shuffling, searching, aggregation, conversion, and range operations.
 - **Dictionaries:** required lookups, factories, counters, merging, comparison, inversion, and key removal.
 - **Dates and times:** day, week, month, quarter, year, business day, age, Unix time, range overlap, and boundary helpers for `DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly`, and `TimeSpan`.
 - **Numbers and statistics:** sign checks, parity, squares, rounding, file sizes, percentages, products, medians, variance, standard deviation, and percentiles.
@@ -112,10 +115,3 @@ Use `ServiceProviderLocator.Reset()` in test cleanup when replacing the static p
 - `Carcass.Core` has no ASP.NET Core, Entity Framework Core, or MongoDB dependency.
 - Prefer constructor injection. `ServiceProviderLocator` is an optional fallback for non-injectable framework scenarios and is not recommended as the primary resolution mechanism.
 - Only System.Text.Json is implemented in this package.
-
-## Related Packages
-
-- [Carcass.Multitenancy.Core](../Multitenancy/Carcass.Multitenancy.Core/README.md)
-- [Carcass.Data.Core](../Data/Carcass.Data.Core/README.md)
-- [Getting Started](../../docs/getting-started.md)
-- [Packages and Dependency Injection](../../docs/packages.md)

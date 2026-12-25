@@ -20,6 +20,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Diagnostics;
 using Carcass.Core.Accessors.CorrelationId.Abstracts;
 using Carcass.Core.Accessors.TenantId.Abstracts;
 using Carcass.Core.Accessors.UserId.Abstracts;
@@ -118,6 +119,28 @@ public sealed class LoggingRedactionTests
         state["userId"].ShouldBe("user-1");
         scope.ShouldNotBeNull();
         logger.ScopeStates.Single().ShouldBeOfType<Dictionary<string, object?>>()["tenantId"].ShouldBe("tenant-1");
+    }
+
+    [Fact]
+    public void GivenActiveActivity_WhenEnricherCreatesScope_ThenShouldIncludeTraceId()
+    {
+        // Arrange
+        using Activity activity = new("test-operation");
+        activity.Start();
+        LoggingScopeEnricher enricher = new(
+            new Testing.StaticCorrelationIdAccessor("correlation-1"),
+            new Testing.StaticTenantIdAccessor("tenant-1"),
+            new Testing.StaticUserIdAccessor("user-1")
+        );
+
+        // Act
+        IReadOnlyDictionary<string, object?> state = enricher.CreateScopeState();
+
+        // Assert
+        state["traceId"].ShouldBe(activity.TraceId.ToString());
+        state["correlationId"].ShouldBe("correlation-1");
+        state["tenantId"].ShouldBe("tenant-1");
+        state["userId"].ShouldBe("user-1");
     }
 
     [Fact]

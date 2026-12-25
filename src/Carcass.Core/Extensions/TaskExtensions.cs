@@ -130,30 +130,4 @@ public static class TaskExtensions
         }
     }
 
-    /// <summary>
-    ///     Waits for all tasks in the sequence to complete.
-    /// </summary>
-    /// <param name="tasks">The tasks to wait for.</param>
-    /// <returns>A task that represents the asynchronous operation.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="tasks" /> is null.</exception>
-    public static Task WhenAll(this IEnumerable<Task> tasks)
-    {
-        ArgumentNullException.ThrowIfNull(tasks);
-
-        return Task.WhenAll(tasks);
-    }
-
-    /// <summary>
-    ///     Waits for all generic tasks in the sequence to complete.
-    /// </summary>
-    /// <typeparam name="T">The task result type.</typeparam>
-    /// <param name="tasks">The tasks to wait for.</param>
-    /// <returns>A task containing all results.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="tasks" /> is null.</exception>
-    public static Task<T[]> WhenAll<T>(this IEnumerable<Task<T>> tasks)
-    {
-        ArgumentNullException.ThrowIfNull(tasks);
-
-        return Task.WhenAll(tasks);
-    }
 }

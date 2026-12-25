@@ -21,6 +21,9 @@
 // SOFTWARE.
 
 using Carcass.Core;
+using Carcass.Core.Accessors.CorrelationId.Abstracts;
+using Carcass.Core.Accessors.TenantId.Abstracts;
+using Carcass.Core.Accessors.UserId.Abstracts;
 using Carcass.Data.Core.Outbox;
 using Carcass.Data.Core.Outbox.Abstracts;
 using Microsoft.EntityFrameworkCore;
@@ -34,17 +37,31 @@ namespace Carcass.Data.EntityFrameworkCore.Outbox;
 public sealed class EntityFrameworkCoreOutboxStore<TDbContext> : IOutboxStore where TDbContext : DbContext
 {
     private readonly TDbContext _dbContext;
+    private readonly ITenantIdAccessor? _tenantIdAccessor;
+    private readonly IUserIdAccessor? _userIdAccessor;
+    private readonly ICorrelationIdAccessor? _correlationIdAccessor;
 
     /// <summary>
     ///     Creates an Entity Framework Core outbox store.
     /// </summary>
     /// <param name="dbContext">The DbContext.</param>
+    /// <param name="tenantIdAccessor">The optional tenant identifier accessor.</param>
+    /// <param name="userIdAccessor">The optional user identifier accessor.</param>
+    /// <param name="correlationIdAccessor">The optional correlation identifier accessor.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="dbContext" /> is null.</exception>
-    public EntityFrameworkCoreOutboxStore(TDbContext dbContext)
+    public EntityFrameworkCoreOutboxStore(
+        TDbContext dbContext,
+        ITenantIdAccessor? tenantIdAccessor = null,
+        IUserIdAccessor? userIdAccessor = null,
+        ICorrelationIdAccessor? correlationIdAccessor = null
+    )
     {
         ArgumentVerifier.NotNull(dbContext);
 
         _dbContext = dbContext;
+        _tenantIdAccessor = tenantIdAccessor;
+        _userIdAccessor = userIdAccessor;
+        _correlationIdAccessor = correlationIdAccessor;
     }
 
     /// <summary>
@@ -67,6 +84,9 @@ public sealed class EntityFrameworkCoreOutboxStore<TDbContext> : IOutboxStore wh
         if (duplicate)
             return;
 
+        message.TenantId ??= _tenantIdAccessor?.TryGetTenantId();
+        message.UserId ??= _userIdAccessor?.TryGetUserId();
+        message.CorrelationId ??= _correlationIdAccessor?.TryGetCorrelationId();
         records.Add(ToRecord(message));
         try
         {
@@ -101,19 +121,20 @@ public sealed class EntityFrameworkCoreOutboxStore<TDbContext> : IOutboxStore wh
             .OrderBy(record => record.OccurredAt)
             .Take(batchSize)
             .Select(record => new OutboxMessage
-                {
-                    Id = record.Id,
-                    Type = record.Type,
-                    Payload = record.Payload,
-                    TenantId = record.TenantId,
-                    CorrelationId = record.CorrelationId,
-                    IdempotencyKey = record.IdempotencyKey,
-                    OccurredAt = record.OccurredAt,
-                    ProcessedAt = record.ProcessedAt,
-                    Attempts = record.Attempts,
-                    LastError = record.LastError,
-                    NextAttemptAt = record.NextAttemptAt
-                }
+            {
+                Id = record.Id,
+                Type = record.Type,
+                Payload = record.Payload,
+                TenantId = record.TenantId,
+                UserId = record.UserId,
+                CorrelationId = record.CorrelationId,
+                IdempotencyKey = record.IdempotencyKey,
+                OccurredAt = record.OccurredAt,
+                ProcessedAt = record.ProcessedAt,
+                Attempts = record.Attempts,
+                LastError = record.LastError,
+                NextAttemptAt = record.NextAttemptAt
+            }
             )
             .ToListAsync(cancellationToken);
     }
@@ -169,6 +190,7 @@ public sealed class EntityFrameworkCoreOutboxStore<TDbContext> : IOutboxStore wh
         Type = message.Type,
         Payload = message.Payload,
         TenantId = message.TenantId,
+        UserId = message.UserId,
         CorrelationId = message.CorrelationId,
         IdempotencyKey = message.IdempotencyKey,
         OccurredAt = message.OccurredAt,

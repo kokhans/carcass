@@ -28,6 +28,11 @@ namespace Carcass.Data.EntityFrameworkCore.EventStores;
 public sealed class EventRecord
 {
     /// <summary>
+    ///     Gets or sets the unique event identifier.
+    /// </summary>
+    public Guid EventId { get; set; }
+
+    /// <summary>
     ///     Gets or sets the aggregate type name.
     /// </summary>
     public string AggregateType { get; set; } = string.Empty;
@@ -43,7 +48,7 @@ public sealed class EventRecord
     public long Version { get; set; }
 
     /// <summary>
-    ///     Gets or sets the event CLR type name.
+    ///     Gets or sets the stable event name.
     /// </summary>
     public string EventType { get; set; } = string.Empty;
 
@@ -61,6 +66,11 @@ public sealed class EventRecord
     ///     Gets or sets the tenant identifier.
     /// </summary>
     public string? TenantId { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the user identifier.
+    /// </summary>
+    public string? UserId { get; set; }
 
     /// <summary>
     ///     Gets or sets the correlation identifier.

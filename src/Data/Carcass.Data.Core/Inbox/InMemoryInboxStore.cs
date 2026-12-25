@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 using System.Collections.Concurrent;
+using Carcass.Data.Core.Diagnostics;
 using Carcass.Data.Core.Inbox.Abstracts;
 
 namespace Carcass.Data.Core.Inbox;
@@ -51,7 +52,10 @@ public sealed class InMemoryInboxStore : IInboxStore
             throw new ArgumentException("Message identifier cannot be empty.", nameof(messageId));
 
         if (_processed.ContainsKey(messageId) || !_inProgress.TryAdd(messageId, 0))
+        {
+            CarcassDataTelemetry.InboxDuplicates.Add(1);
             return Task.FromResult(false);
+        }
 
         return Task.FromResult(true);
     }
@@ -67,6 +71,7 @@ public sealed class InMemoryInboxStore : IInboxStore
         cancellationToken.ThrowIfCancellationRequested();
         _processed.TryAdd(messageId, null);
         _inProgress.TryRemove(messageId, out _);
+        CarcassDataTelemetry.InboxProcessed.Add(1);
         return Task.CompletedTask;
     }
 

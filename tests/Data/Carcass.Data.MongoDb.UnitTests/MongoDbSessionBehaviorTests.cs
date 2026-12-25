@@ -44,7 +44,7 @@ public sealed class MongoDbSessionBehaviorTests
             .ReturnsAsync(true)
             .ReturnsAsync(false);
         cursorMock.SetupGet(cursor => cursor.Current)
-            .Returns([new SoftDocument {Id = ObjectId.GenerateNewId(), Name = "active"}]);
+            .Returns([new SoftDocument { Id = ObjectId.GenerateNewId(), Name = "active" }]);
 
         Mock<IMongoCollection<SoftDocument>> collectionMock = new();
         collectionMock.Setup(collection => collection.FindAsync(
@@ -148,7 +148,7 @@ public sealed class MongoDbSessionBehaviorTests
 
         // Act & Assert
         await Should.ThrowAsync<InvalidOperationException>(() =>
-            session.UpdateAsync("tests", new TestDocument {Id = ObjectId.GenerateNewId()})
+            session.UpdateAsync("tests", new TestDocument { Id = ObjectId.GenerateNewId() })
         );
     }
 

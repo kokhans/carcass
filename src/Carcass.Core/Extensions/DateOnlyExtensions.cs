@@ -115,14 +115,6 @@ public static class DateOnlyExtensions
         value.Day == DateTime.DaysInMonth(value.Year, value.Month);
 
     /// <summary>
-    ///     Returns the number of days in the month containing the date.
-    /// </summary>
-    /// <param name="value">The date to inspect.</param>
-    /// <returns>The number of days in the month.</returns>
-    public static int DaysInMonth(this DateOnly value) =>
-        DateTime.DaysInMonth(value.Year, value.Month);
-
-    /// <summary>
     ///     Calculates an age in complete years on the specified reference date.
     /// </summary>
     /// <param name="birthDate">The birth date.</param>

@@ -32,7 +32,7 @@ public sealed class DictionaryExtensionsTests
     public void GivenExistingKey_WhenGetRequiredValue_ThenShouldReturnValue()
     {
         // Given
-        IReadOnlyDictionary<string, int> dictionary = new Dictionary<string, int> {{"one", 1}};
+        IReadOnlyDictionary<string, int> dictionary = new Dictionary<string, int> { { "one", 1 } };
 
         // When
         int value = dictionary.GetRequiredValue("one");
@@ -64,7 +64,7 @@ public sealed class DictionaryExtensionsTests
     public void GivenDictionary_WhenAddOrUpdate_ThenShouldAddOrReplaceValue()
     {
         // Given
-        Dictionary<string, int> dictionary = new() {{"one", 1}};
+        Dictionary<string, int> dictionary = new() { { "one", 1 } };
 
         // When
         dictionary.AddOrUpdate("one", 10);
@@ -79,7 +79,7 @@ public sealed class DictionaryExtensionsTests
     public void GivenDictionary_WhenRemoveWhere_ThenShouldRemoveMatchingEntriesAndReturnCount()
     {
         // Given
-        Dictionary<string, int> dictionary = new() {{"one", 1}, {"two", 2}, {"three", 3}};
+        Dictionary<string, int> dictionary = new() { { "one", 1 }, { "two", 2 }, { "three", 3 } };
 
         // When
         int removed = dictionary.RemoveWhere((_, value) => value >= 2);

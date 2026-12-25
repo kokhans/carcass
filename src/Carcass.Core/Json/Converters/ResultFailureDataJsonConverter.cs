@@ -47,7 +47,7 @@ public sealed class ResultFailureDataJsonConverter : JsonConverter<KeyValuePair<
         JsonElement root = document.RootElement;
 
         if (!root.TryGetProperty("TypeName", out JsonElement typeNameElement) ||
-            typeNameElement.GetString() is not {Length: > 0} typeName)
+            typeNameElement.GetString() is not { Length: > 0 } typeName)
             throw new JsonException("Failure data must contain a TypeName property.");
 
         Type type = Type.GetType(typeName, throwOnError: false)

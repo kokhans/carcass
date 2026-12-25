@@ -21,7 +21,9 @@
 // SOFTWARE.
 
 using Carcass.Core;
+using Carcass.Core.Accessors.CorrelationId.Abstracts;
 using Carcass.Core.Accessors.TenantId.Abstracts;
+using Carcass.Core.Accessors.UserId.Abstracts;
 using Carcass.Data.Core.EventSourcing.Checkpoints.Repositories.Abstracts;
 using Carcass.Data.Core.EventSourcing.EventStores.Abstracts;
 using Carcass.Data.Core.EventSourcing.Snapshotting.Repositories.Abstracts;
@@ -92,7 +94,10 @@ public static class ServiceCollectionExtensions
 
         return services.AddScoped<IEventStore>(serviceProvider => new EntityFrameworkCoreEventStore<TDbContext>(
                 serviceProvider.GetRequiredService<TDbContext>(),
-                serviceProvider.GetService<ITenantIdAccessor>()
+                serviceProvider.GetService<ITenantIdAccessor>(),
+                serviceProvider.GetService<IUserIdAccessor>(),
+                serviceProvider.GetService<ICorrelationIdAccessor>(),
+                serviceProvider.GetService<TimeProvider>()
             )
         );
     }
@@ -145,7 +150,13 @@ public static class ServiceCollectionExtensions
     {
         ArgumentVerifier.NotNull(services);
 
-        return services.AddScoped<IOutboxStore, EntityFrameworkCoreOutboxStore<TDbContext>>();
+        return services.AddScoped<IOutboxStore>(serviceProvider => new EntityFrameworkCoreOutboxStore<TDbContext>(
+                serviceProvider.GetRequiredService<TDbContext>(),
+                serviceProvider.GetService<ITenantIdAccessor>(),
+                serviceProvider.GetService<IUserIdAccessor>(),
+                serviceProvider.GetService<ICorrelationIdAccessor>()
+            )
+        );
     }
 
     /// <summary>

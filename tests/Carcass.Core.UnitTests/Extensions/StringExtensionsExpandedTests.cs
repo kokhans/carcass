@@ -38,12 +38,12 @@ public sealed class StringExtensionsExpandedTests
         const string value = "value";
 
         // When & Then
-        nullValue.IsNullOrEmpty().ShouldBeTrue();
-        emptyValue.IsNullOrEmpty().ShouldBeTrue();
-        whitespaceValue.IsNullOrEmpty().ShouldBeFalse();
-        value.IsNotNullOrEmpty().ShouldBeTrue();
-        whitespaceValue.IsNullOrWhiteSpace().ShouldBeTrue();
-        value.IsNotNullOrWhiteSpace().ShouldBeTrue();
+        string.IsNullOrEmpty(nullValue).ShouldBeTrue();
+        string.IsNullOrEmpty(emptyValue).ShouldBeTrue();
+        string.IsNullOrEmpty(whitespaceValue).ShouldBeFalse();
+        string.IsNullOrEmpty(value).ShouldBeFalse();
+        string.IsNullOrWhiteSpace(whitespaceValue).ShouldBeTrue();
+        string.IsNullOrWhiteSpace(value).ShouldBeFalse();
         emptyValue.NullIfEmpty().ShouldBeNull();
         whitespaceValue.NullIfWhiteSpace().ShouldBeNull();
         value.NullIfEmpty().ShouldBe(value);
@@ -66,7 +66,7 @@ public sealed class StringExtensionsExpandedTests
         value.ContainsAny("world", "missing").ShouldBeTrue();
         value.ContainsAll("Hello", "world").ShouldBeTrue();
         value.ContainsAll("Hello", "missing").ShouldBeFalse();
-        value.ReplaceIgnoreCase("hello", "hi").ShouldBe("hi world");
+        value.Replace("hello", "hi", StringComparison.OrdinalIgnoreCase).ShouldBe("hi world");
         value.RemovePrefix("hello", StringComparison.OrdinalIgnoreCase).ShouldBe(" world");
         value.RemoveSuffix("WORLD", StringComparison.OrdinalIgnoreCase).ShouldBe("Hello ");
         value.RemovePrefix("missing").ShouldBe(value);
@@ -122,7 +122,6 @@ public sealed class StringExtensionsExpandedTests
         "ab".Repeat(0).ShouldBe(string.Empty);
         "A man a plan a canal Panama".IsPalindrome().ShouldBeTrue();
         "abc".IsPalindrome().ShouldBeFalse();
-        "hello WORLD".ToTitleCase().ShouldBe("Hello World");
         "HTTPServer".ToDisplayName().ShouldBe("HTTP Server");
         "value/".TrimTrailingSlash().ShouldBe("value");
     }
@@ -178,26 +177,16 @@ public sealed class StringExtensionsExpandedTests
 
         // When
         byte[] bytes = value.ToUtf8Bytes()!;
-        string encoded = value.ToBase64()!;
+        string encoded = Convert.ToBase64String(bytes);
         bool decoded = encoded.TryFromBase64(out string? roundTrip);
         MemoryStream stream = value.ToMemoryStream()!;
 
         // Then
         bytes.ShouldNotBeEmpty();
-        encoded.FromBase64().ShouldBe(value);
         decoded.ShouldBeTrue();
         roundTrip.ShouldBe(value);
         stream.ReadToEnd().ShouldBe(value);
-        Should.Throw<FormatException>(() => "not-base64".FromBase64());
         "not-base64".TryFromBase64(out _).ShouldBeFalse();
-    }
-
-    [Fact]
-    public void GivenText_WhenComputingHash_ThenShouldReturnKnownSha256()
-    {
-        // When & Then
-        "abc".ComputeSha256().ShouldBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
-        ((string?) null).ComputeSha256().ShouldBeNull();
     }
 
     [Fact]

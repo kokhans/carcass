@@ -127,12 +127,18 @@ services.AddCarcassEntityFrameworkCoreTenantDbContextFactory<AppDbContext>(
 
 ## Event Sourcing, Outbox, and Inbox
 
-- `EntityFrameworkCoreEventStore<TDbContext>` enforces optimistic concurrency on event streams.
-- `EntityFrameworkCoreSnapshotRepository<TDbContext>` and `EntityFrameworkCoreCheckpointRepository<TDbContext>` persist snapshots and checkpoints with tenant metadata.
-- `EntityFrameworkCoreOutboxStore<TDbContext>` stores messages transactionally and treats duplicate message identifiers and idempotency keys idempotently.
+- `EntityFrameworkCoreEventStore<TDbContext>` enforces optimistic concurrency on event streams, persists complete event metadata (`EventId`, aggregate type and identifier, version, timestamp, tenant, user, and correlation), and throws `EventStreamConcurrencyException` with conflict details.
+- `EntityFrameworkCoreSnapshotRepository<TDbContext>` and `EntityFrameworkCoreCheckpointRepository<TDbContext>` persist snapshots and checkpoints with tenant metadata. The aggregate repository applies `SnapshotPolicy`, validates snapshot versions, and replays only the tail after a snapshot.
+- `EntityFrameworkCoreOutboxStore<TDbContext>` stores messages with tenant, user, correlation, idempotency, attempt, error, and next-attempt metadata, and treats duplicate message identifiers and idempotency keys idempotently.
 - `EntityFrameworkCoreInboxStore<TDbContext>` provides idempotent message deduplication.
-- `ApplyCarcassDataModel` configures the Carcass support tables for events, snapshots, checkpoints, outbox, and inbox.
+- `ApplyCarcassDataModel` configures the Carcass support tables for events, snapshots, checkpoints, outbox, and inbox. The event table primary key is `(AggregateType, AggregateId, Version)`, `EventId` has a unique index, outbox has a unique idempotency key index, and outbox processing uses the `(ProcessedAt, NextAttemptAt)` index. Standard aggregate history reads use the event stream primary key and require no full scan.
 - `ModelBuilderExtensions` also provides snake_case naming, `AspNet` prefix removal, soft-delete filters, tenant filters, and configuration scanning.
+
+## Health Checks and Telemetry
+
+`EntityFrameworkCoreStorageHealthCheck<TDbContext>` calls `CanConnectAsync` and returns `Healthy` or `Unhealthy` with cancellation support. Register it with `AddHealthChecks` for readiness checks.
+
+Event appends, outbox processing, and inbox handling emit `Carcass.Data` activities and metrics defined by `CarcassDataTelemetry`. `OutboxHealthCheck` can be registered from `Carcass.Data.Core` to report outbox backlog thresholds.
 
 ## Configuration and Migrations
 
@@ -145,9 +151,4 @@ Tenant context configuration comes from `TenantDataOptions`. Schema per tenant c
 - Tenant filters apply to `ITenantifiableEntity` types. Support entities use their own repository-level tenant filters.
 - Global tenant filters require the current tenant accessor or `TenantDataOptions`. Do not reuse a tenant context for administrative cross-tenant work.
 - Entity Framework Core InMemory is not supported by the test project; use SQLite in-memory connections for deterministic tests.
-
-## Related Packages
-
-- [Carcass.Data.Core](../Carcass.Data.Core/README.md)
-- [Carcass.Multitenancy.Core](../../Multitenancy/Carcass.Multitenancy.Core/README.md)
-- [Packages and Dependency Injection](../../../docs/packages.md)
+- Transactional event and outbox writes require one scoped `DbContext` and `EntityFrameworkCoreSession`; do not resolve separate contexts for one transaction.

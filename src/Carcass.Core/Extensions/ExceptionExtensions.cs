@@ -31,31 +31,6 @@ namespace Carcass.Core.Extensions;
 /// </summary>
 public static class ExceptionExtensions
 {
-    /// <summary>
-    ///     Gets the message of the innermost exception in the exception chain.
-    /// </summary>
-    /// <param name="exception">The exception to inspect.</param>
-    /// <returns>The message of the base exception.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="exception" /> is null.</exception>
-    public static string GetBaseMessage(this Exception exception)
-    {
-        ArgumentNullException.ThrowIfNull(exception);
-
-        return exception.GetBaseException().Message;
-    }
-
-    /// <summary>
-    ///     Determines whether the exception or its base exception represents cancellation.
-    /// </summary>
-    /// <param name="exception">The exception to inspect.</param>
-    /// <returns><c>true</c> when the exception represents cancellation; otherwise, <c>false</c>.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="exception" /> is null.</exception>
-    public static bool IsCancellation(this Exception exception)
-    {
-        ArgumentNullException.ThrowIfNull(exception);
-
-        return exception.GetBaseException() is OperationCanceledException;
-    }
 
     /// <summary>
     ///     Returns the innermost exception in the exception chain.

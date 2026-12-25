@@ -28,9 +28,14 @@ using Carcass.Core.Accessors.UserId.Abstracts;
 using Carcass.Core.Abstracts;
 using Carcass.Core.Json.Providers;
 using Carcass.Data.Core.Audit;
+using Carcass.Data.Core.Domain.DomainEvents;
 using Carcass.Data.Core.Entities.Abstracts;
+using Carcass.Data.Core.EventSourcing;
+using Carcass.Data.Core.EventSourcing.Aggregates.Abstracts;
+using Carcass.Data.Core.EventSourcing.DomainEvents.Registry;
 using Carcass.Data.Core.EventSourcing.EventStores;
 using Carcass.Data.Core.EventSourcing.Events;
+using Carcass.Data.Core.EventSourcing.Snapshotting;
 using Carcass.Data.Core.Outbox;
 using Carcass.Data.Core.Tenancy;
 using Carcass.Data.EntityFrameworkCore.Audit;
@@ -39,6 +44,7 @@ using Carcass.Data.EntityFrameworkCore.DbContexts.Abstracts;
 using Carcass.Data.EntityFrameworkCore.Entities.Abstracts;
 using Carcass.Data.EntityFrameworkCore.EventStores;
 using Carcass.Data.EntityFrameworkCore.Extensions;
+using Carcass.Data.EntityFrameworkCore.HealthChecks;
 using Carcass.Data.EntityFrameworkCore.Inbox;
 using Carcass.Data.EntityFrameworkCore.Outbox;
 using Carcass.Data.EntityFrameworkCore.Sessions;
@@ -49,6 +55,7 @@ using Carcass.Multitenancy.Core.Extensions;
 using Carcass.Multitenancy.Core.Scopes.Abstracts;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Shouldly;
 using Xunit;
 using Testing = Carcass.Testing;
@@ -124,7 +131,7 @@ public sealed class EntityFrameworkCoreTenantAndDataTests
         using SqliteConnection connection = CreateConnection();
         using TenantTestDbContext tenantA = CreateTenantContext(connection, "tenant-a");
         tenantA.Database.EnsureCreated();
-        TenantItem first = new() {Id = Guid.NewGuid(), Name = "first", Password = "secret"};
+        TenantItem first = new() { Id = Guid.NewGuid(), Name = "first", Password = "secret" };
         tenantA.Items.Add(first);
         tenantA.SaveChanges();
 
@@ -134,7 +141,7 @@ public sealed class EntityFrameworkCoreTenantAndDataTests
         using (TenantTestDbContext tenantB = CreateTenantContext(connection, "tenant-b"))
         {
             tenantB.Items.AsNoTracking().ToList().ShouldBeEmpty();
-            tenantB.Items.Add(new TenantItem {Id = Guid.NewGuid(), Name = "second"});
+            tenantB.Items.Add(new TenantItem { Id = Guid.NewGuid(), Name = "second" });
             tenantB.SaveChanges();
         }
 
@@ -159,7 +166,7 @@ public sealed class EntityFrameworkCoreTenantAndDataTests
         context.Database.EnsureCreated();
 
         // Act
-        context.Items.Add(new TenantItem {Id = Guid.NewGuid(), Name = "name", Password = "super-secret"});
+        context.Items.Add(new TenantItem { Id = Guid.NewGuid(), Name = "name", Password = "super-secret" });
         context.SaveChanges();
 
         // Assert
@@ -180,7 +187,7 @@ public sealed class EntityFrameworkCoreTenantAndDataTests
         using SqliteConnection connection = CreateConnection();
         using TenantTestDbContext context = CreateTenantContext(connection, "tenant-a");
         context.Database.EnsureCreated();
-        TenantItem item = new() {Id = Guid.NewGuid(), Name = "delete-me"};
+        TenantItem item = new() { Id = Guid.NewGuid(), Name = "delete-me" };
         context.Items.Add(item);
         context.SaveChanges();
 
@@ -264,7 +271,7 @@ public sealed class EntityFrameworkCoreTenantAndDataTests
             "Order",
             aggregateId,
             1,
-            [new StoredEvent {EventType = "EventThree", Payload = "three", OccurredAt = occurredAt}]
+            [new StoredEvent { EventType = "EventThree", Payload = "three", OccurredAt = occurredAt }]
         );
 
         // Assert
@@ -278,9 +285,212 @@ public sealed class EntityFrameworkCoreTenantAndDataTests
                 "Order",
                 aggregateId,
                 0,
-                [new StoredEvent {EventType = "Conflict", Payload = "conflict", OccurredAt = occurredAt}]
+                [new StoredEvent { EventType = "Conflict", Payload = "conflict", OccurredAt = occurredAt }]
             )
         );
+    }
+
+    [Fact]
+    public async Task GivenEventStore_WhenLoading_ThenShouldRoundTripMetadataAndExposeConflictDetails()
+    {
+        // Arrange
+        using SqliteConnection connection = CreateConnection();
+        using TenantTestDbContext context = CreateTenantContext(connection, "tenant-a");
+        context.Database.EnsureCreated();
+        EntityFrameworkCoreEventStore<TenantTestDbContext> eventStore = new(
+            context,
+            new Testing.StaticTenantIdAccessor("tenant-a")
+        );
+        Guid aggregateId = Guid.NewGuid();
+        Guid eventId = Guid.NewGuid();
+        DateTime occurredAt = new(2026, 2, 3, 4, 5, 6, DateTimeKind.Utc);
+        await eventStore.AppendEventsAsync(
+            "Order",
+            aggregateId,
+            -1,
+            [
+                new StoredEvent
+                {
+                    EventId = eventId,
+                    EventType = "orders.event",
+                    Payload = "payload",
+                    OccurredAt = occurredAt,
+                    UserId = "user-1",
+                    CorrelationId = "correlation-1"
+                }
+            ]
+        );
+
+        // Act
+        IReadOnlyList<StoredEvent> loaded = await eventStore.LoadEventsAsync("Order", aggregateId);
+        EventStreamConcurrencyException conflict = await Should.ThrowAsync<EventStreamConcurrencyException>(() =>
+            eventStore.AppendEventsAsync(
+                "Order",
+                aggregateId,
+                -1,
+                [new StoredEvent { EventType = "orders.conflict", Payload = "conflict", OccurredAt = occurredAt }]
+            )
+        );
+
+        // Assert
+        StoredEvent storedEvent = loaded.ShouldHaveSingleItem();
+        storedEvent.EventId.ShouldBe(eventId);
+        storedEvent.AggregateType.ShouldBe("Order");
+        storedEvent.AggregateId.ShouldBe(aggregateId);
+        storedEvent.Version.ShouldBe(0);
+        storedEvent.EventType.ShouldBe("orders.event");
+        storedEvent.OccurredAt.ShouldBe(occurredAt);
+        storedEvent.TenantId.ShouldBe("tenant-a");
+        storedEvent.UserId.ShouldBe("user-1");
+        storedEvent.CorrelationId.ShouldBe("correlation-1");
+        conflict.AggregateType.ShouldBe("Order");
+        conflict.AggregateId.ShouldBe(aggregateId);
+        conflict.ExpectedVersion.ShouldBe(-1);
+        conflict.ActualVersion.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task GivenEventStoreAndOutboxStore_WhenTransactionCommitsOrRollsBack_ThenShouldPersistAtomically()
+    {
+        // Arrange
+        using SqliteConnection connection = CreateConnection();
+        using TenantTestDbContext context = CreateTenantContext(connection, "tenant-a");
+        context.Database.EnsureCreated();
+        using EntityFrameworkCoreSession<TenantTestDbContext> session = new(context);
+        EntityFrameworkCoreEventStore<TenantTestDbContext> eventStore = new(context);
+        EntityFrameworkCoreOutboxStore<TenantTestDbContext> outboxStore = new(context);
+        Guid aggregateId = Guid.NewGuid();
+        DateTime occurredAt = new(2026, 2, 3, 4, 5, 6, DateTimeKind.Utc);
+        OutboxMessage message = new()
+        {
+            Type = "orders.notification",
+            Payload = "payload",
+            OccurredAt = occurredAt,
+            TenantId = "tenant-a"
+        };
+
+        // Act
+        await session.BeginTransactionAsync();
+        await eventStore.AppendEventsAsync(
+            "Order",
+            aggregateId,
+            -1,
+            [new StoredEvent { EventType = "orders.event", Payload = "payload", OccurredAt = occurredAt }]
+        );
+        await outboxStore.AddAsync(message);
+        await session.CommitTransactionAsync();
+        context.ChangeTracker.Clear();
+
+        // Assert
+        (await eventStore.LoadEventsAsync("Order", aggregateId)).Count.ShouldBe(1);
+        (await outboxStore.GetPendingAsync(10, occurredAt)).Count.ShouldBe(1);
+
+        await session.BeginTransactionAsync();
+        await eventStore.AppendEventsAsync(
+            "Order",
+            aggregateId,
+            0,
+            [new StoredEvent { EventType = "orders.event", Payload = "second", OccurredAt = occurredAt }]
+        );
+        await outboxStore.AddAsync(
+            new OutboxMessage { Type = "orders.notification", Payload = "second", OccurredAt = occurredAt }
+        );
+        await session.RollbackTransactionAsync();
+        context.ChangeTracker.Clear();
+        (await eventStore.LoadEventsAsync("Order", aggregateId)).Count.ShouldBe(1);
+        (await outboxStore.GetPendingAsync(10, occurredAt)).Count.ShouldBe(1);
+
+        await session.BeginTransactionAsync();
+        await outboxStore.AddAsync(
+            new OutboxMessage { Type = "orders.notification", Payload = "third", OccurredAt = occurredAt }
+        );
+        await Should.ThrowAsync<EventStreamConcurrencyException>(() =>
+            eventStore.AppendEventsAsync(
+                "Order",
+                aggregateId,
+                -1,
+                [new StoredEvent { EventType = "orders.event", Payload = "conflict", OccurredAt = occurredAt }]
+            )
+        );
+        await session.RollbackTransactionAsync();
+        context.ChangeTracker.Clear();
+        (await eventStore.LoadEventsAsync("Order", aggregateId)).Count.ShouldBe(1);
+        (await outboxStore.GetPendingAsync(10, occurredAt)).Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task GivenEventSourcedRepository_WhenSnapshotPolicyIsExplicit_ThenShouldReplaySnapshotAndTail()
+    {
+        // Arrange
+        using SqliteConnection connection = CreateConnection();
+        using TenantTestDbContext context = CreateTenantContext(connection, "tenant-a");
+        context.Database.EnsureCreated();
+        Testing.FixedTestTimeProvider timeProvider = new(new DateTimeOffset(2026, 2, 3, 4, 5, 6, TimeSpan.Zero));
+        EntityFrameworkCoreEventStore<TenantTestDbContext> eventStore = new(context);
+        EntityFrameworkCoreSnapshotRepository<TenantTestDbContext> snapshots = new(
+            context,
+            new Testing.StaticTenantIdAccessor("tenant-a"),
+            timeProvider
+        );
+        DomainEventTypeRegistry registry = new();
+        registry.Register<EfTestEvent>("tests.ef-event");
+        EventSourcedAggregateRepository repository = new(
+            eventStore,
+            new SystemTextJsonProvider(new JsonSerializerOptions()),
+            registry,
+            snapshotRepository: snapshots,
+            options: new EventSourcingOptions { SnapshotPolicy = SnapshotPolicy.Explicit },
+            timeProvider: timeProvider
+        );
+        EfTestAggregate aggregate = new() { Id = Guid.NewGuid() };
+        aggregate.Apply(new EfTestEvent("first"));
+
+        // Act
+        await repository.SaveAggregateAsync(aggregate);
+        await repository.SaveSnapshotAsync(aggregate);
+        aggregate.Apply(new EfTestEvent("second"));
+        await repository.SaveAggregateAsync(aggregate);
+        context.ChangeTracker.Clear();
+        EfTestAggregate loaded = await repository.LoadAggregateAsync<EfTestAggregate>(aggregate.Id);
+
+        // Assert
+        loaded.Value.ShouldBe("second");
+        loaded.Version.ShouldBe(1);
+        context.Set<SnapshotRecord>().AsNoTracking().Count().ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task GivenEntityFrameworkCoreStorage_WhenHealthChecked_ThenShouldReportReachable()
+    {
+        // Arrange
+        using SqliteConnection connection = CreateConnection();
+        using TenantTestDbContext context = CreateTenantContext(connection, "tenant-a");
+        context.Database.EnsureCreated();
+        EntityFrameworkCoreStorageHealthCheck<TenantTestDbContext> healthCheck = new(context);
+
+        // Act
+        HealthCheckResult result = await healthCheck.CheckHealthAsync(new HealthCheckContext());
+
+        // Assert
+        result.Status.ShouldBe(HealthStatus.Healthy);
+    }
+
+    [Fact]
+    public void GivenCarcassDataModel_WhenInspectingEventEntity_ThenShouldUseStreamKeyAndEventIndexes()
+    {
+        // Arrange
+        using SqliteConnection connection = CreateConnection();
+        using TenantTestDbContext context = CreateTenantContext(connection, "tenant-a");
+
+        // Act
+        var eventEntity = context.Model.FindEntityType(typeof(EventRecord))!;
+        string[] keyProperties = eventEntity.FindPrimaryKey()!.Properties.Select(property => property.Name).ToArray();
+        var eventIdIndex = eventEntity.GetIndexes().Single(index => index.Properties.Count == 1 &&
+                                                                     index.Properties[0].Name == nameof(EventRecord.EventId));
+
+        // Assert
+        keyProperties.ShouldBe([nameof(EventRecord.AggregateType), nameof(EventRecord.AggregateId), nameof(EventRecord.Version)]);
+        eventIdIndex.IsUnique.ShouldBeTrue();
     }
 
     [Fact]
@@ -297,7 +507,7 @@ public sealed class EntityFrameworkCoreTenantAndDataTests
         session.HasActiveTransaction.ShouldBeTrue();
         session.TransactionId.ShouldNotBeNull();
         await Should.ThrowAsync<InvalidOperationException>(() => session.BeginTransactionAsync());
-        context.Items.Add(new TenantItem {Id = Guid.NewGuid(), Name = "committed"});
+        context.Items.Add(new TenantItem { Id = Guid.NewGuid(), Name = "committed" });
         await session.SaveChangesAsync();
         await session.CommitTransactionAsync();
 
@@ -308,7 +518,7 @@ public sealed class EntityFrameworkCoreTenantAndDataTests
         context.Items.Count().ShouldBe(1);
 
         await session.BeginTransactionAsync();
-        context.Items.Add(new TenantItem {Id = Guid.NewGuid(), Name = "rolled-back"});
+        context.Items.Add(new TenantItem { Id = Guid.NewGuid(), Name = "rolled-back" });
         await session.SaveChangesAsync();
         await session.RollbackTransactionAsync();
         context.ChangeTracker.Clear();
@@ -322,14 +532,18 @@ public sealed class EntityFrameworkCoreTenantAndDataTests
         using SqliteConnection connection = CreateConnection();
         using TenantTestDbContext context = CreateTenantContext(connection, "tenant-a");
         context.Database.EnsureCreated();
-        EntityFrameworkCoreOutboxStore<TenantTestDbContext> store = new(context);
+        EntityFrameworkCoreOutboxStore<TenantTestDbContext> store = new(
+            context,
+            new Testing.StaticTenantIdAccessor("tenant-a"),
+            new Testing.StaticUserIdAccessor("user-1"),
+            new Testing.StaticCorrelationIdAccessor("correlation-1")
+        );
         DateTime occurredAt = new(2026, 2, 3, 4, 5, 6, DateTimeKind.Utc);
         OutboxMessage message = new()
         {
             Type = "test",
             Payload = "payload",
-            OccurredAt = occurredAt,
-            TenantId = "tenant-a"
+            OccurredAt = occurredAt
         };
         await store.AddAsync(message);
         await store.AddAsync(message);
@@ -344,6 +558,9 @@ public sealed class EntityFrameworkCoreTenantAndDataTests
 
         // Assert
         pending.Count.ShouldBe(1);
+        pending[0].TenantId.ShouldBe("tenant-a");
+        pending[0].UserId.ShouldBe("user-1");
+        pending[0].CorrelationId.ShouldBe("correlation-1");
         beforeRetry.ShouldBeEmpty();
         readyForRetry.Count.ShouldBe(1);
         readyForRetry[0].Attempts.ShouldBe(1);
@@ -409,6 +626,19 @@ public sealed class EntityFrameworkCoreTenantAndDataTests
         connection.Open();
         return connection;
     }
+
+    private sealed class EfTestAggregate : Aggregate
+    {
+        public string? Value { get; set; }
+
+        protected override void When(IDomainEvent @event)
+        {
+            if (@event is EfTestEvent testEvent)
+                Value = testEvent.Value;
+        }
+    }
+
+    private sealed record EfTestEvent(string Value) : IDomainEvent;
 
     private static string tenantIdFromContext(TenantTestDbContext context) => context.CurrentTenantId ?? string.Empty;
 

@@ -28,7 +28,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - Migrated to .NET 11 and the `Carcass.slnx` solution format.
-- Replaced `MediatR` with `MediatR.Contracts` `2.0.1` (Apache-2.0) to keep the `INotification` contract without the `RPL-1.5` implementation package.
 - Centralized package versions in `Directory.Packages.props`, enabled lock files, and enabled `NuGetAudit`.
 - Modernized CI workflows, PowerShell scripts, README, package documentation, and NuGet package metadata.
 - Completed a refactoring and correctness pass across core, data, multitenancy, HTTP, SignalR, and logging modules.

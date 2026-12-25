@@ -31,46 +31,6 @@ namespace Carcass.Core.Extensions;
 /// </summary>
 public static class ByteArrayExtensions
 {
-    /// <summary>
-    ///     Converts the byte array to a lowercase hexadecimal string.
-    /// </summary>
-    /// <param name="bytes">The bytes to convert.</param>
-    /// <returns>The hexadecimal string, or <c>null</c> when <paramref name="bytes" /> is null.</returns>
-    public static string? ToHexString(this byte[]? bytes) =>
-        bytes is null ? null : Convert.ToHexString(bytes).ToLowerInvariant();
-
-    /// <summary>
-    ///     Converts the byte array to a Base64 string.
-    /// </summary>
-    /// <param name="bytes">The bytes to convert.</param>
-    /// <returns>The Base64 string, or <c>null</c> when <paramref name="bytes" /> is null.</returns>
-    public static string? ToBase64String(this byte[]? bytes) =>
-        bytes is null ? null : Convert.ToBase64String(bytes);
-
-    /// <summary>
-    ///     Decodes a Base64 string into bytes.
-    /// </summary>
-    /// <param name="value">The Base64 string to decode.</param>
-    /// <returns>The decoded bytes, or <c>null</c> when <paramref name="value" /> is null.</returns>
-    /// <exception cref="FormatException">Thrown when the input is not a valid Base64 string.</exception>
-    public static byte[]? Base64ToBytes(this string? value) =>
-        value is null ? null : Convert.FromBase64String(value);
-
-    /// <summary>
-    ///     Creates a read-only memory stream from the byte array.
-    /// </summary>
-    /// <param name="bytes">The bytes to wrap.</param>
-    /// <returns>The memory stream, or <c>null</c> when <paramref name="bytes" /> is null.</returns>
-    public static MemoryStream? ToMemoryStream(this byte[]? bytes) =>
-        bytes is null ? null : new MemoryStream(bytes, writable: false);
-
-    /// <summary>
-    ///     Decodes the byte array as UTF-8 text.
-    /// </summary>
-    /// <param name="bytes">The bytes to decode.</param>
-    /// <returns>The decoded string, or <c>null</c> when <paramref name="bytes" /> is null.</returns>
-    public static string? ToUtf8String(this byte[]? bytes) =>
-        bytes is null ? null : Encoding.UTF8.GetString(bytes);
 
     /// <summary>
     ///     Concatenates two byte arrays.
@@ -92,27 +52,4 @@ public static class ByteArrayExtensions
         return result;
     }
 
-    /// <summary>
-    ///     Copies a slice of the byte array.
-    /// </summary>
-    /// <param name="source">The source byte array.</param>
-    /// <param name="offset">The zero-based start offset.</param>
-    /// <param name="length">The number of bytes to copy.</param>
-    /// <returns>A new byte array containing the slice.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="source" /> is null.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">
-    ///     Thrown when <paramref name="offset" /> or <paramref name="length" /> is outside the source bounds.
-    /// </exception>
-    public static byte[] CopySlice(this byte[] source, int offset, int length)
-    {
-        ArgumentNullException.ThrowIfNull(source);
-        ArgumentOutOfRangeException.ThrowIfNegative(offset);
-        ArgumentOutOfRangeException.ThrowIfNegative(length);
-        if (offset > source.Length || length > source.Length - offset)
-            throw new ArgumentOutOfRangeException(nameof(length), length, "The slice exceeds the source length.");
-
-        byte[] result = new byte[length];
-        Buffer.BlockCopy(source, offset, result, 0, length);
-        return result;
-    }
 }

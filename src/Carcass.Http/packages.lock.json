@@ -43,7 +43,7 @@
       "carcass.logging": {
         "type": "Project",
         "dependencies": {
-          "Carcass.Core": "[1.0.0, )"
+          "Carcass.Core": "[3.0.0, )"
         }
       }
     }

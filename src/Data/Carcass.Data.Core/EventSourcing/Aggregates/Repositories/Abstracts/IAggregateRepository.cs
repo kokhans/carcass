@@ -81,4 +81,16 @@ public interface IAggregateRepository
         TAggregate aggregate,
         CancellationToken cancellationToken = default
     ) where TAggregate : Aggregate, new();
+
+    /// <summary>
+    ///     Writes an aggregate snapshot explicitly when snapshots are enabled.
+    /// </summary>
+    /// <typeparam name="TAggregate">The aggregate type.</typeparam>
+    /// <param name="aggregate">The aggregate to snapshot.</param>
+    /// <param name="cancellationToken">A cancellation token.</param>
+    /// <returns>A task representing the operation.</returns>
+    Task SaveSnapshotAsync<TAggregate>(
+        TAggregate aggregate,
+        CancellationToken cancellationToken = default
+    ) where TAggregate : Aggregate, new();
 }

@@ -1,4 +1,11 @@
 ﻿<Solution>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/Carcass.Benchmarks/Carcass.Benchmarks.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/Carcass.AotSmoke/Carcass.AotSmoke.csproj" />
+    <Project Path="samples/Carcass.Sample.Orders/Carcass.Sample.Orders.csproj" />
+  </Folder>
   <Folder Name="/scripts/">
     <File Path="scripts/NuGetPackAndPublish.ps1" />
   </Folder>
@@ -27,16 +34,20 @@
     <Project Path="tests/Carcass.Logging.UnitTests/Carcass.Logging.UnitTests.csproj" />
     <Project Path="tests/Carcass.Metadata.UnitTests/Carcass.Metadata.UnitTests.csproj" />
     <Project Path="tests/Carcass.OpenApi.UnitTests/Carcass.OpenApi.UnitTests.csproj" />
+    <Project Path="tests/Carcass.Sample.Orders.UnitTests/Carcass.Sample.Orders.UnitTests.csproj" />
     <Project Path="tests/Carcass.SignalR.UnitTests/Carcass.SignalR.UnitTests.csproj" />
     <Project Path="tests/Carcass.Testing/Carcass.Testing.csproj" />
   </Folder>
   <Folder Name="/tests/Data/">
     <Project Path="tests/Data/Carcass.Data.Core.UnitTests/Carcass.Data.Core.UnitTests.csproj" />
-    <Project Path="tests/Data/Carcass.Data.EntityFrameworkCore.UnitTests/Carcass.Data.EntityFrameworkCore.UnitTests.csproj" />
+    <Project
+      Path="tests/Data/Carcass.Data.EntityFrameworkCore.UnitTests/Carcass.Data.EntityFrameworkCore.UnitTests.csproj" />
     <Project Path="tests/Data/Carcass.Data.MongoDb.UnitTests/Carcass.Data.MongoDb.UnitTests.csproj" />
   </Folder>
   <Folder Name="/tests/Multitenancy/">
-    <Project Path="tests/Multitenancy/Carcass.Multitenancy.AspNetCore.UnitTests/Carcass.Multitenancy.AspNetCore.UnitTests.csproj" />
-    <Project Path="tests/Multitenancy/Carcass.Multitenancy.Core.UnitTests/Carcass.Multitenancy.Core.UnitTests.csproj" />
+    <Project
+      Path="tests/Multitenancy/Carcass.Multitenancy.AspNetCore.UnitTests/Carcass.Multitenancy.AspNetCore.UnitTests.csproj" />
+    <Project
+      Path="tests/Multitenancy/Carcass.Multitenancy.Core.UnitTests/Carcass.Multitenancy.Core.UnitTests.csproj" />
   </Folder>
 </Solution>

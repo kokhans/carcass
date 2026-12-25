@@ -204,7 +204,7 @@ public abstract class EntityFrameworkCoreDbContext<TDbContext> : DbContext, ITen
         modelBuilder.ApplyCarcassDataModel();
         modelBuilder.ApplyIsDeletedQueryFilter();
         modelBuilder.ApplyTenantQueryFilter(this);
-        if (TenantDataOptions is {IsolationMode: TenantIsolationMode.SchemaPerTenant, SchemaName: not null} tenantOptions &&
+        if (TenantDataOptions is { IsolationMode: TenantIsolationMode.SchemaPerTenant, SchemaName: not null } tenantOptions &&
             !string.IsNullOrWhiteSpace(tenantOptions.SchemaName))
             modelBuilder.HasDefaultSchema(tenantOptions.SchemaName);
     }

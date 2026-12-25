@@ -20,6 +20,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Linq.Expressions;
 using Carcass.Core;
 using Carcass.Core.Accessors.TenantId.Abstracts;
 using Carcass.Core.Accessors.UserId.Abstracts;
@@ -36,7 +37,7 @@ namespace Carcass.Data.MongoDb.Sessions;
 ///     Represents a session for interacting with a MongoDB database, providing
 ///     functionality for transactions and CRUD operations.
 /// </summary>
-public sealed partial class MongoDbSession : IMongoDbSession
+public sealed class MongoDbSession : IMongoDbSession
 {
     private readonly MongoClient _mongoClient;
     private readonly IMongoDatabase _mongoDatabase;
@@ -186,6 +187,411 @@ public sealed partial class MongoDbSession : IMongoDbSession
         {
             ClearTransactionState(session);
         }
+    }
+
+    private async Task<IAsyncCursor<TDocument>> FindAsync<TDocument>(
+        IMongoCollection<TDocument> collection,
+        FilterDefinition<TDocument> filter,
+        CancellationToken cancellationToken
+    ) where TDocument : class, IIdentifiableDocument
+    {
+        if (_clientSessionHandle is not null)
+            return await collection.FindAsync(_clientSessionHandle, filter, cancellationToken: cancellationToken);
+
+        return await collection.FindAsync(filter, cancellationToken: cancellationToken);
+    }
+
+    private async Task<long> CountDocumentsAsync<TDocument>(
+        IMongoCollection<TDocument> collection,
+        FilterDefinition<TDocument> filter,
+        CancellationToken cancellationToken
+    ) where TDocument : class, IIdentifiableDocument
+    {
+        if (_clientSessionHandle is not null)
+            return await collection.CountDocumentsAsync(
+                _clientSessionHandle,
+                filter,
+                cancellationToken: cancellationToken
+            );
+
+        return await collection.CountDocumentsAsync(filter, cancellationToken: cancellationToken);
+    }
+
+    /// <summary>
+    ///     Retrieves a document of a specified type from a MongoDB collection by its string identifier.
+    /// </summary>
+    public async Task<TDocument?> GetByIdAsync<TDocument>(
+        string collectionName,
+        string id,
+        CancellationToken cancellationToken = default
+    ) where TDocument : class, IIdentifiableDocument
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        ArgumentVerifier.NotNull(collectionName);
+        ArgumentVerifier.NotNull(id);
+
+        if (!ObjectId.TryParse(id, out ObjectId objectId))
+            throw new ArgumentException($"Invalid MongoDB ObjectId: '{id}'.", nameof(id));
+
+        return await GetByIdAsync<TDocument>(collectionName, objectId, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Retrieves a document of the specified type from the default collection by its string identifier.
+    /// </summary>
+    public async Task<TDocument?> GetByIdAsync<TDocument>(string id, CancellationToken cancellationToken = default)
+        where TDocument : class, IIdentifiableDocument
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        ArgumentVerifier.NotNull(id);
+
+        return await GetByIdAsync<TDocument>(typeof(TDocument).Name, id, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Retrieves a document of the specified type by its <see cref="ObjectId" /> from the given collection.
+    /// </summary>
+    public async Task<TDocument?> GetByIdAsync<TDocument>(
+        string collectionName,
+        ObjectId id,
+        CancellationToken cancellationToken = default
+    ) where TDocument : class, IIdentifiableDocument
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        ArgumentVerifier.NotNull(collectionName);
+        ArgumentVerifier.NotDefault(id);
+
+        FilterDefinition<TDocument> filterDefinition = Builders<TDocument>.Filter.Eq(d => d.Id, id);
+
+        if (IsSoftDeletable<TDocument>())
+            filterDefinition &= Builders<TDocument>.Filter.Eq(nameof(ISoftDeletableDocument.IsDeleted), false);
+        ApplyTenantFilter(ref filterDefinition, collectionName);
+
+        IMongoCollection<TDocument> collection =
+            _mongoDatabase.GetCollection<TDocument>(GetCollectionName(collectionName));
+        using IAsyncCursor<TDocument> cursor = await FindAsync(collection, filterDefinition, cancellationToken);
+
+        return await cursor.SingleOrDefaultAsync(cancellationToken);
+    }
+
+    /// <summary>
+    ///     Retrieves a document of the specified type by its <see cref="ObjectId" /> from the default collection.
+    /// </summary>
+    public async Task<TDocument?> GetByIdAsync<TDocument>(ObjectId id, CancellationToken cancellationToken = default)
+        where TDocument : class, IIdentifiableDocument
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        ArgumentVerifier.NotDefault(id);
+
+        return await GetByIdAsync<TDocument>(typeof(TDocument).Name, id, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Executes a query against the specified MongoDB collection.
+    /// </summary>
+    public async Task<IList<TDocument>> QueryAsync<TDocument>(
+        string collectionName,
+        Expression<Func<TDocument, bool>>? filter = null,
+        CancellationToken cancellationToken = default
+    ) where TDocument : class, IIdentifiableDocument
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        ArgumentVerifier.NotNull(collectionName);
+
+        IMongoCollection<TDocument> collection =
+            _mongoDatabase.GetCollection<TDocument>(GetCollectionName(collectionName));
+
+        FilterDefinition<TDocument> filterDefinition = Builders<TDocument>.Filter.Empty;
+
+        if (IsSoftDeletable<TDocument>())
+            filterDefinition &= Builders<TDocument>.Filter.Eq(nameof(ISoftDeletableDocument.IsDeleted), false);
+        ApplyTenantFilter(ref filterDefinition, collectionName);
+
+        if (filter is not null)
+            filterDefinition &= filter;
+
+        using IAsyncCursor<TDocument> cursor = await FindAsync(collection, filterDefinition, cancellationToken);
+
+        return await cursor.ToListAsync(cancellationToken);
+    }
+
+    /// <summary>
+    ///     Executes a query against the default collection for the document type.
+    /// </summary>
+    public async Task<IList<TDocument>> QueryAsync<TDocument>(
+        Expression<Func<TDocument, bool>>? filter = null,
+        CancellationToken cancellationToken = default
+    ) where TDocument : class, IIdentifiableDocument
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return await QueryAsync(typeof(TDocument).Name, filter, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Counts the number of documents in a MongoDB collection based on the specified filter.
+    /// </summary>
+    public async Task<long> CountAsync<TDocument>(
+        string collectionName,
+        Expression<Func<TDocument, bool>>? filter = null,
+        CancellationToken cancellationToken = default
+    ) where TDocument : class, IIdentifiableDocument
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        ArgumentVerifier.NotNull(collectionName);
+
+        FilterDefinition<TDocument> filterDefinition = Builders<TDocument>.Filter.Empty;
+
+        if (IsSoftDeletable<TDocument>())
+            filterDefinition &= Builders<TDocument>.Filter.Eq(nameof(ISoftDeletableDocument.IsDeleted), false);
+        ApplyTenantFilter(ref filterDefinition, collectionName);
+
+        if (filter is not null)
+            filterDefinition &= filter;
+
+        IMongoCollection<TDocument> collection =
+            _mongoDatabase.GetCollection<TDocument>(GetCollectionName(collectionName));
+
+        return await CountDocumentsAsync(collection, filterDefinition, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Counts the number of documents in the default collection matching the specified filter.
+    /// </summary>
+    public async Task<long> CountAsync<TDocument>(
+        Expression<Func<TDocument, bool>>? filter = null,
+        CancellationToken cancellationToken = default
+    ) where TDocument : class, IIdentifiableDocument
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return await CountAsync(typeof(TDocument).Name, filter, cancellationToken);
+    }
+
+    private async Task InsertOneAsync<TDocument>(
+        IMongoCollection<TDocument> collection,
+        TDocument document,
+        CancellationToken cancellationToken
+    ) where TDocument : class, IIdentifiableDocument
+    {
+        if (_clientSessionHandle is not null)
+            await collection.InsertOneAsync(_clientSessionHandle, document, null, cancellationToken);
+        else
+            await collection.InsertOneAsync(document, null, cancellationToken);
+    }
+
+    private async Task<ReplaceOneResult> ReplaceOneAsync<TDocument>(
+        IMongoCollection<TDocument> collection,
+        FilterDefinition<TDocument> filter,
+        TDocument document,
+        CancellationToken cancellationToken
+    ) where TDocument : class, IIdentifiableDocument
+    {
+        if (_clientSessionHandle is not null)
+            return await collection.ReplaceOneAsync(
+                _clientSessionHandle,
+                filter,
+                document,
+                cancellationToken: cancellationToken
+            );
+
+        return await collection.ReplaceOneAsync(filter, document, cancellationToken: cancellationToken);
+    }
+
+    private async Task<DeleteResult> DeleteOneAsync<TDocument>(
+        IMongoCollection<TDocument> collection,
+        FilterDefinition<TDocument> filter,
+        CancellationToken cancellationToken
+    ) where TDocument : class, IIdentifiableDocument
+    {
+        if (_clientSessionHandle is not null)
+            return await collection.DeleteOneAsync(_clientSessionHandle, filter, cancellationToken: cancellationToken);
+
+        return await collection.DeleteOneAsync(filter, cancellationToken: cancellationToken);
+    }
+
+    /// <summary>
+    ///     Ensures an index exists for a collection.
+    /// </summary>
+    public async Task EnsureIndexAsync<TDocument>(
+        string collectionName,
+        IndexKeysDefinition<TDocument> keys,
+        CreateIndexOptions? options = null,
+        CancellationToken cancellationToken = default
+    ) where TDocument : class, IIdentifiableDocument
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        ArgumentVerifier.NotNull(collectionName);
+        ArgumentVerifier.NotNull(keys);
+
+        IMongoCollection<TDocument> collection =
+            _mongoDatabase.GetCollection<TDocument>(GetCollectionName(collectionName));
+        await collection.Indexes.CreateOneAsync(
+            new CreateIndexModel<TDocument>(keys, options),
+            null,
+            cancellationToken
+        );
+    }
+
+    /// <summary>
+    ///     Asynchronously creates a document in the specified collection within the MongoDB database.
+    /// </summary>
+    public async Task CreateAsync<TDocument>(
+        string collectionName,
+        TDocument document,
+        CancellationToken cancellationToken = default
+    ) where TDocument : class, IIdentifiableDocument
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        ArgumentVerifier.NotNull(collectionName);
+        ArgumentVerifier.NotNull(document);
+
+        PrepareCreate(document);
+        IMongoCollection<TDocument> collection =
+            _mongoDatabase.GetCollection<TDocument>(GetCollectionName(collectionName));
+        await InsertOneAsync(collection, document, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Asynchronously creates a document of the specified type in the default collection.
+    /// </summary>
+    public async Task CreateAsync<TDocument>(TDocument document, CancellationToken cancellationToken = default)
+        where TDocument : class, IIdentifiableDocument
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        ArgumentVerifier.NotNull(document);
+
+        await CreateAsync(typeof(TDocument).Name, document, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Updates an existing document in the specified collection.
+    /// </summary>
+    public async Task UpdateAsync<TDocument>(
+        string collectionName,
+        TDocument document,
+        CancellationToken cancellationToken = default
+    ) where TDocument : class, IIdentifiableDocument
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        ArgumentVerifier.NotNull(collectionName);
+        ArgumentVerifier.NotNull(document);
+
+        PrepareUpdate(document);
+        IMongoCollection<TDocument> collection =
+            _mongoDatabase.GetCollection<TDocument>(GetCollectionName(collectionName));
+        FilterDefinition<TDocument> filterDefinition = Builders<TDocument>.Filter.Eq(d => d.Id, document.Id);
+        ApplyTenantFilter(ref filterDefinition, collectionName);
+        ReplaceOneResult result = await ReplaceOneAsync(collection, filterDefinition, document, cancellationToken);
+        if (result.MatchedCount == 0)
+            throw new InvalidOperationException(
+                $"Document with id '{document.Id}' was not found in collection '{collectionName}'."
+            );
+    }
+
+    /// <summary>
+    ///     Updates an existing document of the specified type in the default collection.
+    /// </summary>
+    public async Task UpdateAsync<TDocument>(TDocument document, CancellationToken cancellationToken = default)
+        where TDocument : class, IIdentifiableDocument
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        ArgumentVerifier.NotNull(document);
+
+        await UpdateAsync(typeof(TDocument).Name, document, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Deletes a document of the specified type from the MongoDB collection using its string identifier.
+    /// </summary>
+    public async Task DeleteAsync<TDocument>(
+        string collectionName,
+        string id,
+        CancellationToken cancellationToken = default
+    ) where TDocument : class, IIdentifiableDocument
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        ArgumentVerifier.NotNull(collectionName);
+        ArgumentVerifier.NotNull(id);
+
+        if (!ObjectId.TryParse(id, out ObjectId objectId))
+            throw new ArgumentException($"Invalid MongoDB ObjectId: '{id}'.", nameof(id));
+
+        await DeleteAsync<TDocument>(collectionName, objectId, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Deletes a document of the specified type from the default collection using its unique identifier.
+    /// </summary>
+    public async Task DeleteAsync<TDocument>(string id, CancellationToken cancellationToken = default)
+        where TDocument : class, IIdentifiableDocument
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        ArgumentVerifier.NotNull(id);
+
+        await DeleteAsync<TDocument>(typeof(TDocument).Name, id, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Deletes a document from the specified MongoDB collection.
+    /// </summary>
+    public async Task DeleteAsync<TDocument>(
+        string collectionName,
+        ObjectId id,
+        CancellationToken cancellationToken = default
+    ) where TDocument : class, IIdentifiableDocument
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        ArgumentVerifier.NotNull(collectionName);
+        ArgumentVerifier.NotDefault(id);
+
+        if (IsSoftDeletable<TDocument>())
+        {
+            TDocument? document = await GetByIdAsync<TDocument>(collectionName, id, cancellationToken);
+            if (document is null)
+                return;
+
+            ((ISoftDeletableDocument) document).IsDeleted = true;
+            await UpdateAsync(collectionName, document, cancellationToken);
+
+            return;
+        }
+
+        IMongoCollection<TDocument> collection =
+            _mongoDatabase.GetCollection<TDocument>(GetCollectionName(collectionName));
+        FilterDefinition<TDocument> deleteFilter = Builders<TDocument>.Filter.Eq(d => d.Id, id);
+        ApplyTenantFilter(ref deleteFilter, collectionName);
+        DeleteResult result = await DeleteOneAsync(collection, deleteFilter, cancellationToken);
+        if (result.DeletedCount == 0)
+            throw new InvalidOperationException(
+                $"Document with id '{id}' was not found in collection '{collectionName}'."
+            );
+    }
+
+    /// <summary>
+    ///     Asynchronously deletes a document of the specified type from the default collection by its <see cref="ObjectId" />.
+    /// </summary>
+    public async Task DeleteAsync<TDocument>(ObjectId id, CancellationToken cancellationToken = default)
+        where TDocument : class, IIdentifiableDocument
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        ArgumentVerifier.NotDefault(id);
+
+        await DeleteAsync<TDocument>(typeof(TDocument).Name, id, cancellationToken);
     }
 
     private static bool IsSoftDeletable<TDocument>() where TDocument : class, IIdentifiableDocument =>

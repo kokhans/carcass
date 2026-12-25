@@ -39,41 +39,6 @@ public static class ObjectExtensions
         EqualityComparer<T>.Default.Equals(value, default!);
 
     /// <summary>
-    ///     Determines whether the object is null.
-    /// </summary>
-    /// <param name="value">The object to inspect.</param>
-    /// <returns><c>true</c> when the object is null; otherwise, <c>false</c>.</returns>
-    public static bool IsNull(this object? value) =>
-        value is null;
-
-    /// <summary>
-    ///     Determines whether the object is not null.
-    /// </summary>
-    /// <param name="value">The object to inspect.</param>
-    /// <returns><c>true</c> when the object is not null; otherwise, <c>false</c>.</returns>
-    public static bool IsNotNull(this object? value) =>
-        value is not null;
-
-    /// <summary>
-    ///     Determines whether two references point to the same object.
-    /// </summary>
-    /// <param name="value">The first object.</param>
-    /// <param name="other">The second object.</param>
-    /// <returns><c>true</c> when both references point to the same object; otherwise, <c>false</c>.</returns>
-    public static bool IsSameReferenceAs(this object? value, object? other) =>
-        ReferenceEquals(value, other);
-
-    /// <summary>
-    ///     Returns a fallback value when the object is null.
-    /// </summary>
-    /// <typeparam name="T">The reference type.</typeparam>
-    /// <param name="value">The value to inspect.</param>
-    /// <param name="defaultValue">The fallback value.</param>
-    /// <returns>The original value when not null; otherwise, <paramref name="defaultValue" />.</returns>
-    public static T DefaultIfNull<T>(this T? value, T defaultValue) where T : class =>
-        value ?? defaultValue;
-
-    /// <summary>
     ///     Executes an action when the reference value is not null.
     /// </summary>
     /// <typeparam name="T">The reference type.</typeparam>
@@ -256,56 +221,6 @@ public static class ObjectExtensions
     }
 
     /// <summary>
-    ///     Determines whether the value is contained in the specified values.
-    /// </summary>
-    /// <typeparam name="T">The type of values.</typeparam>
-    /// <param name="value">The value to locate.</param>
-    /// <param name="values">The candidate values.</param>
-    /// <returns><c>true</c> when the value equals any candidate; otherwise, <c>false</c>.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="values" /> is null.</exception>
-    public static bool IsIn<T>(this T value, params T[] values)
-    {
-        ArgumentNullException.ThrowIfNull(values);
-
-        EqualityComparer<T> comparer = EqualityComparer<T>.Default;
-        foreach (T candidate in values)
-        {
-            if (comparer.Equals(value, candidate))
-                return true;
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    ///     Determines whether the value is not contained in the specified values.
-    /// </summary>
-    /// <typeparam name="T">The type of values.</typeparam>
-    /// <param name="value">The value to locate.</param>
-    /// <param name="values">The candidate values.</param>
-    /// <returns><c>true</c> when the value equals no candidate; otherwise, <c>false</c>.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="values" /> is null.</exception>
-    public static bool IsNotIn<T>(this T value, params T[] values) =>
-        !value.IsIn(values);
-
-    /// <summary>
-    ///     Attempts to cast the object to the specified type.
-    /// </summary>
-    /// <typeparam name="T">The target type.</typeparam>
-    /// <param name="value">The object to cast.</param>
-    /// <returns>The cast value when compatible; otherwise, the default value.</returns>
-    public static T? As<T>(this object? value) =>
-        value is T typed ? typed : default;
-
-    /// <summary>
-    ///     Converts the object to a string or returns an empty string when it is null.
-    /// </summary>
-    /// <param name="value">The object to convert.</param>
-    /// <returns>The string representation or an empty string.</returns>
-    public static string ToNullString(this object? value) =>
-        value?.ToString() ?? string.Empty;
-
-    /// <summary>
     ///     Executes an action when the object is null.
     /// </summary>
     /// <param name="value">The object to inspect.</param>
@@ -340,12 +255,4 @@ public static class ObjectExtensions
         return value is null ? selector() : fallback;
     }
 
-    /// <summary>
-    ///     Creates an array containing the single value.
-    /// </summary>
-    /// <typeparam name="T">The type of the value.</typeparam>
-    /// <param name="value">The value to wrap.</param>
-    /// <returns>An array containing the value.</returns>
-    public static T[] ToSingleArray<T>(this T value) =>
-        [value];
 }

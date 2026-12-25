@@ -86,39 +86,6 @@ public static class CharExtensions
     }
 
     /// <summary>
-    ///     Determines whether the character is an ASCII letter.
-    /// </summary>
-    /// <param name="value">The character to inspect.</param>
-    /// <returns><c>true</c> when the character is A through Z or a through z; otherwise, <c>false</c>.</returns>
-    public static bool IsAsciiLetter(this char value) =>
-        value is >= 'A' and <= 'Z' or >= 'a' and <= 'z';
-
-    /// <summary>
-    ///     Determines whether the character is an ASCII digit.
-    /// </summary>
-    /// <param name="value">The character to inspect.</param>
-    /// <returns><c>true</c> when the character is 0 through 9; otherwise, <c>false</c>.</returns>
-    public static bool IsAsciiDigit(this char value) =>
-        value is >= '0' and <= '9';
-
-    /// <summary>
-    ///     Determines whether the character is an ASCII letter or digit.
-    /// </summary>
-    /// <param name="value">The character to inspect.</param>
-    /// <returns><c>true</c> when the character is alphanumeric ASCII; otherwise, <c>false</c>.</returns>
-    public static bool IsAsciiLetterOrDigit(this char value) =>
-        value.IsAsciiLetter() || value.IsAsciiDigit();
-
-    /// <summary>
-    ///     Determines whether the character is an ASCII hexadecimal digit.
-    /// </summary>
-    /// <param name="value">The character to inspect.</param>
-    /// <returns><c>true</c> when the character is a hexadecimal digit; otherwise, <c>false</c>.</returns>
-    public static bool IsHexDigit(this char value) =>
-        value.IsAsciiDigit() ||
-        value is >= 'A' and <= 'F' or >= 'a' and <= 'f';
-
-    /// <summary>
     ///     Determines whether the character is a vowel.
     /// </summary>
     /// <param name="value">The character to inspect.</param>
@@ -132,19 +99,6 @@ public static class CharExtensions
     /// <param name="value">The character to inspect.</param>
     /// <returns><c>true</c> when the character is an ASCII consonant; otherwise, <c>false</c>.</returns>
     public static bool IsConsonant(this char value) =>
-        value.IsAsciiLetter() && !value.IsVowel();
+        char.IsAsciiLetter(value) && !value.IsVowel();
 
-    /// <summary>
-    ///     Repeats the character the specified number of times.
-    /// </summary>
-    /// <param name="value">The character to repeat.</param>
-    /// <param name="count">The number of repetitions.</param>
-    /// <returns>A string containing the repeated character.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="count" /> is negative.</exception>
-    public static string Repeat(this char value, int count)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(count);
-
-        return new string(value, count);
-    }
 }

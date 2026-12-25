@@ -83,7 +83,7 @@ public sealed class ModelBuilderExtensionsTests
             .Options;
         using FilterDbContext context = new(options);
         context.Database.EnsureCreated();
-        context.SoftEntities.Add(new SoftEntity {Id = Guid.NewGuid(), IsDeleted = true});
+        context.SoftEntities.Add(new SoftEntity { Id = Guid.NewGuid(), IsDeleted = true });
         context.SaveChanges();
 
         // Act

@@ -131,22 +131,6 @@ public static class DateTimeOffsetExtensions
         !value.IsWeekend();
 
     /// <summary>
-    ///     Converts the date and time to a date-only value.
-    /// </summary>
-    /// <param name="value">The date and time to convert.</param>
-    /// <returns>The date portion in the represented offset.</returns>
-    public static DateOnly ToDateOnly(this DateTimeOffset value) =>
-        DateOnly.FromDateTime(value.DateTime);
-
-    /// <summary>
-    ///     Converts the date and time to a time-only value.
-    /// </summary>
-    /// <param name="value">The date and time to convert.</param>
-    /// <returns>The time portion in the represented offset.</returns>
-    public static TimeOnly ToTimeOnly(this DateTimeOffset value) =>
-        TimeOnly.FromDateTime(value.DateTime);
-
-    /// <summary>
     ///     Determines whether two values fall on the same day.
     /// </summary>
     /// <param name="value">The first value.</param>

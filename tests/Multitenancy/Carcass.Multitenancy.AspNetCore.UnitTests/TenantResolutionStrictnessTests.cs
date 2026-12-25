@@ -47,7 +47,7 @@ public sealed class TenantResolutionStrictnessTests
                 new StaticStrategy("tenant-b")
             ],
             new SingleTenantStore(),
-            new TenantResolutionOptions {RejectConflictingTenants = true}
+            new TenantResolutionOptions { RejectConflictingTenants = true }
         );
 
         // Act & Assert
@@ -64,7 +64,7 @@ public sealed class TenantResolutionStrictnessTests
         TenantProvider<Testing.TestTenant> provider = new(
             [new StaticStrategy(null)],
             new SingleTenantStore(),
-            new TenantResolutionOptions {RequireTenant = true}
+            new TenantResolutionOptions { RequireTenant = true }
         );
 
         // Act & Assert
@@ -77,8 +77,8 @@ public sealed class TenantResolutionStrictnessTests
         // Arrange
         TenantProvider<Testing.TestTenant> provider = new(
             [new StaticStrategy("tenant-a")],
-            new SingleTenantStore {IsActive = false},
-            new TenantResolutionOptions {RequireTenant = true}
+            new SingleTenantStore { IsActive = false },
+            new TenantResolutionOptions { RequireTenant = true }
         );
 
         // Act & Assert
@@ -97,7 +97,7 @@ public sealed class TenantResolutionStrictnessTests
                 continued = true;
                 return Task.CompletedTask;
             },
-            new TenantResolutionOptions {RequireTenant = true}
+            new TenantResolutionOptions { RequireTenant = true }
         );
         TenantProvider<Testing.TestTenant> provider = new(
             new StaticStrategy(null),
@@ -133,7 +133,7 @@ public sealed class TenantResolutionStrictnessTests
         TenantProvider<Testing.TestTenant> provider = new(
             [new StaticStrategy("tenant-a"), new StaticStrategy("tenant-b")],
             new SingleTenantStore(),
-            new TenantResolutionOptions {RejectConflictingTenants = true}
+            new TenantResolutionOptions { RejectConflictingTenants = true }
         );
         Carcass.Multitenancy.Core.Accessors.TenantAccessor<Testing.TestTenant> accessor = new();
 

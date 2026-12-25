@@ -20,9 +20,19 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-namespace Carcass.Data.Core.EventSourcing.DomainEvents.Abstracts;
+namespace Carcass.Core.Notifications;
 
 /// <summary>
-///     Represents the base interface for a domain event used within an event-sourced system.
+///     Handles notifications of the specified type.
 /// </summary>
-public interface IDomainEvent;
+/// <typeparam name="TNotification">The type of notification to handle.</typeparam>
+public interface INotificationHandler<in TNotification> where TNotification : INotification
+{
+    /// <summary>
+    ///     Handles the specified notification.
+    /// </summary>
+    /// <param name="notification">The notification to handle.</param>
+    /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
+    /// <returns>A task that represents the asynchronous handling operation.</returns>
+    Task HandleAsync(TNotification notification, CancellationToken cancellationToken = default);
+}

@@ -96,7 +96,7 @@ public static class EntityEntryExtensions
         };
 
         bool isSoftDeleted = entityEntry.State == EntityState.Modified
-                             && entityEntry.Entity is ISoftDeletable<Guid> {IsDeleted: true};
+                             && entityEntry.Entity is ISoftDeletable<Guid> { IsDeleted: true };
 
         switch (entityEntry.State)
         {

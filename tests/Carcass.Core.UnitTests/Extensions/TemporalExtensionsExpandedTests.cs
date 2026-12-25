@@ -50,7 +50,7 @@ public sealed class TemporalExtensionsExpandedTests
         DateTime weekday = new(2026, 2, 20);
 
         // When & Then
-        leapDay.IsLeapYear().ShouldBeTrue();
+        DateTime.IsLeapYear(leapDay.Year).ShouldBeTrue();
         leapDay.IsLeapDay().ShouldBeTrue();
         leapDay.IsFirstDayOfMonth().ShouldBeFalse();
         endOfMonth.IsLastDayOfMonth().ShouldBeTrue();
@@ -93,7 +93,7 @@ public sealed class TemporalExtensionsExpandedTests
         DateTime value = new(2026, 2, 18, 12, 0, 0, DateTimeKind.Utc);
 
         // When & Then
-        value.ToDateOnly().ShouldBe(new DateOnly(2026, 2, 18));
+        DateOnly.FromDateTime(value).ShouldBe(new DateOnly(2026, 2, 18));
         unixEpoch.ToUnixTimeSeconds().ShouldBe(0);
         unixEpoch.ToUnixTimeMilliseconds().ShouldBe(0);
         value.ToUnixTimeSeconds().ShouldBeGreaterThan(0);
@@ -127,8 +127,8 @@ public sealed class TemporalExtensionsExpandedTests
             new DateTimeOffset(2026, 12, 31, 23, 59, 59, TimeSpan.FromHours(2)).AddTicks(9_999_999)
         );
         value.IsWeekday().ShouldBeTrue();
-        value.ToDateOnly().ShouldBe(new DateOnly(2026, 2, 18));
-        value.ToTimeOnly().ShouldBe(new TimeOnly(14, 35, 22));
+        DateOnly.FromDateTime(value.DateTime).ShouldBe(new DateOnly(2026, 2, 18));
+        TimeOnly.FromDateTime(value.DateTime).ShouldBe(new TimeOnly(14, 35, 22));
     }
 
     [Fact]
@@ -145,7 +145,7 @@ public sealed class TemporalExtensionsExpandedTests
         value.IsWeekday().ShouldBeTrue();
         value.IsFirstDayOfMonth().ShouldBeFalse();
         value.IsLastDayOfMonth().ShouldBeFalse();
-        value.DaysInMonth().ShouldBe(28);
+        DateTime.DaysInMonth(value.Year, value.Month).ShouldBe(28);
     }
 
     [Fact]

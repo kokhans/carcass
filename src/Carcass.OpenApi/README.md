@@ -75,6 +75,7 @@ services.AddCarcassOpenApi(options =>
 | `TenantHeaderName`         | `X-Tenant-Id`      | Tenant header name.                                                        |
 | `IncludeCorrelationHeader` | `true`             | Adds the correlation header parameter to operations.                       |
 | `CorrelationHeaderName`    | `X-Correlation-Id` | Correlation header name.                                                   |
+| `IncludeFailureResponses`  | `true`             | Adds validation and domain failure response schemas and examples.          |
 | `Documents`                | Empty              | Versioned documents; empty generates one document from the default values. |
 | `Ui`                       | `/openapi/ui`      | Lightweight UI options.                                                    |
 
@@ -86,7 +87,8 @@ Each document option supports `Name`, `Title`, `Version`, `Description`, and `In
 - XML documentation supplies operation summaries, remarks, parameter descriptions, and response descriptions when XML documentation files are available.
 - `[Obsolete]` methods and schemas are marked deprecated.
 - `CarcassDocumentTransformer` sets document info and security metadata.
-- `CarcassOperationTransformer` adds tenant and correlation header parameters, XML documentation, deprecation flags, and binary or server-sent event media types.
+- `CarcassOperationTransformer` adds tenant and correlation header parameters, XML documentation, deprecation flags, binary or server-sent event media types, and 400, 409, and 422 `application/problem+json` failure responses for affected operations when `IncludeFailureResponses` is enabled.
+- `ProblemDetailsSchemaFactory` adds reusable `ValidationProblemDetails` and `DomainProblemDetails` component schemas with examples that match the HTTP problem mapping, including the `code`, `errors`, `traceId`, and `correlationId` extensions.
 - `CarcassSchemaTransformer` describes `Result<T>`, `ProblemDetails`, paged results, enums, strongly typed identifiers, unions, and binary payloads.
 - `OpenApiSchemaConventions` creates deterministic schema reference IDs such as `ResultOfOrder`, `PagedResultOfOrder`, and `OrderIdArray`.
 - Custom document, operation, and schema transformer hooks run after the built-in transformations.
@@ -104,9 +106,5 @@ Set `GenerateDocumentationFile` in the application project and leave `IncludeXml
 - The built-in UI is a document index and does not bundle an interactive API explorer.
 - Schema conventions rely on ASP.NET Core OpenAPI metadata. Controllers and minimal API endpoints must expose response metadata for response schemas.
 - XML documentation is only available when the application produces XML documentation files.
-- OpenAPI endpoints are provided by ASP.NET Core OpenAPI; Carcass adds conventions, transformers, XML documentation, and the document index UI.
-
-## Related Packages
-
-- [Carcass.Http](../Carcass.Http/README.md)
-- [Packages and Dependency Injection](../../docs/packages.md)
+- OpenAPI endpoints are provided by ASP.NET Core OpenAPI; Carcass adds conventions, transformers, XML documentation, failure response schemas, and the document index UI.
+- The `IncludeFailureResponses` option controls whether generated failure responses are added to operations.

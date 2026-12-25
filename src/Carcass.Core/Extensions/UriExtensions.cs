@@ -46,19 +46,6 @@ public static class UriExtensions
     }
 
     /// <summary>
-    ///     Returns the URI query string without the leading question mark.
-    /// </summary>
-    /// <param name="uri">The URI to inspect.</param>
-    /// <returns>The query string without the leading question mark.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="uri" /> is null.</exception>
-    public static string GetQueryString(this Uri uri)
-    {
-        ArgumentNullException.ThrowIfNull(uri);
-
-        return uri.Query.TrimStart('?');
-    }
-
-    /// <summary>
     ///     Parses URI query parameters into a read-only dictionary.
     /// </summary>
     /// <param name="uri">The URI to inspect.</param>
@@ -69,7 +56,9 @@ public static class UriExtensions
         ArgumentNullException.ThrowIfNull(uri);
 
         Dictionary<string, string> parameters = new(StringComparer.OrdinalIgnoreCase);
-        string query = uri.GetQueryString();
+        string query = uri.Query;
+        if (query.StartsWith('?'))
+            query = query[1..];
         if (query.Length == 0)
             return new ReadOnlyDictionary<string, string>(parameters);
 
@@ -152,7 +141,7 @@ public static class UriExtensions
             )
         );
 
-        UriBuilder builder = new(uri) {Query = query};
+        UriBuilder builder = new(uri) { Query = query };
         return builder.Uri;
     }
 }

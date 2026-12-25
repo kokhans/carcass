@@ -20,14 +20,18 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Diagnostics.CodeAnalysis;
 using Carcass.Core;
 using Carcass.Core.Abstracts;
+using Carcass.Core.Accessors.CorrelationId.Abstracts;
 using Carcass.Core.Accessors.TenantId.Abstracts;
+using Carcass.Core.Accessors.UserId.Abstracts;
+using Carcass.Data.Core.EventSourcing;
 using Carcass.Data.Core.EventSourcing.Aggregates.Repositories.Abstracts;
 using Carcass.Data.Core.EventSourcing.Aggregates.ResolutionStrategies;
 using Carcass.Data.Core.EventSourcing.Aggregates.ResolutionStrategies.Abstracts;
-using Carcass.Data.Core.EventSourcing.DomainEvents.Locators;
-using Carcass.Data.Core.EventSourcing.DomainEvents.Locators.Abstracts;
+using Carcass.Data.Core.Domain.DomainEvents;
+using Carcass.Data.Core.EventSourcing.DomainEvents.Registry;
 using Carcass.Data.Core.EventSourcing.DomainEvents.Upgraders;
 using Carcass.Data.Core.EventSourcing.DomainEvents.Upgraders.Abstracts;
 using Carcass.Data.Core.EventSourcing.EventStores;
@@ -39,6 +43,7 @@ using Carcass.Data.Core.Outbox;
 using Carcass.Data.Core.Outbox.Abstracts;
 using Carcass.Data.Core.Tenancy;
 using Carcass.Data.Core.Tenancy.Abstracts;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 // ReSharper disable UnusedMember.Global
 // ReSharper disable CheckNamespace
@@ -84,10 +89,67 @@ public static class ServiceCollectionExtensions
     {
         ArgumentVerifier.NotNull(services);
 
+        services.TryAddSingleton<IDomainEventTypeRegistry>(serviceProvider =>
+            new DomainEventTypeRegistry(serviceProvider.GetServices<DomainEventTypeRegistration>())
+        );
+
         return services
-            .AddSingleton<IDomainEventLocator, DomainEventLocator>()
-            .AddSingleton<IDomainEventUpgraderFactory, DomainEventUpgraderFactory>()
-            .AddSingleton<IDomainEventUpgraderDispatcher, DomainEventUpgraderDispatcher>();
+            .AddScoped<IDomainEventUpgraderFactory, DomainEventUpgraderFactory>()
+            .AddScoped<IDomainEventUpgraderDispatcher, DomainEventUpgraderDispatcher>();
+    }
+
+    /// <summary>
+    ///     Registers a domain event type with a stable event name and reflection-based serialization.
+    /// </summary>
+    /// <typeparam name="TEvent">The event type.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <param name="eventName">The stable event name stored in event history.</param>
+    /// <param name="schemaVersion">The event schema version.</param>
+    /// <returns>The same service collection.</returns>
+    [RequiresUnreferencedCode("Reflection-based event serialization is not trimming compatible. Pass explicit serializer and deserializer delegates using JsonSerializerContext.")]
+    [RequiresDynamicCode("Reflection-based event serialization is not compatible with Native AOT. Pass explicit serializer and deserializer delegates using JsonSerializerContext.")]
+    public static IServiceCollection AddCarcassDomainEvent<TEvent>(
+        this IServiceCollection services,
+        string eventName,
+        int schemaVersion = 1
+    ) where TEvent : IDomainEvent
+    {
+        ArgumentVerifier.NotNull(services);
+
+        services.TryAddSingleton<IDomainEventTypeRegistry>(serviceProvider =>
+            new DomainEventTypeRegistry(serviceProvider.GetServices<DomainEventTypeRegistration>())
+        );
+        services.AddSingleton(DomainEventTypeRegistration.Create<TEvent>(eventName, schemaVersion));
+
+        return services;
+    }
+
+    /// <summary>
+    ///     Registers a domain event type with a stable event name and explicit typed serialization delegates.
+    /// </summary>
+    /// <typeparam name="TEvent">The event type.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <param name="eventName">The stable event name stored in event history.</param>
+    /// <param name="schemaVersion">The event schema version.</param>
+    /// <param name="serializer">The typed serializer delegate.</param>
+    /// <param name="deserializer">The typed deserializer delegate.</param>
+    /// <returns>The same service collection.</returns>
+    public static IServiceCollection AddCarcassDomainEvent<TEvent>(
+        this IServiceCollection services,
+        string eventName,
+        int schemaVersion,
+        Func<ISerializationProvider, TEvent, string> serializer,
+        Func<ISerializationProvider, string, TEvent?> deserializer
+    ) where TEvent : IDomainEvent
+    {
+        ArgumentVerifier.NotNull(services);
+
+        services.TryAddSingleton<IDomainEventTypeRegistry>(serviceProvider =>
+            new DomainEventTypeRegistry(serviceProvider.GetServices<DomainEventTypeRegistration>())
+        );
+        services.AddSingleton(DomainEventTypeRegistration.Create(eventName, schemaVersion, serializer, deserializer));
+
+        return services;
     }
 
     /// <summary>
@@ -135,6 +197,23 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
+    ///     Registers explicit event-sourcing options.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="options">The event-sourcing options.</param>
+    /// <returns>The same service collection.</returns>
+    public static IServiceCollection AddCarcassEventSourcingOptions(
+        this IServiceCollection services,
+        EventSourcingOptions options
+    )
+    {
+        ArgumentVerifier.NotNull(services);
+        ArgumentVerifier.NotNull(options);
+
+        return services.AddSingleton(options);
+    }
+
+    /// <summary>
     ///     Registers the event-sourced aggregate repository.
     /// </summary>
     /// <param name="services">The service collection.</param>
@@ -143,11 +222,21 @@ public static class ServiceCollectionExtensions
     {
         ArgumentVerifier.NotNull(services);
 
+        services.TryAddSingleton<IDomainEventTypeRegistry>(serviceProvider =>
+            new DomainEventTypeRegistry(serviceProvider.GetServices<DomainEventTypeRegistration>())
+        );
+
         return services.AddScoped<IAggregateRepository>(serviceProvider => new EventSourcedAggregateRepository(
                 serviceProvider.GetRequiredService<IEventStore>(),
                 serviceProvider.GetRequiredService<ISerializationProvider>(),
+                serviceProvider.GetRequiredService<IDomainEventTypeRegistry>(),
+                serviceProvider.GetService<IDomainEventUpgraderDispatcher>(),
                 serviceProvider.GetService<ISnapshotRepository>(),
-                serviceProvider.GetService<TimeProvider>()
+                serviceProvider.GetService<EventSourcingOptions>(),
+                serviceProvider.GetService<TimeProvider>(),
+                serviceProvider.GetService<ITenantIdAccessor>(),
+                serviceProvider.GetService<IUserIdAccessor>(),
+                serviceProvider.GetService<ICorrelationIdAccessor>()
             )
         );
     }

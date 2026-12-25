@@ -47,7 +47,7 @@ public sealed class ResultFeatureTests
     public void GivenFailedResult_WhenMap_ThenShouldPreserveFailureDetails()
     {
         // Arrange
-        Dictionary<string, string> data = new() {{"key", "value"}};
+        Dictionary<string, string> data = new() { { "key", "value" } };
         Result<int> result = Result<int>.Fail(
             new InvalidOperationException("Failure"),
             failureType: typeof(Dictionary<string, string>),
@@ -146,7 +146,7 @@ public sealed class ResultFeatureTests
     public void GivenFailureData_WhenSerializedAndDeserialized_ThenShouldRoundTrip()
     {
         // Arrange
-        Dictionary<string, string> data = new() {{"key", "value"}};
+        Dictionary<string, string> data = new() { { "key", "value" } };
         Result<int> result = Result<int>.Fail(
             new InvalidOperationException("Failed"),
             failureType: typeof(Dictionary<string, string>),

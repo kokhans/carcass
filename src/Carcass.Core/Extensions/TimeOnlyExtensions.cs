@@ -86,11 +86,4 @@ public static class TimeOnlyExtensions
         return new TimeOnly(rounded / 60, rounded % 60);
     }
 
-    /// <summary>
-    ///     Converts the date and time to a time-only value.
-    /// </summary>
-    /// <param name="value">The date and time to convert.</param>
-    /// <returns>The time portion.</returns>
-    public static TimeOnly ToTimeOnly(this DateTime value) =>
-        TimeOnly.FromDateTime(value);
 }

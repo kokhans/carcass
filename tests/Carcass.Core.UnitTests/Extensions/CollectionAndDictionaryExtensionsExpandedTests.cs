@@ -199,8 +199,8 @@ public sealed class CollectionAndDictionaryExtensionsExpandedTests
     public void GivenDictionary_WhenRemovingKeysAndMerging_ThenShouldReturnUpdatedEntries()
     {
         // Given
-        Dictionary<string, int> target = new() {{"a", 1}, {"b", 2}};
-        Dictionary<string, int> source = new() {{"b", 20}, {"c", 3}};
+        Dictionary<string, int> target = new() { { "a", 1 }, { "b", 2 } };
+        Dictionary<string, int> source = new() { { "b", 20 }, { "c", 3 } };
 
         // When
         int removed = target.RemoveKeys(["a"]);
@@ -218,9 +218,9 @@ public sealed class CollectionAndDictionaryExtensionsExpandedTests
     public void GivenDictionaries_WhenComparing_ThenShouldDetectSameKeysAndEntries()
     {
         // Given
-        Dictionary<string, string> left = new() {{"a", "one"}, {"b", "two"}};
-        Dictionary<string, string> same = new() {{"a", "ONE"}, {"b", "TWO"}};
-        Dictionary<string, string> different = new() {{"a", "one"}, {"c", "three"}};
+        Dictionary<string, string> left = new() { { "a", "one" }, { "b", "two" } };
+        Dictionary<string, string> same = new() { { "a", "ONE" }, { "b", "TWO" } };
+        Dictionary<string, string> different = new() { { "a", "one" }, { "c", "three" } };
 
         // When & Then
         left.ContainsSameKeys(same).ShouldBeTrue();
@@ -233,7 +233,7 @@ public sealed class CollectionAndDictionaryExtensionsExpandedTests
     public void GivenDictionary_WhenInverting_ThenShouldMapValuesToKeys()
     {
         // Given
-        Dictionary<string, int> source = new() {{"a", 1}, {"b", 2}};
+        Dictionary<string, int> source = new() { { "a", 1 }, { "b", 2 } };
 
         // When
         Dictionary<int, string> inverted = source.Invert();

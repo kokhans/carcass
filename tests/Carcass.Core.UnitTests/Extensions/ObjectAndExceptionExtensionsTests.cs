@@ -38,33 +38,4 @@ public sealed class ObjectAndExceptionExtensionsTests
         string.Empty.IsDefault().ShouldBeFalse();
     }
 
-    [Fact]
-    public void GivenExceptionChain_WhenGettingBaseMessage_ThenShouldReturnInnermostMessage()
-    {
-        // Given
-        Exception exception = new InvalidOperationException(
-            "outer",
-            new ArgumentException("middle", new InvalidOperationException("inner"))
-        );
-
-        // When & Then
-        exception.GetBaseMessage().ShouldBe("inner");
-    }
-
-    [Fact]
-    public void GivenExceptions_WhenCheckingCancellation_ThenShouldInspectBaseException()
-    {
-        // When & Then
-        new OperationCanceledException().IsCancellation().ShouldBeTrue();
-        new InvalidOperationException("outer", new OperationCanceledException()).IsCancellation().ShouldBeTrue();
-        new InvalidOperationException("failure").IsCancellation().ShouldBeFalse();
-    }
-
-    [Fact]
-    public void GivenNullException_WhenInspecting_ThenShouldThrow()
-    {
-        // Act & Assert
-        Should.Throw<ArgumentNullException>(() => ((Exception) null!).GetBaseMessage());
-        Should.Throw<ArgumentNullException>(() => ((Exception) null!).IsCancellation());
-    }
 }

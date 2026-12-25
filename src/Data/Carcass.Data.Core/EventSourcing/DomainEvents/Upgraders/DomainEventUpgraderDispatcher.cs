@@ -21,7 +21,7 @@
 // SOFTWARE.
 
 using Carcass.Core;
-using Carcass.Data.Core.EventSourcing.DomainEvents.Abstracts;
+using Carcass.Data.Core.Domain.DomainEvents;
 using Carcass.Data.Core.EventSourcing.DomainEvents.Upgraders.Abstracts;
 
 namespace Carcass.Data.Core.EventSourcing.DomainEvents.Upgraders;
@@ -71,15 +71,44 @@ public sealed class DomainEventUpgraderDispatcher : IDomainEventUpgraderDispatch
     {
         ArgumentVerifier.NotNull(domainEvent);
 
+        const int maxUpgradeSteps = 64;
+        Type originalType = domainEvent.GetType();
         IDomainEvent upgradedDomainEvent = domainEvent;
-        IDomainEventUpgrader? domainEventUpgrader;
-        do
+        HashSet<Type> visitedTypes = [originalType];
+        for (int step = 0; step < maxUpgradeSteps; step++)
         {
-            domainEventUpgrader = _domainEventUpgraderFactory.GetDomainEventUpgrader(upgradedDomainEvent.GetType());
-            if (domainEventUpgrader is not null)
-                upgradedDomainEvent = domainEventUpgrader.UpgradeDomainEvent(upgradedDomainEvent);
-        } while (domainEventUpgrader is not null);
+            IDomainEventUpgrader? domainEventUpgrader =
+                _domainEventUpgraderFactory.GetDomainEventUpgrader(upgradedDomainEvent.GetType());
+            if (domainEventUpgrader is null)
+                return upgradedDomainEvent;
 
-        return upgradedDomainEvent;
+            IDomainEvent nextDomainEvent;
+            try
+            {
+                nextDomainEvent = domainEventUpgrader.UpgradeDomainEvent(upgradedDomainEvent)
+                                  ?? throw new InvalidOperationException(
+                                      $"Domain event upgrader '{domainEventUpgrader.GetType().FullName}' returned null."
+                                  );
+            }
+            catch (Exception exception)
+            {
+                throw new InvalidOperationException(
+                    $"Domain event upgrader '{domainEventUpgrader.GetType().FullName}' failed while upgrading '{originalType.FullName}'.",
+                    exception
+                );
+            }
+
+            Type nextType = nextDomainEvent.GetType();
+            if (!visitedTypes.Add(nextType))
+                throw new InvalidOperationException(
+                    $"Domain event upgrader chain for '{originalType.FullName}' did not advance from '{nextType.FullName}'."
+                );
+
+            upgradedDomainEvent = nextDomainEvent;
+        }
+
+        throw new InvalidOperationException(
+            $"Domain event upgrader chain for '{originalType.FullName}' exceeded {maxUpgradeSteps} steps."
+        );
     }
 }

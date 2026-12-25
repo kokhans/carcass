@@ -30,19 +30,6 @@ namespace Carcass.Core.UnitTests.Extensions;
 public sealed class NumericExtensionsExpandedTests
 {
     [Fact]
-    public void GivenIntegers_WhenInspectingParityAndBounds_ThenShouldReturnExpectedResults()
-    {
-        // When & Then
-        4.IsEven().ShouldBeTrue();
-        5.IsEven().ShouldBeFalse();
-        5.IsOdd().ShouldBeTrue();
-        (-3).IsOdd().ShouldBeTrue();
-        0.IsEven().ShouldBeTrue();
-        (-4L).IsEven().ShouldBeTrue();
-        5L.IsOdd().ShouldBeTrue();
-    }
-
-    [Fact]
     public void GivenNumbers_WhenSquaringAndCalculatingPercentages_ThenShouldReturnExpectedResults()
     {
         // When & Then

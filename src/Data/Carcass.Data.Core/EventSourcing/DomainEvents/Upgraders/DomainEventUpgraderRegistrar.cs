@@ -22,7 +22,7 @@
 
 using Carcass.Core;
 using Carcass.Core.Dependencies;
-using Carcass.Data.Core.EventSourcing.DomainEvents.Abstracts;
+using Carcass.Data.Core.Domain.DomainEvents;
 using Carcass.Data.Core.EventSourcing.DomainEvents.Upgraders.Abstracts;
 using Microsoft.Extensions.DependencyInjection;
 

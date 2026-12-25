@@ -23,6 +23,7 @@
 using System.Reflection;
 using Carcass.Core;
 using Carcass.OpenApi.Conventions;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
@@ -54,6 +55,12 @@ internal sealed class CarcassSchemaTransformer : IOpenApiSchemaTransformer
                  string.Equals(actualType.FullName, "Microsoft.AspNetCore.Mvc.ProblemDetails", StringComparison.Ordinal))
         {
             schema.Description ??= "RFC 9457 problem details.";
+        }
+        else if (actualType == typeof(HttpValidationProblemDetails) ||
+                 string.Equals(actualType.Name, "HttpValidationProblemDetails", StringComparison.Ordinal))
+        {
+            schema.Description ??= "RFC 9457 validation problem details.";
+            SetPropertyDescription(schema, "errors", "Validation errors keyed by member name.");
         }
         else if (actualType.IsGenericType &&
                  actualType.GetGenericTypeDefinition().Name.StartsWith("PagedResult", StringComparison.Ordinal))
@@ -93,7 +100,7 @@ internal sealed class CarcassSchemaTransformer : IOpenApiSchemaTransformer
 
         KeyValuePair<string, IOpenApiSchema>? property = schema.Properties
             .FirstOrDefault(entry => string.Equals(entry.Key, propertyName, StringComparison.OrdinalIgnoreCase));
-        if (property is {Value: OpenApiSchema propertySchema})
+        if (property is { Value: OpenApiSchema propertySchema })
             propertySchema.Description ??= description;
     }
 }

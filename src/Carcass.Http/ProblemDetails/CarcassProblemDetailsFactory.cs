@@ -23,6 +23,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using Carcass.Core;
+using Carcass.Core.Exceptions;
 using Carcass.Http.Middlewares;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -54,10 +55,28 @@ public static class CarcassProblemDetailsFactory
         {
             ProblemDetails validationProblem = FromValidationResults(
                 [validationException.ValidationResult],
-                includeExceptionDetails ? validationException.Message : "Validation failed."
+                includeExceptionDetails ? validationException.Message : "Validation failed.",
+                httpContext
             );
             Decorate(validationProblem, validationException, includeExceptionDetails, httpContext);
             return validationProblem;
+        }
+
+        if (exception is DomainException domainException)
+        {
+            int domainStatus = MapStatusCode(domainException);
+            ProblemDetails domainProblem = new()
+            {
+                Status = domainStatus,
+                Title = GetTitle(domainStatus),
+                Type = $"https://httpstatuses.io/{domainStatus}",
+                Detail = domainException.Message
+            };
+            domainProblem.Extensions["code"] = domainException.Code;
+            if (domainException.Errors is { Count: > 0 })
+                domainProblem.Extensions["errors"] = domainException.Errors;
+            Decorate(domainProblem, domainException, includeExceptionDetails, httpContext);
+            return domainProblem;
         }
 
         int status = MapStatusCode(exception);
@@ -77,11 +96,13 @@ public static class CarcassProblemDetailsFactory
     /// </summary>
     /// <param name="results">The validation results.</param>
     /// <param name="title">The optional problem title.</param>
+    /// <param name="httpContext">The optional HTTP context.</param>
     /// <returns>The problem details.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="results" /> is null.</exception>
     public static ProblemDetails FromValidationResults(
         IEnumerable<ValidationResult> results,
-        string? title = null
+        string? title = null,
+        HttpContext? httpContext = null
     )
     {
         ArgumentVerifier.NotNull(results);
@@ -108,6 +129,7 @@ public static class CarcassProblemDetailsFactory
             Type = $"https://httpstatuses.io/{StatusCodes.Status400BadRequest}"
         };
         problem.Extensions["errors"] = errors;
+        Decorate(problem, null, false, httpContext);
         return problem;
     }
 
@@ -158,6 +180,14 @@ public static class CarcassProblemDetailsFactory
         return exception switch
         {
             ValidationException => StatusCodes.Status400BadRequest,
+            DomainException domainException => domainException.Kind switch
+            {
+                DomainFailureKind.Validation => StatusCodes.Status400BadRequest,
+                DomainFailureKind.NotFound => StatusCodes.Status404NotFound,
+                DomainFailureKind.Conflict => StatusCodes.Status409Conflict,
+                DomainFailureKind.Forbidden => StatusCodes.Status403Forbidden,
+                _ => StatusCodes.Status422UnprocessableEntity
+            },
             ArgumentException => StatusCodes.Status400BadRequest,
             UnauthorizedAccessException => StatusCodes.Status403Forbidden,
             KeyNotFoundException => StatusCodes.Status404NotFound,
@@ -180,6 +210,8 @@ public static class CarcassProblemDetailsFactory
         StatusCodes.Status403Forbidden => "Forbidden",
         StatusCodes.Status404NotFound => "Not Found",
         StatusCodes.Status408RequestTimeout => "Request Timeout",
+        StatusCodes.Status409Conflict => "Conflict",
+        StatusCodes.Status422UnprocessableEntity => "Unprocessable Entity",
         StatusCodes.Status501NotImplemented => "Not Implemented",
         _ => "Internal Server Error"
     };

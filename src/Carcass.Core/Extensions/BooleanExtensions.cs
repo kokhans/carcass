@@ -96,14 +96,6 @@ public static class BooleanExtensions
     }
 
     /// <summary>
-    ///     Converts the Boolean value to an integer.
-    /// </summary>
-    /// <param name="value">The Boolean value to convert.</param>
-    /// <returns>One when true; otherwise, zero.</returns>
-    public static int ToInt32(this bool value) =>
-        value ? 1 : 0;
-
-    /// <summary>
     ///     Returns the opposite Boolean value.
     /// </summary>
     /// <param name="value">The Boolean value to invert.</param>

@@ -28,10 +28,49 @@ namespace Carcass.Data.Core.EventSourcing.EventStores;
 public sealed class EventStreamConcurrencyException : InvalidOperationException
 {
     /// <summary>
-    ///     Creates an event stream concurrency exception.
+    ///     Creates an event stream concurrency exception with complete conflict details.
     /// </summary>
-    /// <param name="message">The exception message.</param>
-    public EventStreamConcurrencyException(string message) : base(message)
+    /// <param name="aggregateType">The aggregate type name.</param>
+    /// <param name="aggregateId">The aggregate identifier.</param>
+    /// <param name="expectedVersion">The expected stream version.</param>
+    /// <param name="actualVersion">The actual stream version when known.</param>
+    /// <param name="innerException">The optional provider exception.</param>
+    public EventStreamConcurrencyException(
+        string aggregateType,
+        Guid aggregateId,
+        long expectedVersion,
+        long? actualVersion,
+        Exception? innerException = null
+    ) : base(
+        actualVersion.HasValue
+            ? $"Concurrency conflict for aggregate '{aggregateType}' ({aggregateId}). Expected version {expectedVersion}, actual {actualVersion.Value}."
+            : $"Concurrency conflict for aggregate '{aggregateType}' ({aggregateId}). Expected version {expectedVersion}, actual version is unknown.",
+        innerException
+    )
     {
+        AggregateType = aggregateType;
+        AggregateId = aggregateId;
+        ExpectedVersion = expectedVersion;
+        ActualVersion = actualVersion;
     }
+
+    /// <summary>
+    ///     Gets the aggregate type name.
+    /// </summary>
+    public string AggregateType { get; }
+
+    /// <summary>
+    ///     Gets the aggregate identifier.
+    /// </summary>
+    public Guid AggregateId { get; }
+
+    /// <summary>
+    ///     Gets the expected stream version.
+    /// </summary>
+    public long ExpectedVersion { get; }
+
+    /// <summary>
+    ///     Gets the actual stream version when it was observed.
+    /// </summary>
+    public long? ActualVersion { get; }
 }

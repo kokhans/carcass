@@ -105,9 +105,3 @@ Call `AddCarcassSignalR` before registering tenant filters and publishers. `AddC
 - SignalR backplane configuration remains an application responsibility.
 - Outbox dispatch requires an outbox store processor to call `IHubOutboxDispatcher.DispatchAsync`.
 - The package does not configure authentication. It integrates with ASP.NET Core authentication and authorization.
-
-## Related Packages
-
-- [Carcass.Data.Core](../Data/Carcass.Data.Core/README.md)
-- [Carcass.Multitenancy.Core](../Multitenancy/Carcass.Multitenancy.Core/README.md)
-- [Packages and Dependency Injection](../../docs/packages.md)

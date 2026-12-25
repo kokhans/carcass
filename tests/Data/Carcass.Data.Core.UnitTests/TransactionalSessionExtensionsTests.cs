@@ -88,7 +88,7 @@ public sealed class TransactionalSessionExtensionsTests
     public async Task GivenTransactionalSession_WhenRollbackFails_ThenShouldPreserveOperationFailure()
     {
         // Arrange
-        TestSession session = new() {RollbackException = new InvalidOperationException("rollback failure")};
+        TestSession session = new() { RollbackException = new InvalidOperationException("rollback failure") };
 
         // Act
         InvalidOperationException exception = await Should.ThrowAsync<InvalidOperationException>(() =>

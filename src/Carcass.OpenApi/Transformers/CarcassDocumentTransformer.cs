@@ -42,6 +42,20 @@ internal sealed class CarcassDocumentTransformer(
         document.Info.Version = documentOptions.Version;
         document.Info.Description = documentOptions.Description ?? options.Description;
 
+        document.Components ??= new OpenApiComponents();
+        document.Components.Schemas ??= new Dictionary<string, IOpenApiSchema>();
+        if (options.IncludeFailureResponses)
+        {
+            document.Components.Schemas.TryAdd(
+                "ValidationProblemDetails",
+                ProblemDetailsSchemaFactory.CreateValidationProblemSchema()
+            );
+            document.Components.Schemas.TryAdd(
+                "DomainProblemDetails",
+                ProblemDetailsSchemaFactory.CreateDomainProblemSchema()
+            );
+        }
+
         if (options.IncludeBearerSecurity)
         {
             document.Components ??= new OpenApiComponents();
@@ -55,9 +69,9 @@ internal sealed class CarcassDocumentTransformer(
             };
             document.Security ??= [];
             document.Security.Add(new OpenApiSecurityRequirement
-                {
-                    [new OpenApiSecuritySchemeReference(options.BearerSchemeName, document)] = []
-                }
+            {
+                [new OpenApiSecuritySchemeReference(options.BearerSchemeName, document)] = []
+            }
             );
         }
 

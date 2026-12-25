@@ -117,7 +117,7 @@ public sealed class MongoDbTenantAndDataTests
             TimeProvider = new Testing.FixedTestTimeProvider(new DateTimeOffset(2026, 3, 4, 5, 6, 7, TimeSpan.Zero))
         };
         using MongoDbSession session = new(new MongoClient("mongodb://localhost:27017"), databaseMock.Object, options);
-        TenantDocument document = new() {Id = ObjectId.GenerateNewId(), Name = "item"};
+        TenantDocument document = new() { Id = ObjectId.GenerateNewId(), Name = "item" };
 
         // Act
         await session.CreateAsync("items", document);
@@ -141,7 +141,7 @@ public sealed class MongoDbTenantAndDataTests
         cursorMock.SetupSequence(cursor => cursor.MoveNextAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(true)
             .ReturnsAsync(false);
-        cursorMock.SetupGet(cursor => cursor.Current).Returns([new TenantDocument {Id = ObjectId.GenerateNewId()}]);
+        cursorMock.SetupGet(cursor => cursor.Current).Returns([new TenantDocument { Id = ObjectId.GenerateNewId() }]);
 
         Mock<IMongoCollection<TenantDocument>> collectionMock = new();
         collectionMock.Setup(collection => collection.FindAsync(
@@ -215,7 +215,7 @@ public sealed class MongoDbTenantAndDataTests
         using MongoDbSession session = new(
             new MongoClient("mongodb://localhost:27017"),
             databaseMock.Object,
-            new MongoDbSessionOptions {TenantIdAccessor = new Testing.StaticTenantIdAccessor(null)}
+            new MongoDbSessionOptions { TenantIdAccessor = new Testing.StaticTenantIdAccessor(null) }
         );
 
         // Act & Assert
@@ -270,7 +270,7 @@ public sealed class MongoDbTenantAndDataTests
                 "Order",
                 aggregateId,
                 0,
-                [new StoredEvent {EventType = "Conflict", Payload = "conflict", OccurredAt = occurredAt}]
+                [new StoredEvent { EventType = "Conflict", Payload = "conflict", OccurredAt = occurredAt }]
             )
         );
     }
@@ -302,12 +302,16 @@ public sealed class MongoDbTenantAndDataTests
             ))
             .Callback<string, OutboxDocument, CancellationToken>((_, document, _) => updated.Add(document))
             .Returns(Task.CompletedTask);
-        MongoDbOutboxStore store = new(sessionMock.Object);
+        MongoDbOutboxStore store = new(
+            sessionMock.Object,
+            new Testing.StaticTenantIdAccessor("tenant-a"),
+            new Testing.StaticUserIdAccessor("user-1"),
+            new Testing.StaticCorrelationIdAccessor("correlation-1")
+        );
         OutboxMessage message = new()
         {
             Type = "test",
             Payload = "payload",
-            TenantId = "tenant-a",
             OccurredAt = new DateTime(2026, 3, 4, 5, 6, 7, DateTimeKind.Utc)
         };
 
@@ -321,6 +325,9 @@ public sealed class MongoDbTenantAndDataTests
 
         // Assert
         pending.Count.ShouldBe(1);
+        pending[0].TenantId.ShouldBe("tenant-a");
+        pending[0].UserId.ShouldBe("user-1");
+        pending[0].CorrelationId.ShouldBe("correlation-1");
         documents.Single().MessageId.ShouldBe(message.Id);
         attemptsAfterFailure.ShouldBe(1);
         errorAfterFailure.ShouldBe("failed");

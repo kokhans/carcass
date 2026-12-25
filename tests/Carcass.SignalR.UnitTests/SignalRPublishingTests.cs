@@ -105,7 +105,7 @@ public sealed class SignalRPublishingTests
     {
         // Arrange
         PublisherFixture fixture = CreatePublisher();
-        fixture.Tracker.Register(new HubConnectionInfo {ConnectionId = "connection-1"});
+        fixture.Tracker.Register(new HubConnectionInfo { ConnectionId = "connection-1" });
         fixture.Tracker.UpdateAuthentication("connection-1", null, "tenant-a");
         HubMessageEnvelope<TestPayload> envelope = CreateEnvelope("tenant-a", "payload");
 
@@ -122,7 +122,7 @@ public sealed class SignalRPublishingTests
     {
         // Arrange
         PublisherFixture fixture = CreatePublisher();
-        fixture.Tracker.Register(new HubConnectionInfo {ConnectionId = "connection-1"});
+        fixture.Tracker.Register(new HubConnectionInfo { ConnectionId = "connection-1" });
         fixture.Tracker.UpdateAuthentication("connection-1", null, "tenant-b");
         HubMessageEnvelope<TestPayload> envelope = CreateEnvelope("tenant-a", "payload");
 
@@ -193,7 +193,7 @@ public sealed class SignalRPublishingTests
             Id = Guid.Empty,
             Type = string.Empty,
             Version = 0,
-            Payload = new TestPayload {Name = "invalid"}
+            Payload = new TestPayload { Name = "invalid" }
         };
 
         // Act & Assert
@@ -316,7 +316,7 @@ public sealed class SignalRPublishingTests
     {
         // Arrange
         HubConnectionTracker tracker = new();
-        tracker.Register(new HubConnectionInfo {ConnectionId = "connection-1"});
+        tracker.Register(new HubConnectionInfo { ConnectionId = "connection-1" });
         tracker.UpdateAuthentication("connection-1", "user-1", "tenant-a");
         Carcass.Multitenancy.Core.Accessors.TenantAccessor<Carcass.Testing.TestTenant> accessor = new();
         TenantHubFilter<Carcass.Testing.TestTenant> filter = new(tracker, new TestTenantStore(), accessor);
@@ -417,7 +417,7 @@ public sealed class SignalRPublishingTests
     }
 
     private static HubMessageEnvelope<TestPayload> CreateEnvelope(string? tenantId, string name) =>
-        HubMessageEnvelope<TestPayload>.Create(new TestPayload {Name = name}, "correlation-1", tenantId, "user-1");
+        HubMessageEnvelope<TestPayload>.Create(new TestPayload { Name = name }, "correlation-1", tenantId, "user-1");
 
     private sealed record PublisherFixture(
         HubPublisher<TestHub> Publisher,

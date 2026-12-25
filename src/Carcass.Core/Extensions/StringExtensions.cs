@@ -219,16 +219,6 @@ public static class StringExtensions
     }
 
     /// <summary>
-    ///     Converts the string to title case using the invariant culture.
-    /// </summary>
-    /// <param name="value">The string to convert.</param>
-    /// <returns>The title-cased string, or <c>null</c> when <paramref name="value" /> is null.</returns>
-    public static string? ToTitleCase(this string? value) =>
-        value is null
-            ? null
-            : CultureInfo.InvariantCulture.TextInfo.ToTitleCase(value.ToLowerInvariant());
-
-    /// <summary>
     ///     Converts a word-based identifier into a display name with spaces between words.
     /// </summary>
     /// <param name="value">The string to convert.</param>
@@ -277,21 +267,6 @@ public static class StringExtensions
     }
 
     /// <summary>
-    ///     Converts a list of strings into a single comma-separated string.
-    /// </summary>
-    /// <param name="source">The list of strings to be joined. Can be null or empty.</param>
-    /// <returns>
-    ///     A comma-separated string representation of the list, or <c>null</c> if the input is null or empty.
-    /// </returns>
-    public static string? ToCommaSeparated(this IList<string>? source)
-    {
-        if (source is null || source.Count == 0)
-            return null;
-
-        return string.Join(",", source);
-    }
-
-    /// <summary>
     ///     Converts the input string into a URL-friendly slug, enforcing lowercased alphanumeric characters separated by
     ///     dashes.
     /// </summary>
@@ -332,70 +307,38 @@ public static class StringExtensions
                     prevDash = false;
                     break;
                 case ' ' or ',' or '.' or '/' or '\\' or '-' or '_' or '=':
-                {
-                    if (!prevDash && builder.Length > 0 && builder.Length < maxLength)
                     {
-                        builder.Append('-');
-                        prevDash = true;
-                    }
-
-                    break;
-                }
-                default:
-                {
-                    if (character >= 128)
-                    {
-                        string ascii = character.ToAscii();
-                        foreach (char asciiCharacter in ascii)
+                        if (!prevDash && builder.Length > 0 && builder.Length < maxLength)
                         {
-                            if (builder.Length >= maxLength)
-                                break;
-                            builder.Append(asciiCharacter);
+                            builder.Append('-');
+                            prevDash = true;
                         }
 
-                        if (ascii.Length > 0)
-                            prevDash = false;
+                        break;
                     }
+                default:
+                    {
+                        if (character >= 128)
+                        {
+                            string ascii = character.ToAscii();
+                            foreach (char asciiCharacter in ascii)
+                            {
+                                if (builder.Length >= maxLength)
+                                    break;
+                                builder.Append(asciiCharacter);
+                            }
 
-                    break;
-                }
+                            if (ascii.Length > 0)
+                                prevDash = false;
+                        }
+
+                        break;
+                    }
             }
         }
 
         return prevDash ? builder.ToString()[..(builder.Length - 1)] : builder.ToString();
     }
-
-    /// <summary>
-    ///     Determines whether the string is null or empty.
-    /// </summary>
-    /// <param name="value">The string to inspect.</param>
-    /// <returns><c>true</c> when the string is null or empty; otherwise, <c>false</c>.</returns>
-    public static bool IsNullOrEmpty(this string? value) =>
-        string.IsNullOrEmpty(value);
-
-    /// <summary>
-    ///     Determines whether the string is null, empty, or contains only white-space characters.
-    /// </summary>
-    /// <param name="value">The string to inspect.</param>
-    /// <returns><c>true</c> when the string is null or white-space; otherwise, <c>false</c>.</returns>
-    public static bool IsNullOrWhiteSpace(this string? value) =>
-        string.IsNullOrWhiteSpace(value);
-
-    /// <summary>
-    ///     Determines whether the string is not null and not empty.
-    /// </summary>
-    /// <param name="value">The string to inspect.</param>
-    /// <returns><c>true</c> when the string contains at least one character; otherwise, <c>false</c>.</returns>
-    public static bool IsNotNullOrEmpty(this string? value) =>
-        !string.IsNullOrEmpty(value);
-
-    /// <summary>
-    ///     Determines whether the string is not null and not white-space.
-    /// </summary>
-    /// <param name="value">The string to inspect.</param>
-    /// <returns><c>true</c> when the string contains non-white-space characters; otherwise, <c>false</c>.</returns>
-    public static bool IsNotNullOrWhiteSpace(this string? value) =>
-        !string.IsNullOrWhiteSpace(value);
 
     /// <summary>
     ///     Returns <c>null</c> when the value is null or empty.
@@ -451,15 +394,6 @@ public static class StringExtensions
         string.IsNullOrWhiteSpace(value) ? fallback : value;
 
     /// <summary>
-    ///     Compares two strings using a case-insensitive ordinal comparison.
-    /// </summary>
-    /// <param name="value">The first string to compare.</param>
-    /// <param name="other">The second string to compare.</param>
-    /// <returns><c>true</c> if both strings are equal ignoring case; otherwise, <c>false</c>.</returns>
-    public static bool EqualsIgnoreCase(this string? value, string? other) =>
-        string.Equals(value, other, StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>
     ///     Determines whether the string equals any of the specified values using ordinal comparison.
     /// </summary>
     /// <param name="value">The string to compare.</param>
@@ -478,17 +412,6 @@ public static class StringExtensions
 
         return false;
     }
-
-    /// <summary>
-    ///     Determines whether the string contains the specified value using a case-insensitive ordinal comparison.
-    /// </summary>
-    /// <param name="value">The string to search.</param>
-    /// <param name="search">The value to find.</param>
-    /// <returns><c>true</c> if the value contains the search text; otherwise, <c>false</c>.</returns>
-    public static bool ContainsIgnoreCase(this string? value, string? search) =>
-        value is not null &&
-        search is not null &&
-        value.Contains(search, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     ///     Determines whether the string contains any of the specified values using ordinal comparison.
@@ -534,66 +457,6 @@ public static class StringExtensions
         }
 
         return true;
-    }
-
-    /// <summary>
-    ///     Determines whether the string starts with the specified prefix using a case-insensitive ordinal comparison.
-    /// </summary>
-    /// <param name="value">The string to inspect.</param>
-    /// <param name="prefix">The prefix to compare.</param>
-    /// <returns><c>true</c> if the value starts with the prefix; otherwise, <c>false</c>.</returns>
-    public static bool StartsWithIgnoreCase(this string? value, string? prefix) =>
-        value is not null &&
-        prefix is not null &&
-        value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>
-    ///     Determines whether the string ends with the specified suffix using a case-insensitive ordinal comparison.
-    /// </summary>
-    /// <param name="value">The string to inspect.</param>
-    /// <param name="suffix">The suffix to compare.</param>
-    /// <returns><c>true</c> if the value ends with the suffix; otherwise, <c>false</c>.</returns>
-    public static bool EndsWithIgnoreCase(this string? value, string? suffix) =>
-        value is not null &&
-        suffix is not null &&
-        value.EndsWith(suffix, StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>
-    ///     Replaces all occurrences of a substring using a case-insensitive ordinal comparison.
-    /// </summary>
-    /// <param name="value">The string to update.</param>
-    /// <param name="oldValue">The substring to replace.</param>
-    /// <param name="newValue">The replacement string.</param>
-    /// <returns>
-    ///     The updated string, or the original value when <paramref name="value" /> is null or <paramref name="oldValue" />
-    ///     is null or empty.
-    /// </returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="newValue" /> is null.</exception>
-    public static string? ReplaceIgnoreCase(this string? value, string? oldValue, string newValue)
-    {
-        ArgumentNullException.ThrowIfNull(newValue);
-
-        if (value is null || string.IsNullOrEmpty(oldValue))
-            return value;
-
-        int searchIndex = 0;
-        int matchIndex = value.IndexOf(oldValue, searchIndex, StringComparison.OrdinalIgnoreCase);
-        if (matchIndex < 0)
-            return value;
-
-        StringBuilder builder = new(value.Length);
-        while (matchIndex >= 0)
-        {
-            builder.Append(value, searchIndex, matchIndex - searchIndex);
-            builder.Append(newValue);
-            searchIndex = matchIndex + oldValue.Length;
-            matchIndex = searchIndex < value.Length
-                ? value.IndexOf(oldValue, searchIndex, StringComparison.OrdinalIgnoreCase)
-                : -1;
-        }
-
-        builder.Append(value, searchIndex, value.Length - searchIndex);
-        return builder.ToString();
     }
 
     /// <summary>
@@ -1137,23 +1000,6 @@ public static class StringExtensions
             : new MemoryStream(Encoding.UTF8.GetBytes(value), writable: false);
 
     /// <summary>
-    ///     Encodes the string as a Base64 string using UTF-8.
-    /// </summary>
-    /// <param name="value">The string to encode.</param>
-    /// <returns>The Base64 representation, or <c>null</c> when <paramref name="value" /> is null.</returns>
-    public static string? ToBase64(this string? value) =>
-        value is null ? null : Convert.ToBase64String(Encoding.UTF8.GetBytes(value));
-
-    /// <summary>
-    ///     Decodes a Base64 string using UTF-8.
-    /// </summary>
-    /// <param name="value">The Base64 string to decode.</param>
-    /// <returns>The decoded string, or <c>null</c> when <paramref name="value" /> is null.</returns>
-    /// <exception cref="FormatException">Thrown when the input is not a valid Base64 string.</exception>
-    public static string? FromBase64(this string? value) =>
-        value is null ? null : Encoding.UTF8.GetString(Convert.FromBase64String(value));
-
-    /// <summary>
     ///     Attempts to decode a Base64 string using UTF-8.
     /// </summary>
     /// <param name="value">The Base64 string to decode.</param>
@@ -1177,20 +1023,6 @@ public static class StringExtensions
             decoded = null;
             return false;
         }
-    }
-
-    /// <summary>
-    ///     Computes the SHA-256 hash of the UTF-8 encoded string.
-    /// </summary>
-    /// <param name="value">The string to hash.</param>
-    /// <returns>The lowercase hexadecimal hash, or <c>null</c> when <paramref name="value" /> is null.</returns>
-    public static string? ComputeSha256(this string? value)
-    {
-        if (value is null)
-            return null;
-
-        byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(value));
-        return Convert.ToHexString(hash).ToLowerInvariant();
     }
 
     /// <summary>
@@ -1790,21 +1622,6 @@ public static class StringExtensions
     /// <returns>The parsed time span or <paramref name="defaultValue" />.</returns>
     public static TimeSpan ToTimeSpan(this string? value, TimeSpan defaultValue = default) =>
         TimeSpan.TryParse(value, CultureInfo.InvariantCulture, out TimeSpan result) ? result : defaultValue;
-
-    /// <summary>
-    ///     Converts the string to the enumeration type or returns a fallback value.
-    /// </summary>
-    /// <typeparam name="TEnum">The enumeration type.</typeparam>
-    /// <param name="value">The string to parse.</param>
-    /// <param name="defaultValue">The value returned when parsing fails.</param>
-    /// <param name="ignoreCase">Whether parsing ignores case.</param>
-    /// <returns>The parsed enumeration value or <paramref name="defaultValue" />.</returns>
-    public static TEnum ToEnum<TEnum>(
-        this string? value,
-        TEnum defaultValue,
-        bool ignoreCase = true
-    ) where TEnum : struct, Enum =>
-        value is not null && Enum.TryParse(value, ignoreCase, out TEnum result) ? result : defaultValue;
 
     private static List<string> SplitWords(string value)
     {

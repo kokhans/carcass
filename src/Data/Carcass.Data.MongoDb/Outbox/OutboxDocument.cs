@@ -59,6 +59,11 @@ public sealed class OutboxDocument : IIdentifiableDocument
     public string? TenantId { get; set; }
 
     /// <summary>
+    ///     Gets or sets the user identifier.
+    /// </summary>
+    public string? UserId { get; set; }
+
+    /// <summary>
     ///     Gets or sets the correlation identifier.
     /// </summary>
     public string? CorrelationId { get; set; }

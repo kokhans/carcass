@@ -29,25 +29,6 @@ namespace Carcass.Core.UnitTests.Extensions;
 public sealed class TypeAndNumericExtensionsTests
 {
     [Fact]
-    public void GivenTypes_WhenInspectingNullable_ThenShouldDetectNullableValueTypes()
-    {
-        // When & Then
-        typeof(int?).IsNullable().ShouldBeTrue();
-        typeof(int).IsNullable().ShouldBeFalse();
-        typeof(string).IsNullable().ShouldBeFalse();
-    }
-
-    [Fact]
-    public void GivenTypes_WhenGettingDefaultValue_ThenShouldReturnTypeDefault()
-    {
-        // When & Then
-        typeof(int).GetDefaultValue().ShouldBe(0);
-        typeof(decimal).GetDefaultValue().ShouldBe(0m);
-        typeof(int?).GetDefaultValue().ShouldBeNull();
-        typeof(string).GetDefaultValue().ShouldBeNull();
-    }
-
-    [Fact]
     public void GivenTypes_WhenInspectingNumeric_ThenShouldDetectNumericTypes()
     {
         // When & Then
@@ -57,14 +38,6 @@ public sealed class TypeAndNumericExtensionsTests
         typeof(string).IsNumeric().ShouldBeFalse();
         typeof(DateTime).IsNumeric().ShouldBeFalse();
         typeof(bool).IsNumeric().ShouldBeFalse();
-    }
-
-    [Fact]
-    public void GivenTypes_WhenInspectingAssignability_ThenShouldCheckTargetType()
-    {
-        // When & Then
-        typeof(List<int>).Implements<IEnumerable<int>>().ShouldBeTrue();
-        typeof(int).Implements<IDisposable>().ShouldBeFalse();
     }
 
     [Fact]
@@ -81,20 +54,7 @@ public sealed class TypeAndNumericExtensionsTests
     public void GivenNullType_WhenInspecting_ThenShouldThrow()
     {
         // Act & Assert
-        Should.Throw<ArgumentNullException>(() => ((Type) null!).IsNullable());
         Should.Throw<ArgumentNullException>(() => ((Type) null!).GetFriendlyName());
-    }
-
-    [Fact]
-    public void GivenNumbers_WhenInspectingSigns_ThenShouldReturnExpectedState()
-    {
-        // When & Then
-        1.IsPositive().ShouldBeTrue();
-        (-1).IsNegative().ShouldBeTrue();
-        0.IsZero().ShouldBeTrue();
-        decimal.Zero.IsZero().ShouldBeTrue();
-        1.5m.IsPositive().ShouldBeTrue();
-        (-2.5).IsNegative().ShouldBeTrue();
     }
 
     [Fact]

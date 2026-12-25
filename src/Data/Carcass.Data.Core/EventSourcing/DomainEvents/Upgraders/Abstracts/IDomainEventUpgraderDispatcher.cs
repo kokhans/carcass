@@ -20,7 +20,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Carcass.Data.Core.EventSourcing.DomainEvents.Abstracts;
+using Carcass.Data.Core.Domain.DomainEvents;
 
 namespace Carcass.Data.Core.EventSourcing.DomainEvents.Upgraders.Abstracts;
 

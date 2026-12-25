@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 using System.Collections.ObjectModel;
+using Carcass.Data.Core.Domain.DomainEvents;
 
 // ReSharper disable MemberCanBePrivate.Global
 
@@ -32,15 +33,7 @@ namespace Carcass.Data.Core.EventSourcing.Aggregates.Abstracts;
 /// </summary>
 public abstract class Aggregate
 {
-    /// <summary>
-    ///     A private internal list that maintains a history of events associated with the aggregate.
-    /// </summary>
-    /// <remarks>
-    ///     This list is used to keep track of all events applied to an aggregate instance, providing
-    ///     a complete record of state changes. It is not directly accessible outside the aggregate
-    ///     and is exposed as a read-only collection through the <see cref="History" /> property.
-    /// </remarks>
-    private readonly List<object> _history = [];
+    private readonly List<IDomainEvent> _domainEvents = [];
 
     // ReSharper disable once PropertyCanBeMadeInitOnly.Global
     /// <summary>
@@ -70,70 +63,50 @@ public abstract class Aggregate
     public long Version { get; set; } = -1;
 
     /// <summary>
-    ///     Provides a read-only collection of historical events applied to the aggregate.
+    ///     Gets the uncommitted domain events applied to the aggregate.
     /// </summary>
-    /// <returns>
-    ///     A <see cref="ReadOnlyCollection{T}" /> representing the history of events associated with the aggregate.
-    /// </returns>
-    /// <exception cref="InvalidOperationException">
-    ///     Thrown if history access encounters an invalid state.
-    /// </exception>
-    public ReadOnlyCollection<object> History => _history.AsReadOnly();
+    public ReadOnlyCollection<IDomainEvent> DomainEvents =>
+        _domainEvents.AsReadOnly();
 
     /// <summary>
-    ///     Handles the application of a single event to modify the state of the aggregate.
-    ///     This method needs to be overridden by derived classes to specify the behavior for specific events.
+    ///     Applies a domain event to the aggregate state.
     /// </summary>
-    /// <param name="event">
-    ///     The event object that carries the information to update the state of the aggregate.
-    /// </param>
-    /// <exception cref="ArgumentNullException">
-    ///     Thrown when the <paramref name="event" /> parameter is null.
-    /// </exception>
-    /// <remarks>
-    ///     The derived implementation should contain logic to update the state of the aggregate
-    ///     according to the specific rules and behavior defined for the event type.
-    /// </remarks>
-    protected abstract void When(object @event);
+    /// <param name="event">The domain event to apply.</param>
+    protected abstract void When(IDomainEvent @event);
 
     // ReSharper disable once UnusedMember.Global
     /// <summary>
-    ///     Applies a given event to the aggregate, invoking the corresponding handler
-    ///     and recording the event in the aggregate's history.
+    ///     Applies a domain event, updates aggregate state, increments the version, and records the event.
     /// </summary>
-    /// <param name="event">The event to apply to the aggregate.</param>
-    /// <exception cref="ArgumentNullException">Thrown if the provided event is null.</exception>
-    public void Apply(object @event)
+    /// <param name="event">The domain event to apply.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="event" /> is null.</exception>
+    public void Apply(IDomainEvent @event)
     {
         ArgumentNullException.ThrowIfNull(@event);
 
         When(@event);
         Version++;
-        _history.Add(@event);
+        _domainEvents.Add(@event);
     }
 
     /// <summary>
-    ///     Clears uncommitted event history after events are persisted.
+    ///     Clears uncommitted domain events after they are persisted.
     /// </summary>
-    public void ClearHistory() => _history.Clear();
+    public void ClearDomainEvents() => _domainEvents.Clear();
 
     /// <summary>
-    ///     Loads historical events into the aggregate, restoring its state to reflect the given version and event history.
+    ///     Loads persisted domain events into the aggregate without recording them as uncommitted events.
     /// </summary>
-    /// <param name="version">
-    ///     The version of the aggregate to set after applying the history.
-    /// </param>
-    /// <param name="history">
-    ///     A collection of events to apply to the aggregate to restore its state.
-    /// </param>
-    /// <exception cref="ArgumentNullException">
-    ///     Thrown if the provided history collection is null.
-    /// </exception>
-    public void Load(long version, IEnumerable<object> history)
+    /// <param name="version">The stream version after replay.</param>
+    /// <param name="history">The persisted domain events to replay.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="history" /> is null.</exception>
+    public void Load(long version, IEnumerable<IDomainEvent> history)
     {
+        ArgumentNullException.ThrowIfNull(history);
+
         Version = version;
 
-        foreach (object @event in history)
+        foreach (IDomainEvent @event in history)
             When(@event);
     }
 }

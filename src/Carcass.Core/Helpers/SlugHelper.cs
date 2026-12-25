@@ -45,10 +45,7 @@ public sealed class SlugHelper
         if (source is null || source.Count == 0)
             return null;
 
-        return source
-            .Concat([ShortGuid.Encode(guid)])
-            .ToList()
-            .ToCommaSeparated()
+        return string.Join(",", source.Concat([ShortGuid.Encode(guid)]))
             .ToSlug();
     }
 }

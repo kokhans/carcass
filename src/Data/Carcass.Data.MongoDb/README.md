@@ -79,22 +79,31 @@ services.AddCarcassMongoDbTenantSessionFactory();
 ## Audit, Event Sourcing, Outbox, and Inbox
 
 - `MongoDbSessionOptions` carries `CollectionPrefix`, `TenantIdAccessor`, `UserIdAccessor`, and `TimeProvider`.
-- `MongoDbEventStore` stores event streams with optimistic concurrency and tenant identifiers.
-- `MongoDbSnapshotRepository` and `MongoDbCheckpointRepository` store snapshots and checkpoints.
-- `MongoDbOutboxStore` persists outbox messages and retries with attempt tracking.
-- `MongoDbInboxStore` provides idempotent message handling.
-- `IMongoDbSession` exposes `HasActiveTransaction`, `TransactionId`, `BeginTransactionAsync`, `CommitTransactionAsync`, and `RollbackTransactionAsync` as the transaction boundary for MongoDB operations.
+- `MongoDbEventStore` stores event streams with optimistic concurrency, complete event metadata (`EventId`, aggregate type and identifier, version, timestamp, tenant, user, and correlation), and rich `EventStreamConcurrencyException` details.
+- `MongoDbEventStore.EnsureIndexesAsync` creates the unique `(AggregateType, AggregateId, Version)` index `ux_carcass_events_stream_version` and the unique `EventId` index `ux_carcass_events_event_id`. Call it during application startup or deployment before relying on event history reads.
+
+```csharp
+using Carcass.Data.Core.EventSourcing.EventStores.Abstracts;
+using Carcass.Data.MongoDb.EventStores;
+
+MongoDbEventStore eventStore = (MongoDbEventStore) scope.ServiceProvider.GetRequiredService<IEventStore>();
+await eventStore.EnsureIndexesAsync(cancellationToken);
+```
+
+- `MongoDbSnapshotRepository` and `MongoDbCheckpointRepository` store snapshots and checkpoints. The aggregate repository applies `SnapshotPolicy`, validates snapshot versions, and replays only the tail after a snapshot.
+- `MongoDbOutboxStore` persists outbox messages with tenant, user, correlation, idempotency, attempt, error, and next-attempt metadata.
+- `MongoDbInboxStore` provides idempotent message handling and duplicate metrics.
+- `IMongoDbSession` exposes `HasActiveTransaction`, `TransactionId`, `BeginTransactionAsync`, `CommitTransactionAsync`, `RollbackTransactionAsync`, and `EnsureIndexAsync` as the transaction and index boundary for MongoDB operations.
+- The MongoDB provider emits `Carcass.Data` activities and metrics through `CarcassDataTelemetry`.
+
+## Health Checks
+
+`MongoDbStorageHealthCheck` pings the configured database and returns `Healthy` or `Unhealthy` with cancellation support. Register it with `AddHealthChecks` for readiness checks. `OutboxHealthCheck` from `Carcass.Data.Core` reports outbox backlog thresholds.
 
 ## Limitations
 
 - Schema-per-tenant isolation is not supported. Use database-per-tenant or collection prefixes.
 - MongoDB transactions require a replica set or sharded cluster deployment.
-- The provider performs no automatic index creation or schema migration. Define indexes and initialization in application code.
+- The provider performs no automatic index creation or schema migration. Call `MongoDbEventStore.EnsureIndexesAsync` and deploy other indexes in application code.
 - Tenant-aware documents require an ambient tenant scope. Without one, tenant queries and writes throw `InvalidOperationException`.
 - Administrative cross-tenant work must run through explicitly configured sessions without tenant-aware document types.
-
-## Related Packages
-
-- [Carcass.Data.Core](../Carcass.Data.Core/README.md)
-- [Carcass.Multitenancy.Core](../../Multitenancy/Carcass.Multitenancy.Core/README.md)
-- [Packages and Dependency Injection](../../../docs/packages.md)

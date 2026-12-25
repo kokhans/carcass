@@ -290,7 +290,7 @@ public sealed class EntityFrameworkCoreIntegrationTests
                 entity.Property(item => item.CreatedBy).HasMaxLength(256);
                 entity.Property(item => item.UpdatedBy).HasMaxLength(256);
             });
-            modelBuilder.Entity<CompositeEntity>().HasKey(entity => new {entity.Id, entity.Code});
+            modelBuilder.Entity<CompositeEntity>().HasKey(entity => new { entity.Id, entity.Code });
         }
     }
 

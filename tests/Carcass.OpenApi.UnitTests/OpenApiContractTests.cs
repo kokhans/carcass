@@ -61,7 +61,7 @@ public sealed class OpenApiContractTests
             services.AddCarcassOpenApi(options =>
             {
                 options.Ui.Route = "openapi/ui";
-                options.Documents = [new CarcassOpenApiDocumentOptions {Name = "v1"}];
+                options.Documents = [new CarcassOpenApiDocumentOptions { Name = "v1" }];
             })
         );
         exception.Message.ShouldContain("UI route");
@@ -152,10 +152,13 @@ public sealed class OpenApiContractTests
             document.RootElement.GetProperty("info").GetProperty("title").GetString()
                 .ShouldBe("Samples API (transformed)");
             document.RootElement.GetProperty("info").GetProperty("version").GetString().ShouldBe("1.0");
-            document.RootElement.GetProperty("info").GetProperty("description").GetString().ShouldBe("Sample document.");
-            document.RootElement.GetProperty("components").GetProperty("securitySchemes").TryGetProperty("Bearer", out _)
+            document.RootElement.GetProperty("info").GetProperty("description").GetString()
+                .ShouldBe("Sample document.");
+            document.RootElement.GetProperty("components").GetProperty("securitySchemes")
+                .TryGetProperty("Bearer", out _)
                 .ShouldBeTrue();
-            document.RootElement.GetProperty("paths").GetProperty("/api/items/{id}").TryGetProperty("get", out JsonElement getOperation)
+            document.RootElement.GetProperty("paths").GetProperty("/api/items/{id}")
+                .TryGetProperty("get", out JsonElement getOperation)
                 .ShouldBeTrue();
             getOperation.GetProperty("summary").GetString().ShouldBe("Gets a sample response.");
             getOperation.GetProperty("parameters").EnumerateArray()
@@ -168,7 +171,24 @@ public sealed class OpenApiContractTests
                 .TryGetProperty("application/json", out _).ShouldBeTrue();
             document.RootElement.GetProperty("paths").GetProperty("/api/items/legacy").GetProperty("get")
                 .GetProperty("deprecated").GetBoolean().ShouldBeTrue();
-            document.RootElement.GetProperty("components").GetProperty("schemas").TryGetProperty("ResultOfSampleResponse", out _)
+            document.RootElement.GetProperty("components").GetProperty("schemas")
+                .TryGetProperty("ResultOfSampleResponse", out _)
+                .ShouldBeTrue();
+            document.RootElement.GetProperty("components").GetProperty("schemas")
+                .TryGetProperty("ValidationProblemDetails", out _)
+                .ShouldBeTrue();
+            document.RootElement.GetProperty("components").GetProperty("schemas")
+                .TryGetProperty("DomainProblemDetails", out _)
+                .ShouldBeTrue();
+            getOperation.GetProperty("responses").GetProperty("400").GetProperty("content")
+                .TryGetProperty("application/problem+json", out JsonElement validationContent)
+                .ShouldBeTrue();
+            validationContent.TryGetProperty("example", out _).ShouldBeTrue();
+            getOperation.GetProperty("responses").GetProperty("409").GetProperty("content")
+                .TryGetProperty("application/problem+json", out _)
+                .ShouldBeTrue();
+            getOperation.GetProperty("responses").GetProperty("422").GetProperty("content")
+                .TryGetProperty("application/problem+json", out _)
                 .ShouldBeTrue();
             v2Document.RootElement.GetProperty("info").GetProperty("title").GetString()
                 .ShouldBe("Samples API v2 (transformed)");
@@ -226,9 +246,9 @@ public sealed class OpenApiContractTests
     }
 
     public static Result<SampleResponse> SampleGet(Guid id) =>
-        Result<SampleResponse>.Success(new SampleResponse {Name = id.ToString()});
+        Result<SampleResponse>.Success(new SampleResponse { Name = id.ToString() });
 
     [Obsolete("Use the current endpoint.")]
     public static SampleResponse SampleLegacy() =>
-        new() {Name = "legacy"};
+        new() { Name = "legacy" };
 }
