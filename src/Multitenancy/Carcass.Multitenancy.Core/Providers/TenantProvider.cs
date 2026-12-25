@@ -22,6 +22,8 @@
 
 using Carcass.Core;
 using Carcass.Multitenancy.Core.Entities.Abstracts;
+using Carcass.Multitenancy.Core.Exceptions;
+using Carcass.Multitenancy.Core.Options;
 using Carcass.Multitenancy.Core.Providers.Abstracts;
 using Carcass.Multitenancy.Core.ResolutionStrategies.Abstracts;
 using Carcass.Multitenancy.Core.Stores.Abstracts;
@@ -53,15 +55,22 @@ public sealed class TenantProvider<TTenant> : ITenantProvider<TTenant>
     private readonly ITenantStore<TTenant> _tenantStore;
 
     /// <summary>
+    ///     Stores tenant resolution strictness settings.
+    /// </summary>
+    private readonly TenantResolutionOptions _options;
+
+    /// <summary>
     ///     Provides functionality to resolve and manage tenants using one or more resolution strategies.
     /// </summary>
     /// <param name="tenantResolutionStrategies">
     ///     The strategies used to resolve the tenant identifier, evaluated in order until one returns a value.
     /// </param>
     /// <param name="tenantStore">The store used to load tenant information.</param>
+    /// <param name="options">The optional tenant resolution options.</param>
     public TenantProvider(
         IEnumerable<ITenantResolutionStrategy> tenantResolutionStrategies,
-        ITenantStore<TTenant> tenantStore
+        ITenantStore<TTenant> tenantStore,
+        TenantResolutionOptions? options = null
     )
     {
         ArgumentVerifier.NotNull(tenantResolutionStrategies, nameof(tenantResolutionStrategies));
@@ -75,6 +84,7 @@ public sealed class TenantProvider<TTenant> : ITenantProvider<TTenant>
 
         _tenantResolutionStrategies = strategies;
         _tenantStore = tenantStore;
+        _options = options ?? new TenantResolutionOptions();
     }
 
     /// <summary>
@@ -96,21 +106,62 @@ public sealed class TenantProvider<TTenant> : ITenantProvider<TTenant>
     ///     The tenant instance of type <typeparamref name="TTenant" /> if successfully resolved and loaded; otherwise,
     ///     <c>null</c>.
     /// </returns>
+    /// <exception cref="TenantResolutionException">Thrown when strict resolution rejects conflicting or missing tenants.</exception>
     /// <exception cref="OperationCanceledException">Thrown if the operation is canceled.</exception>
-    /// <exception cref="Exception">
-    ///     May throw exceptions related to tenant resolution or storage access failures.
-    /// </exception>
     public async Task<TTenant?> GetTenantAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
+        string? resolvedTenantId = await ResolveTenantIdAsync(cancellationToken);
+        if (string.IsNullOrWhiteSpace(resolvedTenantId))
+        {
+            if (_options.RequireTenant)
+                throw new TenantResolutionException("A tenant could not be resolved for the current context.");
+
+            return null;
+        }
+
+        TTenant? tenant = await _tenantStore.LoadTenantAsync(resolvedTenantId, cancellationToken);
+        if (tenant is {IsActive: true})
+            return tenant;
+
+        if (_options.RequireTenant)
+            throw new TenantResolutionException($"Tenant '{resolvedTenantId}' is missing or inactive.");
+
+        return null;
+    }
+
+    private async Task<string?> ResolveTenantIdAsync(CancellationToken cancellationToken)
+    {
+        if (!_options.RejectConflictingTenants)
+        {
+            foreach (ITenantResolutionStrategy strategy in _tenantResolutionStrategies)
+            {
+                string? tenantId = await strategy.GetTenantIdAsync(cancellationToken);
+                if (!string.IsNullOrWhiteSpace(tenantId))
+                    return tenantId;
+            }
+
+            return null;
+        }
+
+        List<string> resolvedTenantIds = [];
         foreach (ITenantResolutionStrategy strategy in _tenantResolutionStrategies)
         {
             string? tenantId = await strategy.GetTenantIdAsync(cancellationToken);
-            if (!string.IsNullOrWhiteSpace(tenantId))
-                return await _tenantStore.LoadTenantAsync(tenantId, cancellationToken);
+            if (string.IsNullOrWhiteSpace(tenantId))
+                continue;
+
+            string normalizedTenantId = tenantId.Trim();
+            if (!resolvedTenantIds.Contains(normalizedTenantId, StringComparer.OrdinalIgnoreCase))
+                resolvedTenantIds.Add(normalizedTenantId);
         }
 
-        return null;
+        if (resolvedTenantIds.Count > 1)
+            throw new TenantResolutionException(
+                $"Conflicting tenant identifiers were resolved: {string.Join(", ", resolvedTenantIds)}."
+            );
+
+        return resolvedTenantIds.Count == 1 ? resolvedTenantIds[0] : null;
     }
 }

@@ -20,13 +20,21 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Text.Json;
+using Carcass.Core.Abstracts;
+using Carcass.Core.Accessors.CorrelationId;
 using Carcass.Core.Accessors.CorrelationId.Abstracts;
+using Carcass.Core.Accessors.TenantId.Abstracts;
+using Carcass.Core.Accessors.UserId;
 using Carcass.Core.Accessors.UserId.Abstracts;
-using Carcass.Core.Locators;
+using Carcass.Core.Json.Providers;
+using Carcass.Data.Core.Audit;
+using Carcass.Data.Core.Tenancy;
 using Carcass.Data.EntityFrameworkCore.Audit;
 using Carcass.Data.EntityFrameworkCore.Extensions;
-using Carcass.Json.Core.Providers.Abstracts;
+using Carcass.Data.EntityFrameworkCore.Tenancy;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 
 // ReSharper disable VirtualMemberCallInConstructor
 
@@ -40,7 +48,7 @@ namespace Carcass.Data.EntityFrameworkCore.DbContexts.Abstracts;
 /// <typeparam name="TDbContext">
 ///     The specific type of DbContext that inherits from this base class.
 /// </typeparam>
-public abstract class EntityFrameworkCoreDbContext<TDbContext> : DbContext where TDbContext : DbContext
+public abstract class EntityFrameworkCoreDbContext<TDbContext> : DbContext, ITenantDbContext where TDbContext : DbContext
 {
     /// <summary>
     ///     Represents the options used to configure the current database context.
@@ -53,33 +61,39 @@ public abstract class EntityFrameworkCoreDbContext<TDbContext> : DbContext where
     private readonly DbContextOptions<TDbContext> _dbContextOptions;
 
     /// <summary>
-    ///     The injected time provider, or null when resolved from the compatibility locator.
+    ///     The injected time provider.
     /// </summary>
     private readonly TimeProvider? _timeProvider;
 
     /// <summary>
-    ///     The injected user identifier accessor, or null when resolved from the compatibility locator.
+    ///     The injected user identifier accessor.
     /// </summary>
     private readonly IUserIdAccessor? _userIdAccessor;
 
     /// <summary>
-    ///     The injected JSON provider, or null when resolved from the compatibility locator.
+    ///     The injected serialization provider.
     /// </summary>
-    private readonly IJsonProvider? _jsonProvider;
+    private readonly ISerializationProvider? _serializationProvider;
 
     /// <summary>
-    ///     The injected correlation identifier accessor, or null when resolved from the compatibility locator.
+    ///     The injected correlation identifier accessor.
     /// </summary>
     private readonly ICorrelationIdAccessor? _correlationIdAccessor;
+
+    /// <summary>
+    ///     The tenant data options supplied directly to the context.
+    /// </summary>
+    private readonly TenantDataOptions? _tenantDataOptions;
+
+    /// <summary>
+    ///     The tenant identifier accessor used by query filters and interceptors.
+    /// </summary>
+    private readonly ITenantIdAccessor? _tenantIdAccessor;
 
     /// <summary>
     ///     Represents an abstract base class for an Entity Framework Core database context
     ///     with built-in support for audit logging and model configuration extensions.
     /// </summary>
-    /// <remarks>
-    ///     This constructor uses the compatibility <see cref="ServiceProviderLocator" /> to resolve audit dependencies.
-    ///     Prefer the overload that accepts explicit dependencies when using dependency injection.
-    /// </remarks>
     /// <param name="options">The options used to configure the database context.</param>
     protected EntityFrameworkCoreDbContext(DbContextOptions<TDbContext> options)
         : this(options, null, null, null, null)
@@ -93,46 +107,71 @@ public abstract class EntityFrameworkCoreDbContext<TDbContext> : DbContext where
     /// <param name="options">The options used to configure the database context.</param>
     /// <param name="timeProvider">The time provider used for audit timestamps.</param>
     /// <param name="userIdAccessor">The user identifier accessor used for audit metadata.</param>
-    /// <param name="jsonProvider">The JSON provider used to configure audit entry serialization.</param>
+    /// <param name="serializationProvider">The serialization provider used to configure audit entry serialization.</param>
     /// <param name="correlationIdAccessor">The correlation identifier accessor used for audit metadata.</param>
+    /// <param name="tenantDataOptions">The optional tenant data options.</param>
+    /// <param name="tenantIdAccessor">The optional ambient tenant identifier accessor.</param>
     protected EntityFrameworkCoreDbContext(
         DbContextOptions<TDbContext> options,
         TimeProvider? timeProvider,
         IUserIdAccessor? userIdAccessor,
-        IJsonProvider? jsonProvider,
-        ICorrelationIdAccessor? correlationIdAccessor
+        ISerializationProvider? serializationProvider,
+        ICorrelationIdAccessor? correlationIdAccessor,
+        TenantDataOptions? tenantDataOptions = null,
+        ITenantIdAccessor? tenantIdAccessor = null
     ) : base(options)
     {
         _dbContextOptions = options;
         _timeProvider = timeProvider;
         _userIdAccessor = userIdAccessor;
-        _jsonProvider = jsonProvider;
+        _serializationProvider = serializationProvider;
         _correlationIdAccessor = correlationIdAccessor;
+        _tenantDataOptions = tenantDataOptions;
+        _tenantIdAccessor = tenantIdAccessor;
 
         ChangeTracker.LazyLoadingEnabled = false;
     }
+
+    /// <summary>
+    ///     Gets the tenant data options for the context.
+    /// </summary>
+    public TenantDataOptions? TenantDataOptions =>
+        _tenantDataOptions ?? _dbContextOptions.FindTenantDataOptionsExtension()?.Options;
+
+    /// <summary>
+    ///     Gets the current tenant identifier used by query filters.
+    /// </summary>
+    public string? CurrentTenantId =>
+        _tenantIdAccessor?.TryGetTenantId() ?? TenantDataOptions?.TenantId;
 
     /// <summary>
     ///     Configures the database context with additional options or behaviors.
     /// </summary>
     /// <param name="optionsBuilder">The builder used to configure the database context options.</param>
     /// <exception cref="ArgumentNullException">
-    ///     Thrown when required services from the <c>ServiceProviderLocator</c> are not found
-    ///     or when <c>AuditOptionsExtension</c> is null and auditing is required.
+    ///     Thrown when a required configuration argument is null.
     /// </exception>
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         base.OnConfiguring(optionsBuilder);
+
+        optionsBuilder.ReplaceService<IModelCacheKeyFactory, TenantModelCacheKeyFactory>();
+        optionsBuilder.AddInterceptors(
+            new TenantIsolationInterceptor(() => CurrentTenantId),
+            new SoftDeleteInterceptor()
+        );
 
         AuditOptionsExtension? auditEntryOptionsExtension =
             optionsBuilder.Options.FindAuditOptionsExtension();
 
         if (auditEntryOptionsExtension is not null)
             optionsBuilder.AddInterceptors(new AuditInterceptor(
-                _timeProvider ?? ServiceProviderLocator.Current.GetRequiredService<TimeProvider>(),
-                _userIdAccessor ?? ServiceProviderLocator.Current.GetRequiredService<IUserIdAccessor>(),
-                _correlationIdAccessor ?? ServiceProviderLocator.Current.GetRequiredService<ICorrelationIdAccessor>(),
-                auditEntryOptionsExtension
+                _timeProvider ?? TimeProvider.System,
+                _userIdAccessor ?? new NullableUserIdAccessor(),
+                _correlationIdAccessor ?? new NullableCorrelationIdAccessor(),
+                auditEntryOptionsExtension,
+                () => CurrentTenantId,
+                new AuditValueRedactor()
             ));
     }
 
@@ -155,13 +194,18 @@ public abstract class EntityFrameworkCoreDbContext<TDbContext> : DbContext where
             modelBuilder.Entity<AuditEntry>(etb =>
             {
                 AuditEntryConfiguration configuration = new(
-                    _jsonProvider ?? ServiceProviderLocator.Current.GetRequiredService<IJsonProvider>(),
+                    _serializationProvider ?? new SystemTextJsonProvider(new JsonSerializerOptions()),
                     auditEntryOptionsExtension
                 );
                 configuration.Configure(etb);
             });
 
         modelBuilder.ApplyEntityConfigurations(GetType().Assembly);
+        modelBuilder.ApplyCarcassDataModel();
         modelBuilder.ApplyIsDeletedQueryFilter();
+        modelBuilder.ApplyTenantQueryFilter(this);
+        if (TenantDataOptions is {IsolationMode: TenantIsolationMode.SchemaPerTenant, SchemaName: not null} tenantOptions &&
+            !string.IsNullOrWhiteSpace(tenantOptions.SchemaName))
+            modelBuilder.HasDefaultSchema(tenantOptions.SchemaName);
     }
 }

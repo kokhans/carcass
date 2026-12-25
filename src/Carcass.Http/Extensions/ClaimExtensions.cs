@@ -54,4 +54,25 @@ public static class ClaimExtensions
 
         return !string.IsNullOrWhiteSpace(claim) ? claim : null;
     }
+
+    /// <summary>
+    ///     Retrieves all non-empty claim values with the specified claim type.
+    /// </summary>
+    /// <param name="source">The claims to search within. Can be null.</param>
+    /// <param name="claimType">The type of claim to search for.</param>
+    /// <returns>All matching claim values.</returns>
+    /// <exception cref="ArgumentNullException">Thrown if <paramref name="claimType" /> is null or whitespace.</exception>
+    public static IReadOnlyCollection<string> TryGetClaims(this IEnumerable<Claim>? source, string claimType)
+    {
+        ArgumentVerifier.NotNull(claimType, nameof(claimType));
+
+        if (source is null)
+            return [];
+
+        return source
+            .Where(claim => claim.Type.Equals(claimType, StringComparison.OrdinalIgnoreCase))
+            .Select(claim => claim.Value)
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .ToArray();
+    }
 }

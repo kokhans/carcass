@@ -31,8 +31,8 @@ using Carcass.Data.EntityFrameworkCore.DbContexts.Abstracts;
 using Carcass.Data.EntityFrameworkCore.Entities.Abstracts;
 using Carcass.Data.EntityFrameworkCore.Extensions;
 using Carcass.Data.EntityFrameworkCore.Sessions;
-using Carcass.Json.Core.Providers.Abstracts;
-using Carcass.Json.SystemTextJson.Providers;
+using Carcass.Core.Abstracts;
+using Carcass.Core.Json.Providers;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
@@ -260,13 +260,13 @@ public sealed class EntityFrameworkCoreIntegrationTests
         DbContextOptions<TestDbContext> options,
         TimeProvider timeProvider,
         IUserIdAccessor userIdAccessor,
-        IJsonProvider jsonProvider,
+        ISerializationProvider serializationProvider,
         ICorrelationIdAccessor correlationIdAccessor
     ) : EntityFrameworkCoreDbContext<TestDbContext>(
         options,
         timeProvider,
         userIdAccessor,
-        jsonProvider,
+        serializationProvider,
         correlationIdAccessor
     )
     {

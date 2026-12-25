@@ -23,6 +23,7 @@
 using Carcass.Core;
 using Carcass.Core.Accessors.CorrelationId.Abstracts;
 using Carcass.Core.Accessors.UserId.Abstracts;
+using Carcass.Data.Core.Audit;
 using Carcass.Data.Core.Entities.Abstracts;
 using Carcass.Data.EntityFrameworkCore.Entities.Abstracts;
 using Carcass.Data.EntityFrameworkCore.Extensions;
@@ -74,6 +75,16 @@ public sealed class AuditInterceptor : SaveChangesInterceptor
     private readonly ICorrelationIdAccessor _correlationIdAccessor;
 
     /// <summary>
+    ///     Provides the current tenant identifier.
+    /// </summary>
+    private readonly Func<string?>? _tenantIdProvider;
+
+    /// <summary>
+    ///     Redacts sensitive entity values before writing audit entries.
+    /// </summary>
+    private readonly AuditValueRedactor? _auditValueRedactor;
+
+    /// <summary>
     ///     Intercepts SaveChanges operations to apply auditing functionality
     ///     for tracking changes in the database entities.
     /// </summary>
@@ -81,7 +92,10 @@ public sealed class AuditInterceptor : SaveChangesInterceptor
         TimeProvider timeProvider,
         IUserIdAccessor userIdAccessor,
         ICorrelationIdAccessor correlationIdAccessor,
-        AuditOptionsExtension auditOptionsExtension)
+        AuditOptionsExtension auditOptionsExtension,
+        Func<string?>? tenantIdProvider = null,
+        AuditValueRedactor? auditValueRedactor = null
+    )
     {
         ArgumentVerifier.NotNull(timeProvider, nameof(timeProvider));
         ArgumentVerifier.NotNull(userIdAccessor, nameof(userIdAccessor));
@@ -92,6 +106,8 @@ public sealed class AuditInterceptor : SaveChangesInterceptor
         _userIdAccessor = userIdAccessor;
         _correlationIdAccessor = correlationIdAccessor;
         _auditOptionsExtension = auditOptionsExtension;
+        _tenantIdProvider = tenantIdProvider;
+        _auditValueRedactor = auditValueRedactor;
     }
 
     /// <summary>
@@ -141,6 +157,7 @@ public sealed class AuditInterceptor : SaveChangesInterceptor
 
         DateTime timestamp = _timeProvider.GetUtcNow().UtcDateTime;
         string? userId = _userIdAccessor.TryGetUserId();
+        string? tenantId = _tenantIdProvider?.Invoke();
 
         List<AuditEntry> auditEntries = [];
 
@@ -178,7 +195,13 @@ public sealed class AuditInterceptor : SaveChangesInterceptor
             if (!_auditOptionsExtension.UseAuditEntry)
                 continue;
 
-            AuditEntry? auditEntry = entityEntry.ToAuditEntry(_timeProvider, _correlationIdAccessor);
+            AuditEntry? auditEntry = entityEntry.ToAuditEntry(
+                _timeProvider,
+                _correlationIdAccessor,
+                userId,
+                tenantId,
+                _auditValueRedactor
+            );
             if (auditEntry is not null)
                 auditEntries.Add(auditEntry);
         }

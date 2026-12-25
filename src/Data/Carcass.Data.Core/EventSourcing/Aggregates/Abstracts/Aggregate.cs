@@ -105,10 +105,17 @@ public abstract class Aggregate
     /// <exception cref="ArgumentNullException">Thrown if the provided event is null.</exception>
     public void Apply(object @event)
     {
-        When(@event);
+        ArgumentNullException.ThrowIfNull(@event);
 
+        When(@event);
+        Version++;
         _history.Add(@event);
     }
+
+    /// <summary>
+    ///     Clears uncommitted event history after events are persisted.
+    /// </summary>
+    public void ClearHistory() => _history.Clear();
 
     /// <summary>
     ///     Loads historical events into the aggregate, restoring its state to reflect the given version and event history.

@@ -1,8 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <Description>Domain-Driven Design, CQRS, and Event Sourcing built with MongoDB.</Description>
-    <PackageTags>carcass, data, ddd, cqrs, event-sourcing, mongodb</PackageTags>
+    <Description>MongoDB provider with tenant databases and collection prefixes, tenant filters, audit parity, event sourcing, snapshots, outbox, and inbox support.</Description>
+    <PackageTags>carcass, data, mongodb, multitenancy, event-sourcing, outbox</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>

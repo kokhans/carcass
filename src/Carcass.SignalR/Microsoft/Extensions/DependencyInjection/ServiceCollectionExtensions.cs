@@ -21,82 +21,113 @@
 // SOFTWARE.
 
 using Carcass.Core;
-using Carcass.SignalR.Dispatchers;
-using Carcass.SignalR.Dispatchers.Abstracts;
+using Carcass.Core.Abstracts;
+using Carcass.Core.Accessors.TenantId.Abstracts;
+using Carcass.Data.Core.Outbox.Abstracts;
+using Carcass.Multitenancy.Core.Entities.Abstracts;
+using Carcass.SignalR.Connections;
+using Carcass.SignalR.Connections.Abstracts;
+using Carcass.SignalR.Filters;
+using Carcass.SignalR.Metrics;
+using Carcass.SignalR.Options;
+using Carcass.SignalR.Outbox;
+using Carcass.SignalR.Outbox.Abstracts;
+using Carcass.SignalR.Providers;
+using Carcass.SignalR.Publishers;
 using Carcass.SignalR.Publishers.Abstracts;
+using Carcass.SignalR.Validation;
+using Carcass.SignalR.Validation.Abstracts;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 // ReSharper disable UnusedMember.Global
-// ReSharper disable UnusedType.Global
 // ReSharper disable CheckNamespace
 
 namespace Microsoft.Extensions.DependencyInjection;
 
 /// <summary>
-///     Provides extension methods for registering services related to SignalR publishers
-///     and message dispatchers in an <see cref="IServiceCollection" />.
+///     Provides extension methods for registering Carcass SignalR services.
 /// </summary>
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    ///     Registers a SignalR publisher of type <typeparamref name="TPublisher" /> in the service collection.
+    ///     Registers the Carcass SignalR core services.
     /// </summary>
-    /// <typeparam name="TPublisher">
-    ///     The specific type of the SignalR publisher to be added. This type must inherit from
-    ///     <see cref="HubPublisher{THub,TMessage}" />.
-    /// </typeparam>
-    /// <param name="services">
-    ///     The service collection to which the SignalR publisher will be added.
-    /// </param>
-    /// <returns>
-    ///     The updated service collection with the SignalR publisher registered.
-    /// </returns>
-    /// <exception cref="ArgumentNullException">
-    ///     Thrown if the <paramref name="services" /> parameter is null.
-    /// </exception>
-    /// <exception cref="ArgumentException">
-    ///     Thrown if the type <typeparamref name="TPublisher" /> does not inherit from
-    ///     <see cref="HubPublisher{THub, TMessage}" />.
-    /// </exception>
-    public static IServiceCollection AddCarcassSignalRPublisher<TPublisher>(
-        this IServiceCollection services
-    ) where TPublisher : class
+    /// <param name="services">The service collection.</param>
+    /// <param name="configure">An optional options configuration callback.</param>
+    /// <returns>The same service collection.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="services" /> is null.</exception>
+    public static IServiceCollection AddCarcassSignalR(
+        this IServiceCollection services,
+        Action<CarcassSignalROptions>? configure = null
+    )
     {
         ArgumentVerifier.NotNull(services, nameof(services));
 
-        Type publisherType = typeof(TPublisher);
-        Type hubPublisherType = typeof(HubPublisher<,>);
-        if (publisherType.BaseType is not {IsGenericType: true} ||
-            publisherType.BaseType.GetGenericTypeDefinition() != hubPublisherType)
-            throw new ArgumentException(
-                $"{publisherType.FullName} should implement {hubPublisherType.FullName}.");
-
-        services.AddSingleton(publisherType.BaseType, publisherType);
-        services.AddSingleton<TPublisher>();
+        CarcassSignalROptions options = new();
+        configure?.Invoke(options);
+        services.AddSingleton(options);
+        services.AddSignalR(signalR => signalR.AddFilter<CarcassHubErrorFilter>());
+        services.TryAddSingleton<IHubConnectionTracker, HubConnectionTracker>();
+        services.TryAddSingleton<HubMetrics>();
+        services.TryAddSingleton<IHubMetrics>(serviceProvider => serviceProvider.GetRequiredService<HubMetrics>());
+        services.TryAddSingleton<IHubMessageValidator, HubMessageValidator>();
+        services.TryAddTransient<CarcassHubErrorFilter>();
+        services.AddSingleton<IUserIdProvider, TenantHubUserIdProvider>();
+        services.AddScoped<IHubOutboxDispatcher>(serviceProvider => new HubOutboxDispatcher(
+                serviceProvider,
+                serviceProvider.GetRequiredService<ISerializationProvider>(),
+                serviceProvider.GetService<IHubMetrics>(),
+                serviceProvider.GetService<CarcassSignalROptions>()
+            )
+        );
 
         return services;
     }
 
     /// <summary>
-    ///     Registers the <see cref="SignalRMessageDispatcher" /> as the implementation of
-    ///     <see cref="IMessageDispatcher" />.
+    ///     Registers tenant-scoped SignalR filters for the specified tenant type.
     /// </summary>
-    /// <param name="services">The IServiceCollection instance used to register the service.</param>
-    /// <returns>The updated IServiceCollection instance to allow for method chaining.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when the <paramref name="services" /> parameter is null.</exception>
-    public static IServiceCollection AddCarcassSignalRMessageDispatcher(this IServiceCollection services)
+    /// <typeparam name="TTenant">The tenant type.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The same service collection.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="services" /> is null.</exception>
+    public static IServiceCollection AddCarcassSignalRTenant<TTenant>(this IServiceCollection services)
+        where TTenant : class, ITenant
     {
         ArgumentVerifier.NotNull(services, nameof(services));
 
-        return services.AddSingleton<IMessageDispatcher, SignalRMessageDispatcher>();
+        services.AddSignalR(signalR => signalR.AddFilter<TenantHubFilter<TTenant>>());
+        services.TryAddTransient<TenantHubFilter<TTenant>>();
+
+        return services;
     }
 
     /// <summary>
-    ///     Registers the SignalR message dispatcher. This method is retained for compatibility.
+    ///     Registers a typed SignalR publisher for the specified hub.
     /// </summary>
-    /// <param name="services">The IServiceCollection instance used to register the service.</param>
-    /// <returns>The updated IServiceCollection instance to allow for method chaining.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when the <paramref name="services" /> parameter is null.</exception>
-    [Obsolete("Use AddCarcassSignalRMessageDispatcher instead.")]
-    public static IServiceCollection AddCarcassInMemoryMessageDispatcher(this IServiceCollection services) =>
-        services.AddCarcassSignalRMessageDispatcher();
+    /// <typeparam name="THub">The hub type.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The same service collection.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="services" /> is null.</exception>
+    public static IServiceCollection AddCarcassSignalRPublisher<THub>(this IServiceCollection services)
+        where THub : Hub
+    {
+        ArgumentVerifier.NotNull(services, nameof(services));
+
+        services.AddSingleton<IHubPublisher<THub>>(serviceProvider => new HubPublisher<THub>(
+                serviceProvider.GetRequiredService<IHubContext<THub>>(),
+                serviceProvider.GetService<IHubConnectionTracker>(),
+                serviceProvider.GetService<IHubMetrics>(),
+                serviceProvider.GetService<ITenantIdAccessor>(),
+                serviceProvider.GetService<IHubMessageValidator>(),
+                serviceProvider.GetService<IOutboxStore>(),
+                serviceProvider.GetService<ISerializationProvider>(),
+                serviceProvider.GetService<TimeProvider>(),
+                serviceProvider.GetService<CarcassSignalROptions>()
+            )
+        );
+
+        return services;
+    }
 }

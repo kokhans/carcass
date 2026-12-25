@@ -55,4 +55,9 @@ public sealed class MongoDbOptions
     /// </exception>
     [Required]
     public required string DatabaseName { get; init; }
+
+    /// <summary>
+    ///     Gets the optional collection name prefix used for shared database multitenancy.
+    /// </summary>
+    public string? CollectionPrefix { get; init; }
 }

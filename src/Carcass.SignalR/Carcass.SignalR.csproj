@@ -1,16 +1,18 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <Description>Real-time communication built with SignalR.</Description>
-    <PackageTags>carcass, realtime, signalr, communication, web</PackageTags>
+    <Description>Typed SignalR hubs and publishers with tenant-scoped targeting, envelopes, validation, outbox dispatch, metrics, and test helpers.</Description>
+    <PackageTags>carcass, signalr, realtime, multitenancy, outbox</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
-    <FrameworkReference Include="Microsoft.AspNetCore.App"/>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Carcass.Core\Carcass.Core.csproj"/>
+    <ProjectReference Include="..\Carcass.Core\Carcass.Core.csproj" />
+    <ProjectReference Include="..\Data\Carcass.Data.Core\Carcass.Data.Core.csproj" />
+    <ProjectReference Include="..\Multitenancy\Carcass.Multitenancy.Core\Carcass.Multitenancy.Core.csproj" />
   </ItemGroup>
 
 </Project>

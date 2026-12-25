@@ -1,4 +1,4 @@
-<Project>
+﻿<Project>
 
     <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
 
@@ -13,8 +13,10 @@
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <Authors>Serhii Kokhan</Authors>
         <Copyright>© 2022-2026 Serhii Kokhan</Copyright>
+        <Version>3.0.0</Version>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageIcon>icon.png</PackageIcon>
+        <PackageReleaseNotes>https://github.com/kokhans/carcass/releases</PackageReleaseNotes>
     </PropertyGroup>
 
     <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
@@ -26,8 +28,14 @@
     </ItemGroup>
 
     <ItemGroup>
-        <None Include="$(MSBuildThisFileDirectory)../README.md" Pack="true" PackagePath="/" Visible="false" />
+        <None Include="$(MSBuildProjectDirectory)/README.md" Pack="true" PackagePath="/" Visible="false" />
         <None Include="$(MSBuildThisFileDirectory)../icon.png" Pack="true" PackagePath="/" Visible="false" />
+        <None Include="$(MSBuildThisFileDirectory)../icon.svg" Pack="true" PackagePath="/" Visible="false" />
     </ItemGroup>
+
+    <Target Name="VerifyCarcassPackageReadme" BeforeTargets="Build;Pack">
+        <Error Condition="!Exists('$(MSBuildProjectDirectory)/README.md')"
+               Text="Every Carcass package project must have a sibling README.md: $(MSBuildProjectDirectory)" />
+    </Target>
 
 </Project>

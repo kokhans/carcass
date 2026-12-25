@@ -33,10 +33,32 @@ public sealed class CorsOptions
     /// <summary>
     ///     Gets or initializes the list of allowed origins for cross-origin resource sharing (CORS).
     /// </summary>
-    /// <remarks>
-    ///     This property specifies the origins that are permitted to access the application's resources.
-    /// </remarks>
     /// <value>An array of strings representing the allowed origins.</value>
     [Required]
     public string[] AllowedOrigins { get; init; } = [];
+
+    /// <summary>
+    ///     Gets or initializes the allowed request headers. Empty means any header is allowed.
+    /// </summary>
+    public string[] AllowedHeaders { get; init; } = [];
+
+    /// <summary>
+    ///     Gets or initializes the allowed HTTP methods. Empty means any method is allowed.
+    /// </summary>
+    public string[] AllowedMethods { get; init; } = [];
+
+    /// <summary>
+    ///     Gets or initializes the response headers exposed to browsers.
+    /// </summary>
+    public string[] ExposedHeaders { get; init; } = [];
+
+    /// <summary>
+    ///     Gets or initializes a value indicating whether credentials are allowed.
+    /// </summary>
+    public bool AllowCredentials { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the preflight cache duration in seconds.
+    /// </summary>
+    public int? PreflightMaxAgeSeconds { get; init; }
 }

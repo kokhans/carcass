@@ -1,4 +1,4 @@
-// MIT License
+﻿// MIT License
 //
 // Copyright (c) 2022-2026 Serhii Kokhan
 //
@@ -21,7 +21,11 @@
 // SOFTWARE.
 
 using Carcass.Core;
+using Carcass.Core.Accessors.TenantId.Abstracts;
+using Carcass.Core.Accessors.UserId.Abstracts;
+using Carcass.Data.Core.Entities.Abstracts;
 using Carcass.Data.MongoDb.Entities.Abstracts;
+using Carcass.Data.MongoDb.Options;
 using Carcass.Data.MongoDb.Serialization;
 using Carcass.Data.MongoDb.Sessions.Abstracts;
 using MongoDB.Bson;
@@ -37,6 +41,10 @@ public sealed partial class MongoDbSession : IMongoDbSession
 {
     private readonly MongoClient _mongoClient;
     private readonly IMongoDatabase _mongoDatabase;
+    private readonly string? _collectionPrefix;
+    private readonly ITenantIdAccessor? _tenantIdAccessor;
+    private readonly IUserIdAccessor? _userIdAccessor;
+    private readonly TimeProvider _timeProvider;
     private IClientSessionHandle? _clientSessionHandle;
 
     /// <summary>
@@ -44,6 +52,15 @@ public sealed partial class MongoDbSession : IMongoDbSession
     ///     Provides methods for transaction management and CRUD operations.
     /// </summary>
     public MongoDbSession(MongoClient mongoClient, IMongoDatabase mongoDatabase)
+        : this(mongoClient, mongoDatabase, null)
+    {
+    }
+
+    /// <summary>
+    ///     Represents a session to interact with a MongoDB database with session options.
+    ///     Provides methods for transaction management and CRUD operations.
+    /// </summary>
+    public MongoDbSession(MongoClient mongoClient, IMongoDatabase mongoDatabase, MongoDbSessionOptions? options)
     {
         ArgumentVerifier.NotNull(mongoClient, nameof(mongoClient));
         ArgumentVerifier.NotNull(mongoDatabase, nameof(mongoDatabase));
@@ -52,7 +69,21 @@ public sealed partial class MongoDbSession : IMongoDbSession
 
         _mongoClient = mongoClient;
         _mongoDatabase = mongoDatabase;
+        _collectionPrefix = options?.CollectionPrefix;
+        _tenantIdAccessor = options?.TenantIdAccessor;
+        _userIdAccessor = options?.UserIdAccessor;
+        _timeProvider = options?.TimeProvider ?? TimeProvider.System;
     }
+
+    /// <summary>
+    ///     Gets the underlying MongoDB database.
+    /// </summary>
+    public IMongoDatabase Database => _mongoDatabase;
+
+    /// <summary>
+    ///     Gets the configured collection prefix.
+    /// </summary>
+    public string? CollectionPrefix => _collectionPrefix;
 
     /// <summary>
     ///     Represents the unique identifier for a transaction within the session.
@@ -147,6 +178,77 @@ public sealed partial class MongoDbSession : IMongoDbSession
 
     private static bool IsSoftDeletable<TDocument>() where TDocument : class, IIdentifiableDocument =>
         typeof(ISoftDeletableDocument).IsAssignableFrom(typeof(TDocument));
+
+    private static bool IsTenantifiable<TDocument>() where TDocument : class, IIdentifiableDocument =>
+        typeof(ITenantifiableDocument).IsAssignableFrom(typeof(TDocument));
+
+    private string GetCollectionName(string collectionName) =>
+        string.IsNullOrWhiteSpace(_collectionPrefix) ? collectionName : $"{_collectionPrefix}{collectionName}";
+
+    private string? GetCurrentTenantId() => _tenantIdAccessor?.TryGetTenantId();
+
+    private string RequireCurrentTenantId() =>
+        string.IsNullOrWhiteSpace(GetCurrentTenantId())
+            ? throw new InvalidOperationException("A tenant context is required for tenant-aware documents.")
+            : GetCurrentTenantId()!;
+
+    private void ApplyTenantFilter<TDocument>(
+        ref FilterDefinition<TDocument> filter,
+        string collectionName
+    ) where TDocument : class, IIdentifiableDocument
+    {
+        if (!IsTenantifiable<TDocument>())
+            return;
+
+        string tenantId = GetCurrentTenantId()
+                          ?? throw new InvalidOperationException(
+                              $"A tenant context is required to access tenant-aware documents in collection '{collectionName}'."
+                          );
+        filter &= Builders<TDocument>.Filter.Eq(nameof(ITenantifiableDocument.TenantId), tenantId);
+    }
+
+    private void PrepareCreate<TDocument>(TDocument document) where TDocument : class, IIdentifiableDocument
+    {
+        if (IsTenantifiable<TDocument>())
+        {
+            string tenantId = GetCurrentTenantId()
+                              ?? throw new InvalidOperationException(
+                                  $"A tenant context is required to create tenant-aware document '{typeof(TDocument).Name}'."
+                              );
+            ITenantifiableDocument tenantDocument = (ITenantifiableDocument) document;
+            if (string.IsNullOrWhiteSpace(tenantDocument.TenantId))
+                tenantDocument.TenantId = tenantId;
+            else if (!string.Equals(tenantDocument.TenantId, tenantId, StringComparison.Ordinal))
+                throw new InvalidOperationException(
+                    $"Cannot create document for tenant '{tenantDocument.TenantId}' while tenant '{tenantId}' is active."
+                );
+        }
+
+        if (document is IMongoDbAuditableDocument auditable)
+        {
+            auditable.CreatedAt = _timeProvider.GetUtcNow().UtcDateTime;
+            auditable.CreatedBy = _userIdAccessor?.TryGetUserId();
+        }
+    }
+
+    private void PrepareUpdate<TDocument>(TDocument document) where TDocument : class, IIdentifiableDocument
+    {
+        if (IsTenantifiable<TDocument>())
+        {
+            string tenantId = RequireCurrentTenantId();
+            ITenantifiableDocument tenantDocument = (ITenantifiableDocument) document;
+            if (string.IsNullOrWhiteSpace(tenantDocument.TenantId))
+                tenantDocument.TenantId = tenantId;
+            else if (!string.Equals(tenantDocument.TenantId, tenantId, StringComparison.Ordinal))
+                throw new InvalidOperationException("Tenant identifier cannot be changed.");
+        }
+
+        if (document is IMongoDbAuditableDocument auditable)
+        {
+            auditable.UpdatedAt = _timeProvider.GetUtcNow().UtcDateTime;
+            auditable.UpdatedBy = _userIdAccessor?.TryGetUserId();
+        }
+    }
 
     private void ClearTransactionState(IClientSessionHandle session)
     {

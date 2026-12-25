@@ -1,8 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <Description>High-performance logging adapter built for .NET Core logging infrastructure.</Description>
-    <PackageTags>carcass, logging, adapter, dotnet-core, performance</PackageTags>
+    <Description>Logging adapters with structured redaction and safe correlation, tenant, and user scope enrichment.</Description>
+    <PackageTags>carcass, logging, adapter, redaction, enrichment</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>

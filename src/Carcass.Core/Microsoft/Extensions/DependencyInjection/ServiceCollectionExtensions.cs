@@ -20,7 +20,9 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Text.Json;
 using Carcass.Core;
+using Carcass.Core.Abstracts;
 using Carcass.Core.Accessors.CorrelationId;
 using Carcass.Core.Accessors.CorrelationId.Abstracts;
 using Carcass.Core.Accessors.TenantId;
@@ -28,6 +30,9 @@ using Carcass.Core.Accessors.TenantId.Abstracts;
 using Carcass.Core.Accessors.UserId;
 using Carcass.Core.Accessors.UserId.Abstracts;
 using Carcass.Core.Dependencies;
+using Carcass.Core.Json.Providers;
+using Carcass.Core.Json.Providers.Abstracts;
+using Carcass.Core.Json.Settings;
 using Carcass.Core.Locators;
 
 // ReSharper disable UnusedMember.Global
@@ -97,7 +102,7 @@ public static class ServiceCollectionExtensions
     {
         ArgumentVerifier.NotNull(services, nameof(services));
 
-        return services.AddSingleton<IUserIdAccessor, NullableUserIdAccessor>();
+        return services.AddScoped<IUserIdAccessor, NullableUserIdAccessor>();
     }
 
     /// <summary>
@@ -111,7 +116,7 @@ public static class ServiceCollectionExtensions
     {
         ArgumentVerifier.NotNull(services, nameof(services));
 
-        return services.AddSingleton<ICorrelationIdAccessor, NullableCorrelationIdAccessor>();
+        return services.AddScoped<ICorrelationIdAccessor, NullableCorrelationIdAccessor>();
     }
 
     /// <summary>
@@ -125,7 +130,7 @@ public static class ServiceCollectionExtensions
     {
         ArgumentVerifier.NotNull(services, nameof(services));
 
-        return services.AddSingleton<ITenantIdAccessor, NullableTenantIdAccessor>();
+        return services.AddScoped<ITenantIdAccessor, NullableTenantIdAccessor>();
     }
 
     /// <summary>
@@ -191,5 +196,37 @@ public static class ServiceCollectionExtensions
             services.Remove(serviceDescriptor);
 
         return services;
+    }
+
+    /// <summary>
+    ///     Adds the Carcass System.Text.Json provider to the dependency injection container.
+    /// </summary>
+    /// <param name="services">
+    ///     The <see cref="IServiceCollection" /> instance to which the provider will be registered.
+    /// </param>
+    /// <param name="options">
+    ///     Optional JSON serialization options to configure the behavior of the System.Text.Json provider.
+    ///     If null, default configuration values will be used.
+    /// </param>
+    /// <returns>
+    ///     The modified <see cref="IServiceCollection" /> instance with the Carcass System.Text.Json provider registered.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">
+    ///     Thrown if the <paramref name="services" /> parameter is null.
+    /// </exception>
+    public static IServiceCollection AddCarcassSystemTextJsonProvider(
+        this IServiceCollection services,
+        JsonSerializerOptions? options = null
+    )
+    {
+        ArgumentVerifier.NotNull(services, nameof(services));
+
+        SystemTextJsonProvider systemTextJsonProvider = new(
+            options ?? SystemTextJsonSettings.Defaults()
+        );
+
+        return services
+            .AddSingleton<ISerializationProvider>(systemTextJsonProvider)
+            .AddSingleton<ISystemTextJsonProvider>(systemTextJsonProvider);
     }
 }

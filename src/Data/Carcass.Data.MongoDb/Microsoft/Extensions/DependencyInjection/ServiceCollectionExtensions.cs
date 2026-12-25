@@ -21,13 +21,26 @@
 // SOFTWARE.
 
 using Carcass.Core;
+using Carcass.Core.Accessors.TenantId.Abstracts;
+using Carcass.Core.Accessors.UserId.Abstracts;
 using Carcass.Data.Core.EventSourcing.Checkpoints.Repositories.Abstracts;
+using Carcass.Data.Core.EventSourcing.EventStores.Abstracts;
 using Carcass.Data.Core.EventSourcing.Snapshotting.Repositories.Abstracts;
+using Carcass.Data.Core.Inbox.Abstracts;
+using Carcass.Data.Core.Outbox.Abstracts;
+using Carcass.Data.Core.Tenancy.Abstracts;
+using Carcass.Data.Core.UnitsOfWork.Abstracts;
 using Carcass.Data.MongoDb.Checkpoints.Repositories;
+using Carcass.Data.MongoDb.EventStores;
+using Carcass.Data.MongoDb.Inbox;
 using Carcass.Data.MongoDb.Options;
+using Carcass.Data.MongoDb.Outbox;
 using Carcass.Data.MongoDb.Sessions;
 using Carcass.Data.MongoDb.Sessions.Abstracts;
 using Carcass.Data.MongoDb.Snapshotting.Repositories;
+using Carcass.Data.MongoDb.Tenancy;
+using Carcass.Data.MongoDb.Tenancy.Abstracts;
+using Carcass.Data.MongoDb.UnitsOfWork;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
@@ -167,7 +180,17 @@ public static class ServiceCollectionExtensions
 
         services.Add(ServiceDescriptor.Describe(
                 typeof(IMongoDbSession),
-                typeof(MongoDbSession),
+                serviceProvider => new MongoDbSession(
+                    serviceProvider.GetRequiredService<MongoClient>(),
+                    serviceProvider.GetRequiredService<IMongoDatabase>(),
+                    new MongoDbSessionOptions
+                    {
+                        CollectionPrefix = serviceProvider.GetService<IOptions<MongoDbOptions>>()?.Value.CollectionPrefix,
+                        TenantIdAccessor = serviceProvider.GetService<ITenantIdAccessor>(),
+                        UserIdAccessor = serviceProvider.GetService<IUserIdAccessor>(),
+                        TimeProvider = serviceProvider.GetService<TimeProvider>()
+                    }
+                ),
                 lifetime
             )
         );
@@ -224,5 +247,81 @@ public static class ServiceCollectionExtensions
         );
 
         return services;
+    }
+
+    /// <summary>
+    ///     Registers the MongoDB unit of work.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The same service collection.</returns>
+    public static IServiceCollection AddCarcassMongoDbUnitOfWork(this IServiceCollection services)
+    {
+        ArgumentVerifier.NotNull(services, nameof(services));
+
+        return services.AddScoped<IUnitOfWork, MongoDbUnitOfWork>();
+    }
+
+    /// <summary>
+    ///     Registers the MongoDB event store.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The same service collection.</returns>
+    public static IServiceCollection AddCarcassMongoDbEventStore(this IServiceCollection services)
+    {
+        ArgumentVerifier.NotNull(services, nameof(services));
+
+        return services.AddScoped<IEventStore>(serviceProvider => new MongoDbEventStore(
+                serviceProvider.GetRequiredService<IMongoDbSession>(),
+                serviceProvider.GetService<ITenantIdAccessor>()
+            )
+        );
+    }
+
+    /// <summary>
+    ///     Registers the MongoDB outbox store.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The same service collection.</returns>
+    public static IServiceCollection AddCarcassMongoDbOutboxStore(this IServiceCollection services)
+    {
+        ArgumentVerifier.NotNull(services, nameof(services));
+
+        return services.AddScoped<IOutboxStore, MongoDbOutboxStore>();
+    }
+
+    /// <summary>
+    ///     Registers the MongoDB inbox store.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The same service collection.</returns>
+    public static IServiceCollection AddCarcassMongoDbInboxStore(this IServiceCollection services)
+    {
+        ArgumentVerifier.NotNull(services, nameof(services));
+
+        return services.AddScoped<IInboxStore>(serviceProvider => new MongoDbInboxStore(
+                serviceProvider.GetRequiredService<IMongoDbSession>(),
+                serviceProvider.GetService<TimeProvider>()
+            )
+        );
+    }
+
+    /// <summary>
+    ///     Registers the MongoDB tenant session factory.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The same service collection.</returns>
+    public static IServiceCollection AddCarcassMongoDbTenantSessionFactory(this IServiceCollection services)
+    {
+        ArgumentVerifier.NotNull(services, nameof(services));
+
+        return services.AddScoped<IMongoDbTenantSessionFactory>(serviceProvider => new MongoDbTenantSessionFactory(
+                serviceProvider.GetRequiredService<ITenantDataOptionsProvider>(),
+                null,
+                serviceProvider.GetService<IOptions<MongoDbOptions>>()?.Value.DatabaseName,
+                serviceProvider.GetService<ITenantIdAccessor>(),
+                serviceProvider.GetService<IUserIdAccessor>(),
+                serviceProvider.GetService<TimeProvider>()
+            )
+        );
     }
 }

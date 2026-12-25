@@ -1,0 +1,28 @@
+﻿# Configuration for git-cliff, used by the changelog and release workflows.
+[changelog]
+header = """# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+"""
+body = """{% if version %}## [{{ version | trim_start_matches(pat="v") }}] - {{ timestamp | date(format="%Y-%m-%d") }}{% else %}## [Unreleased]{% endif %}
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group }}
+{% for commit in commits %}- {{ commit.message | split(pat="\n") | first | trim | upper_first }}
+{% endfor %}{% endfor %}
+"""
+trim = false
+
+[git]
+conventional_commits = false
+filter_unconventional = false
+commit_parsers = [
+  { message = "^Merge", skip = true },
+  { message = "^Update CHANGELOG", skip = true },
+  { message = "^Add|^Introduce|^Implement", group = "Added" },
+  { message = "^Fix|^Correct|^Resolve", group = "Fixed" },
+  { message = "^Remove|^Delete|^Drop", group = "Removed" },
+  { message = "^Deprecate", group = "Deprecated" },
+  { message = ".*", group = "Changed" },
+]

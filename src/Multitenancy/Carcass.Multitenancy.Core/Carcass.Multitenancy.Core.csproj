@@ -1,16 +1,12 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <Description>Tenant isolation, lifecycle management, and resource sharing core abstractions, interfaces, and types used by Carcass.Multitenancy.* libraries.</Description>
-    <PackageTags>carcass, core, abstractions, interfaces, types, multitenancy, tenant-isolation, lifecycle-management, resource-sharing</PackageTags>
+    <Description>Framework-agnostic tenant model, ambient context, scopes, stores, tenant options, and resolution contracts.</Description>
+    <PackageTags>carcass, multitenancy, tenant-context, tenant-options</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
-    <FrameworkReference Include="Microsoft.AspNetCore.App"/>
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\..\Carcass.Core\Carcass.Core.csproj"/>
+    <ProjectReference Include="..\..\Carcass.Core\Carcass.Core.csproj" />
   </ItemGroup>
 
 </Project>

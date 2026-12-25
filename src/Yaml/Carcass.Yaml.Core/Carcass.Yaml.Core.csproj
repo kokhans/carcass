@@ -1,8 +1,0 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
-
-  <PropertyGroup>
-    <Description>YAML serialization, deserialization, and transformation core abstractions, interfaces, and types used by Carcass.Yaml.* libraries.</Description>
-    <PackageTags>carcass, core, abstractions, interfaces, types, yaml, serialization, deserialization, transformation</PackageTags>
-  </PropertyGroup>
-
-</Project>

@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>ASP.NET Core tenant resolution strategies, middleware, and HTTP integration for Carcass.Multitenancy.Core.</Description>
+    <PackageTags>carcass, multitenancy, aspnetcore, tenant-resolution, middleware</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Carcass.Multitenancy.Core\Carcass.Multitenancy.Core.csproj"/>
+  </ItemGroup>
+
+</Project>

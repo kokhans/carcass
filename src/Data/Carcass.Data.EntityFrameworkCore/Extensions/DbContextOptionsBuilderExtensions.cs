@@ -22,7 +22,9 @@
 
 using Carcass.Core;
 using Carcass.Core.Extensions;
+using Carcass.Data.Core.Tenancy;
 using Carcass.Data.EntityFrameworkCore.Audit;
+using Carcass.Data.EntityFrameworkCore.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 
@@ -84,5 +86,38 @@ public static class DbContextOptionsBuilderExtensions
         ArgumentVerifier.NotNull(options, nameof(options));
 
         return options.FindExtension<AuditOptionsExtension>();
+    }
+
+    /// <summary>
+    ///     Configures tenant data options for the context.
+    /// </summary>
+    /// <param name="optionsBuilder">The DbContext options builder.</param>
+    /// <param name="options">The tenant data options.</param>
+    /// <returns>The same options builder.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+    public static DbContextOptionsBuilder UseCarcassTenantDataOptions(
+        this DbContextOptionsBuilder optionsBuilder,
+        TenantDataOptions options
+    )
+    {
+        ArgumentVerifier.NotNull(optionsBuilder, nameof(optionsBuilder));
+        ArgumentVerifier.NotNull(options, nameof(options));
+
+        TenantDataOptionsExtension extension = new(options);
+        ((IDbContextOptionsBuilderInfrastructure) optionsBuilder).AddOrUpdateExtension(extension);
+        return optionsBuilder;
+    }
+
+    /// <summary>
+    ///     Finds the tenant data options extension.
+    /// </summary>
+    /// <param name="options">The DbContext options.</param>
+    /// <returns>The extension, or null when not configured.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="options" /> is null.</exception>
+    public static TenantDataOptionsExtension? FindTenantDataOptionsExtension(this DbContextOptions options)
+    {
+        ArgumentVerifier.NotNull(options, nameof(options));
+
+        return options.FindExtension<TenantDataOptionsExtension>();
     }
 }

@@ -1,0 +1,154 @@
+﻿# Carcass.Data.EntityFrameworkCore
+
+Entity Framework Core provider for Carcass data contracts with tenant isolation, automatic filters, audit v2, soft delete, unit of work, event sourcing, snapshots, checkpoints, outbox, and inbox support.
+
+## Installation
+
+```bash
+dotnet add package Carcass.Data.EntityFrameworkCore
+```
+
+## Quickstart
+
+```csharp
+using Carcass.Data.EntityFrameworkCore.DbContexts.Abstracts;
+
+public sealed class AppDbContext(
+    DbContextOptions<AppDbContext> options,
+    TimeProvider timeProvider,
+    IUserIdAccessor userIdAccessor,
+    ISerializationProvider serializationProvider,
+    ICorrelationIdAccessor correlationIdAccessor,
+    TenantDataOptions? tenantDataOptions = null,
+    ITenantIdAccessor? tenantIdAccessor = null
+) : EntityFrameworkCoreDbContext<AppDbContext>(
+    options,
+    timeProvider,
+    userIdAccessor,
+    serializationProvider,
+    correlationIdAccessor,
+    tenantDataOptions,
+    tenantIdAccessor
+)
+{
+    public DbSet<Order> Orders => Set<Order>();
+}
+```
+
+Configure the context with audit and tenant options:
+
+```csharp
+using Carcass.Data.EntityFrameworkCore.Extensions;
+
+DbContextOptionsBuilder<AppDbContext> builder = new DbContextOptionsBuilder<AppDbContext>()
+    .UseSqlite(connection);
+builder.UseCarcassAudit(useAuditEntry: true, JsonColumnType.Jsonb);
+builder.UseCarcassTenantDataOptions(TenantDataOptions.Create(
+    "tenant-a",
+    TenantIsolationMode.SharedDatabase,
+    "DataSource=:memory:"
+));
+DbContextOptions<AppDbContext> options = builder.Options;
+```
+
+## Dependency Injection
+
+Register the DbContext and the required services with native dependency injection.
+
+```csharp
+using System.Text.Json;
+using Carcass.Core.Accessors.CorrelationId;
+using Carcass.Core.Accessors.UserId;
+using Carcass.Core.Json.Providers;
+using Carcass.Data.Core.Tenancy;
+using Carcass.Data.Core.Tenancy.Abstracts;
+using Carcass.Data.EntityFrameworkCore.Extensions;
+using Microsoft.Extensions.DependencyInjection;
+
+services.AddScoped<AppDbContext>(serviceProvider =>
+{
+    ITenantDataOptionsProvider tenantOptions = serviceProvider.GetRequiredService<ITenantDataOptionsProvider>();
+    TenantDataOptions currentOptions = tenantOptions.GetCurrent();
+    DbContextOptionsBuilder<AppDbContext> builder = new DbContextOptionsBuilder<AppDbContext>()
+        .UseSqlite(currentOptions.ConnectionString)
+        .UseCarcassTenantDataOptions(currentOptions);
+    return new AppDbContext(
+        builder.Options,
+        serviceProvider.GetRequiredService<TimeProvider>(),
+        serviceProvider.GetRequiredService<IUserIdAccessor>(),
+        serviceProvider.GetRequiredService<ISerializationProvider>(),
+        serviceProvider.GetRequiredService<ICorrelationIdAccessor>(),
+        currentOptions,
+        serviceProvider.GetRequiredService<ITenantIdAccessor>()
+    );
+});
+
+services.AddCarcassEntityFrameworkCoreSession<AppDbContext>();
+services.AddCarcassEntityFrameworkCoreUnitOfWork<AppDbContext>();
+services.AddCarcassEntityFrameworkCoreEventStore<AppDbContext>();
+services.AddCarcassEntityFrameworkCoreSnapshotRepository<AppDbContext>();
+services.AddCarcassEntityFrameworkCoreCheckpointRepository<AppDbContext>();
+services.AddCarcassEntityFrameworkCoreOutboxStore<AppDbContext>();
+services.AddCarcassEntityFrameworkCoreInboxStore<AppDbContext>();
+services.AddCarcassEntityFrameworkCoreTenantDbContextFactory<AppDbContext>(
+    tenantOptions =>
+    {
+        DbContextOptionsBuilder<AppDbContext> builder = new();
+        builder.UseSqlite(tenantOptions.ConnectionString!);
+        builder.UseCarcassTenantDataOptions(tenantOptions);
+        return builder.Options;
+    },
+    options => new AppDbContext(
+        options,
+        TimeProvider.System,
+        new NullableUserIdAccessor(),
+        new SystemTextJsonProvider(new JsonSerializerOptions()),
+        new NullableCorrelationIdAccessor(),
+        options.FindTenantDataOptionsExtension()?.Options
+    )
+);
+```
+
+## Tenant Isolation
+
+- `TenantDataOptions.IsolationMode` supports shared database with a tenant column, database per tenant, and schema per tenant.
+- `EntityFrameworkCoreTenantDbContextFactory<TDbContext>` creates contexts from tenant data options.
+- `TenantDataOptionsExtension` participates in the Entity Framework Core model cache key so schema changes produce separate models.
+- `ApplyTenantQueryFilter` applies global tenant query filters to entities implementing `ITenantifiableEntity`.
+- `TenantIsolationInterceptor` assigns the current tenant on inserts, protects tenant identifiers on updates, and blocks cross-tenant deletes.
+- `UseCarcassTenantDataOptions` attaches tenant data options to a context.
+- Use a separate administrative context without a tenant accessor for explicit cross-tenant maintenance.
+
+## Audit and Soft Delete
+
+- `UseCarcassAudit` enables audit entry generation and selects JSON column storage with `JsonColumnType`.
+- `AuditInterceptor` captures created, updated, and deleted values, composite primary keys, transaction identifiers, correlation identifiers, user identifiers, and tenant identifiers.
+- `AuditValueRedactor` redacts sensitive property values before they reach audit entries.
+- `SoftDeleteInterceptor` converts deletes into `IsDeleted` updates and global query filters exclude deleted rows without requiring audit configuration.
+
+## Event Sourcing, Outbox, and Inbox
+
+- `EntityFrameworkCoreEventStore<TDbContext>` enforces optimistic concurrency on event streams.
+- `EntityFrameworkCoreSnapshotRepository<TDbContext>` and `EntityFrameworkCoreCheckpointRepository<TDbContext>` persist snapshots and checkpoints with tenant metadata.
+- `EntityFrameworkCoreOutboxStore<TDbContext>` stores messages transactionally and treats duplicate message identifiers and idempotency keys idempotently.
+- `EntityFrameworkCoreInboxStore<TDbContext>` provides idempotent message deduplication.
+- `ApplyCarcassDataModel` configures the Carcass support tables for events, snapshots, checkpoints, outbox, and inbox.
+- `ModelBuilderExtensions` also provides snake_case naming, `AspNet` prefix removal, soft-delete filters, tenant filters, and configuration scanning.
+
+## Configuration and Migrations
+
+Tenant context configuration comes from `TenantDataOptions`. Schema per tenant changes the default database schema; create migrations and apply them for each tenant schema as part of deployment. Shared database isolation adds a `TenantId` column to tenant entities and requires indexes that include `TenantId`.
+
+## Limitations
+
+- The application owns migrations and model configuration. Carcass does not generate or apply migrations automatically.
+- SQLite is used in the test suite with in-memory connections. Production database providers must be configured by the application.
+- Tenant filters apply to `ITenantifiableEntity` types. Support entities use their own repository-level tenant filters.
+- Global tenant filters require the current tenant accessor or `TenantDataOptions`. Do not reuse a tenant context for administrative cross-tenant work.
+- Entity Framework Core InMemory is not supported by the test project; use SQLite in-memory connections for deterministic tests.
+
+## Related Packages
+
+- [Carcass.Data.Core](../Carcass.Data.Core/README.md)
+- [Carcass.Multitenancy.Core](../../Multitenancy/Carcass.Multitenancy.Core/README.md)
+- [Packages and Dependency Injection](../../../docs/packages.md)

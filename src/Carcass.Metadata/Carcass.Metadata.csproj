@@ -1,8 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <Description>Metadata management for structuring data.</Description>
-    <PackageTags>carcass, metadata, management, structuring</PackageTags>
+    <Description>Validated, tenant-aware in-memory metadata storage and ad-hoc metadata accessors.</Description>
+    <PackageTags>carcass, metadata, multitenancy, storage</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>

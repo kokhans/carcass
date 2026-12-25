@@ -21,9 +21,9 @@
 // SOFTWARE.
 
 using Carcass.Core;
+using Carcass.Core.Abstracts;
 using Carcass.Data.Core.Audit;
 using Carcass.Data.EntityFrameworkCore.Extensions;
-using Carcass.Json.Core.Providers.Abstracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
@@ -55,24 +55,24 @@ public sealed class AuditEntryConfiguration : IEntityTypeConfiguration<AuditEntr
     private readonly AuditOptionsExtension _auditOptionsExtension;
 
     /// <summary>
-    ///     Provides JSON serialization and deserialization functionality
-    ///     for converting data to and from JSON format within the context
+    ///     Provides serialization and deserialization functionality
+    ///     for converting data to and from JSON within the context
     ///     of auditing entities.
     /// </summary>
-    private readonly IJsonProvider _jsonProvider;
+    private readonly ISerializationProvider _serializationProvider;
 
     /// <summary>
     ///     Configures the entity type <see cref="AuditEntry" /> for use with Entity Framework Core.
     /// </summary>
     public AuditEntryConfiguration(
-        IJsonProvider jsonProvider,
+        ISerializationProvider serializationProvider,
         AuditOptionsExtension auditOptionsExtension
     )
     {
-        ArgumentVerifier.NotNull(jsonProvider, nameof(jsonProvider));
+        ArgumentVerifier.NotNull(serializationProvider, nameof(serializationProvider));
         ArgumentVerifier.NotNull(auditOptionsExtension, nameof(auditOptionsExtension));
 
-        _jsonProvider = jsonProvider;
+        _serializationProvider = serializationProvider;
         _auditOptionsExtension = auditOptionsExtension;
     }
 
@@ -94,10 +94,13 @@ public sealed class AuditEntryConfiguration : IEntityTypeConfiguration<AuditEntr
         builder.Property(ae => ae.EntityName).IsRequired(false);
         builder.Property(ae => ae.PrimaryKey).IsRequired(false);
         builder.Property(ae => ae.Timestamp).IsRequired();
+        builder.Property(ae => ae.TenantId).HasMaxLength(128).IsRequired(false);
+        builder.Property(ae => ae.UserId).HasMaxLength(256).IsRequired(false);
+        builder.Property(ae => ae.CorrelationId).HasMaxLength(128).IsRequired(false);
 
         ValueConverter<Dictionary<string, object?>, string> valueConverter = new(
-            d => _jsonProvider.Serialize(d),
-            s => _jsonProvider.Deserialize<Dictionary<string, object?>>(s)
+            d => _serializationProvider.Serialize(d),
+            s => _serializationProvider.Deserialize<Dictionary<string, object?>>(s)
         );
 
         builder.Property(ae => ae.OldValues)

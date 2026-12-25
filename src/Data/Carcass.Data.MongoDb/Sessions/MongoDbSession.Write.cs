@@ -1,4 +1,4 @@
-// MIT License
+﻿// MIT License
 //
 // Copyright (c) 2022-2026 Serhii Kokhan
 //
@@ -85,7 +85,9 @@ public sealed partial class MongoDbSession
         ArgumentVerifier.NotNull(collectionName, nameof(collectionName));
         ArgumentVerifier.NotNull(document, nameof(document));
 
-        IMongoCollection<TDocument> collection = _mongoDatabase.GetCollection<TDocument>(collectionName);
+        PrepareCreate(document);
+        IMongoCollection<TDocument> collection =
+            _mongoDatabase.GetCollection<TDocument>(GetCollectionName(collectionName));
         await InsertOneAsync(collection, document, cancellationToken);
     }
 
@@ -116,8 +118,11 @@ public sealed partial class MongoDbSession
         ArgumentVerifier.NotNull(collectionName, nameof(collectionName));
         ArgumentVerifier.NotNull(document, nameof(document));
 
-        IMongoCollection<TDocument> collection = _mongoDatabase.GetCollection<TDocument>(collectionName);
+        PrepareUpdate(document);
+        IMongoCollection<TDocument> collection =
+            _mongoDatabase.GetCollection<TDocument>(GetCollectionName(collectionName));
         FilterDefinition<TDocument> filterDefinition = Builders<TDocument>.Filter.Eq(d => d.Id, document.Id);
+        ApplyTenantFilter(ref filterDefinition, collectionName);
         ReplaceOneResult result = await ReplaceOneAsync(collection, filterDefinition, document, cancellationToken);
         if (result.MatchedCount == 0)
             throw new InvalidOperationException(
@@ -197,12 +202,11 @@ public sealed partial class MongoDbSession
             return;
         }
 
-        IMongoCollection<TDocument> collection = _mongoDatabase.GetCollection<TDocument>(collectionName);
-        DeleteResult result = await DeleteOneAsync(
-            collection,
-            Builders<TDocument>.Filter.Eq(d => d.Id, id),
-            cancellationToken
-        );
+        IMongoCollection<TDocument> collection =
+            _mongoDatabase.GetCollection<TDocument>(GetCollectionName(collectionName));
+        FilterDefinition<TDocument> deleteFilter = Builders<TDocument>.Filter.Eq(d => d.Id, id);
+        ApplyTenantFilter(ref deleteFilter, collectionName);
+        DeleteResult result = await DeleteOneAsync(collection, deleteFilter, cancellationToken);
         if (result.DeletedCount == 0)
             throw new InvalidOperationException(
                 $"Document with id '{id}' was not found in collection '{collectionName}'."

@@ -21,15 +21,19 @@
 // SOFTWARE.
 
 using System.Security.Claims;
+using Carcass.Core.Accessors.TenantId.Abstracts;
+using Carcass.Multitenancy.AspNetCore.Extensions;
+using Carcass.Multitenancy.AspNetCore.Features;
+using Carcass.Multitenancy.AspNetCore.Middlewares;
+using Carcass.Multitenancy.AspNetCore.ResolutionStrategies;
 using Carcass.Multitenancy.Core.Accessors;
+using Carcass.Multitenancy.Core.Accessors.Abstracts;
 using Carcass.Multitenancy.Core.Entities.Abstracts;
-using Carcass.Multitenancy.Core.Extensions;
-using Carcass.Multitenancy.Core.Features;
-using Carcass.Multitenancy.Core.Middlewares;
 using Carcass.Multitenancy.Core.Providers;
 using Carcass.Multitenancy.Core.Providers.Abstracts;
 using Carcass.Multitenancy.Core.ResolutionStrategies;
 using Carcass.Multitenancy.Core.ResolutionStrategies.Abstracts;
+using Carcass.Multitenancy.Core.Scopes.Abstracts;
 using Carcass.Multitenancy.Core.Stores;
 using Carcass.Multitenancy.Core.Stores.Abstracts;
 using Microsoft.AspNetCore.Http;
@@ -138,7 +142,21 @@ public sealed class TenantResolutionTests
     }
 
     [Fact]
-    public async Task GivenTenantResolver_WhenTenantMiddlewareInvoked_ThenShouldSetFeatureAndPassRequestCancellation()
+    public async Task GivenInactiveTenant_WhenTenantProviderResolves_ThenShouldReturnNull()
+    {
+        // Arrange
+        RecordingTenantStore store = new() {IsActive = false};
+        TenantProvider<TestTenant> provider = new(new StaticTenantResolutionStrategy("inactive"), store);
+
+        // Act
+        TestTenant? tenant = await provider.GetTenantAsync();
+
+        // Assert
+        tenant.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task GivenTenantResolver_WhenTenantMiddlewareInvoked_ThenShouldSetFeatureAndAmbientTenant()
     {
         // Arrange
         using CancellationTokenSource cts = new();
@@ -148,21 +166,23 @@ public sealed class TenantResolutionTests
         };
         TestTenant expected = new("tenant-middleware");
         RecordingTenantProvider provider = new(expected);
-        bool nextCalled = false;
-        TenantMiddleware<TestTenant> middleware = new(_ =>
+        TenantAccessor<TestTenant> accessor = new();
+        TestTenant? observedTenant = null;
+        TenantMiddleware<TestTenant> middleware = new(context =>
         {
-            nextCalled = true;
+            observedTenant = accessor.TryGetTenant();
             return Task.CompletedTask;
         });
 
         // Act
-        await middleware.InvokeAsync(httpContext, provider);
+        await middleware.InvokeAsync(httpContext, provider, accessor);
 
         // Assert
-        nextCalled.ShouldBeTrue();
         provider.ObservedCancellationToken.ShouldBe(cts.Token);
+        observedTenant.ShouldBeSameAs(expected);
         httpContext.GetTenant<TestTenant>().ShouldBeSameAs(expected);
         httpContext.Features.Get<TenantFeature<TestTenant>>()?.Tenant.ShouldBeSameAs(expected);
+        accessor.TryGetTenant().ShouldBeNull();
     }
 
     [Fact]
@@ -173,23 +193,26 @@ public sealed class TenantResolutionTests
         TestTenant expected = new("tenant-feature");
         httpContext.Features.Set(new TenantFeature<TestTenant> {Tenant = expected});
         RecordingTenantProvider provider = new(new TestTenant("unused"));
+        TenantAccessor<TestTenant> accessor = new();
         TenantMiddleware<TestTenant> middleware = new(_ => Task.CompletedTask);
 
         // Act
-        await middleware.InvokeAsync(httpContext, provider);
+        await middleware.InvokeAsync(httpContext, provider, accessor);
 
         // Assert
         provider.CallCount.ShouldBe(0);
         httpContext.GetTenant<TestTenant>().ShouldBeSameAs(expected);
+        accessor.TryGetTenant().ShouldBeNull();
     }
 
     [Fact]
-    public async Task GivenMultitenancyRegistrations_WhenResolved_ThenProviderShouldBeTransientAndKeepAllStrategies()
+    public async Task
+        GivenMultitenancyRegistrations_WhenResolved_ThenProviderShouldBeTransientAndAccessorsShareContext()
     {
         // Arrange
         ServiceCollection services = new();
         services
-            .AddCarcassMultitenancy<TestTenant>()
+            .AddCarcassMultitenancyAspNetCore<TestTenant>()
             .WithTenantResolutionStrategy<HeaderTenantResolutionStrategy>()
             .WithTenantResolutionStrategy<PathTenantResolutionStrategy>()
             .WithTenantStore<InMemoryTenantStore<TestTenant>>();
@@ -199,26 +222,15 @@ public sealed class TenantResolutionTests
         ITenantResolutionStrategy[] strategies = provider.GetServices<ITenantResolutionStrategy>().ToArray();
         TenantProvider<TestTenant> first = provider.GetRequiredService<TenantProvider<TestTenant>>();
         TenantProvider<TestTenant> second = provider.GetRequiredService<TenantProvider<TestTenant>>();
+        ITenantAccessor<TestTenant> accessor = provider.GetRequiredService<ITenantAccessor<TestTenant>>();
+        ITenantScopeFactory<TestTenant> scopeFactory = provider.GetRequiredService<ITenantScopeFactory<TestTenant>>();
+        ITenantIdAccessor tenantIdAccessor = provider.GetRequiredService<ITenantIdAccessor>();
 
         // Assert
         strategies.Length.ShouldBe(2);
         first.ShouldNotBeSameAs(second);
-    }
-
-    [Fact]
-    public void GivenTenant_WhenAccessorReadsContextFeature_ThenShouldExposeIdAndIdentifierAlias()
-    {
-        // Arrange
-        TestTenant expected = new("tenant-accessor");
-        DefaultHttpContext httpContext = new();
-        httpContext.Features.Set(new TenantFeature<TestTenant> {Tenant = expected});
-        HttpContextAccessor httpContextAccessor = new() {HttpContext = httpContext};
-        TenantAccessor<TestTenant> accessor = new(httpContextAccessor);
-
-        // Act & Assert
-        accessor.TryGetTenantId().ShouldBe(expected.Id);
-        accessor.TryGetTenant().ShouldBeSameAs(expected);
-        ((ITenant) expected).Identifier.ShouldBe(expected.Id);
+        scopeFactory.ShouldBeSameAs(accessor);
+        tenantIdAccessor.ShouldBeSameAs(accessor);
     }
 
     private sealed class StaticTenantResolutionStrategy(string? tenantId) : ITenantResolutionStrategy
@@ -229,12 +241,14 @@ public sealed class TenantResolutionTests
 
     private sealed class RecordingTenantStore : ITenantStore<TestTenant>
     {
+        public bool IsActive { get; init; } = true;
+
         public string? LastLoadedTenantId { get; private set; }
 
         public Task<TestTenant?> LoadTenantAsync(string tenantId, CancellationToken cancellationToken = default)
         {
             LastLoadedTenantId = tenantId;
-            return Task.FromResult<TestTenant?>(new TestTenant(tenantId));
+            return Task.FromResult<TestTenant?>(new TestTenant(tenantId, IsActive));
         }
 
         public Task SaveTenantAsync(TestTenant tenant, CancellationToken cancellationToken = default) =>
@@ -244,6 +258,7 @@ public sealed class TenantResolutionTests
     private sealed class RecordingTenantProvider(TestTenant? tenant) : ITenantProvider<TestTenant>
     {
         public int CallCount { get; private set; }
+
         public CancellationToken ObservedCancellationToken { get; private set; }
 
         public Task<TestTenant?> GetTenantAsync(CancellationToken cancellationToken = default)
@@ -256,13 +271,19 @@ public sealed class TenantResolutionTests
 
     private sealed class TestTenant : ITenant
     {
-        public TestTenant(string id)
+        public TestTenant(string id, bool isActive = true)
         {
             Id = id;
+            Name = id;
+            IsActive = isActive;
         }
 
         public string Id { get; }
 
-        public Dictionary<string, object> Items { get; } = [];
+        public string Name { get; }
+
+        public bool IsActive { get; }
+
+        public IReadOnlyDictionary<string, object?> Metadata { get; } = new Dictionary<string, object?>();
     }
 }

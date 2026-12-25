@@ -84,16 +84,18 @@ public sealed class InMemoryTenantStoreTests
 
     private sealed class TestTenant : ITenant
     {
-        public TestTenant(string id, string? identifier = null)
+        public TestTenant(string id, string? name = null)
         {
             Id = id;
-            Identifier = identifier ?? id;
+            Name = name ?? id;
         }
 
         public string Id { get; }
 
-        public string Identifier { get; }
+        public string Name { get; }
 
-        public Dictionary<string, object> Items { get; } = [];
+        public bool IsActive => true;
+
+        public IReadOnlyDictionary<string, object?> Metadata { get; } = new Dictionary<string, object?>();
     }
 }

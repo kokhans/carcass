@@ -21,12 +21,24 @@
 // SOFTWARE.
 
 using Carcass.Core;
+using Carcass.Core.Abstracts;
+using Carcass.Core.Accessors.TenantId.Abstracts;
+using Carcass.Data.Core.EventSourcing.Aggregates.Repositories.Abstracts;
 using Carcass.Data.Core.EventSourcing.Aggregates.ResolutionStrategies;
 using Carcass.Data.Core.EventSourcing.Aggregates.ResolutionStrategies.Abstracts;
 using Carcass.Data.Core.EventSourcing.DomainEvents.Locators;
 using Carcass.Data.Core.EventSourcing.DomainEvents.Locators.Abstracts;
 using Carcass.Data.Core.EventSourcing.DomainEvents.Upgraders;
 using Carcass.Data.Core.EventSourcing.DomainEvents.Upgraders.Abstracts;
+using Carcass.Data.Core.EventSourcing.EventStores;
+using Carcass.Data.Core.EventSourcing.EventStores.Abstracts;
+using Carcass.Data.Core.EventSourcing.Snapshotting.Repositories.Abstracts;
+using Carcass.Data.Core.Inbox;
+using Carcass.Data.Core.Inbox.Abstracts;
+using Carcass.Data.Core.Outbox;
+using Carcass.Data.Core.Outbox.Abstracts;
+using Carcass.Data.Core.Tenancy;
+using Carcass.Data.Core.Tenancy.Abstracts;
 
 // ReSharper disable UnusedMember.Global
 // ReSharper disable CheckNamespace
@@ -76,5 +88,67 @@ public static class ServiceCollectionExtensions
             .AddSingleton<IDomainEventLocator, DomainEventLocator>()
             .AddSingleton<IDomainEventUpgraderFactory, DomainEventUpgraderFactory>()
             .AddSingleton<IDomainEventUpgraderDispatcher, DomainEventUpgraderDispatcher>();
+    }
+
+    /// <summary>
+    ///     Registers a tenant data options provider backed by a factory.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="optionsFactory">The tenant options factory.</param>
+    /// <returns>The same service collection.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+    public static IServiceCollection AddCarcassTenantDataOptionsProvider(
+        this IServiceCollection services,
+        Func<string, TenantDataOptions?> optionsFactory
+    )
+    {
+        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(optionsFactory, nameof(optionsFactory));
+
+        return services.AddScoped<ITenantDataOptionsProvider>(serviceProvider =>
+            new TenantDataOptionsProvider(optionsFactory, serviceProvider.GetService<ITenantIdAccessor>())
+        );
+    }
+
+    /// <summary>
+    ///     Registers the in-memory outbox store.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The same service collection.</returns>
+    public static IServiceCollection AddCarcassInMemoryOutboxStore(this IServiceCollection services)
+    {
+        ArgumentVerifier.NotNull(services, nameof(services));
+
+        return services.AddSingleton<IOutboxStore, InMemoryOutboxStore>();
+    }
+
+    /// <summary>
+    ///     Registers the in-memory inbox store.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The same service collection.</returns>
+    public static IServiceCollection AddCarcassInMemoryInboxStore(this IServiceCollection services)
+    {
+        ArgumentVerifier.NotNull(services, nameof(services));
+
+        return services.AddSingleton<IInboxStore, InMemoryInboxStore>();
+    }
+
+    /// <summary>
+    ///     Registers the event-sourced aggregate repository.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The same service collection.</returns>
+    public static IServiceCollection AddCarcassEventSourcedAggregateRepository(this IServiceCollection services)
+    {
+        ArgumentVerifier.NotNull(services, nameof(services));
+
+        return services.AddScoped<IAggregateRepository>(serviceProvider => new EventSourcedAggregateRepository(
+                serviceProvider.GetRequiredService<IEventStore>(),
+                serviceProvider.GetRequiredService<ISerializationProvider>(),
+                serviceProvider.GetService<ISnapshotRepository>(),
+                serviceProvider.GetService<TimeProvider>()
+            )
+        );
     }
 }

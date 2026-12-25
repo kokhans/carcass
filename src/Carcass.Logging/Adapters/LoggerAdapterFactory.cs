@@ -22,6 +22,8 @@
 
 using Carcass.Core;
 using Carcass.Logging.Adapters.Abstracts;
+using Carcass.Logging.Options;
+using Carcass.Logging.Redaction;
 using Microsoft.Extensions.Logging;
 
 namespace Carcass.Logging.Adapters;
@@ -40,13 +42,29 @@ public sealed class LoggerAdapterFactory : ILoggerAdapterFactory
     private readonly ILoggerFactory _loggerFactory;
 
     /// <summary>
+    ///     Redacts sensitive values in log messages and structured fields.
+    /// </summary>
+    private readonly SensitiveDataRedactor _redactor;
+
+    /// <summary>
     ///     Responsible for creating instances of logger adapters for specified category names.
     /// </summary>
-    public LoggerAdapterFactory(ILoggerFactory loggerFactory)
+    public LoggerAdapterFactory(ILoggerFactory loggerFactory) : this(loggerFactory, new LoggingRedactionOptions())
+    {
+    }
+
+    /// <summary>
+    ///     Responsible for creating instances of logger adapters with redaction options.
+    /// </summary>
+    /// <param name="loggerFactory">The logger factory.</param>
+    /// <param name="redactionOptions">The redaction options.</param>
+    public LoggerAdapterFactory(ILoggerFactory loggerFactory, LoggingRedactionOptions redactionOptions)
     {
         ArgumentVerifier.NotNull(loggerFactory, nameof(loggerFactory));
+        ArgumentVerifier.NotNull(redactionOptions, nameof(redactionOptions));
 
         _loggerFactory = loggerFactory;
+        _redactor = new SensitiveDataRedactor(redactionOptions);
     }
 
     /// <summary>
@@ -57,8 +75,9 @@ public sealed class LoggerAdapterFactory : ILoggerAdapterFactory
     public LoggerAdapter<TCategoryName> CreateLoggerAdapter<TCategoryName>()
     {
         ILogger<TCategoryName> logger = _loggerFactory.CreateLogger<TCategoryName>();
+        ILogger<TCategoryName> redactingLogger = new RedactingLogger<TCategoryName>(logger, _redactor);
 
-        return new LoggerAdapter<TCategoryName>(logger);
+        return new LoggerAdapter<TCategoryName>(redactingLogger);
     }
 
     /// <summary>
@@ -77,7 +96,7 @@ public sealed class LoggerAdapterFactory : ILoggerAdapterFactory
     {
         ArgumentNullException.ThrowIfNull(logger);
 
-        return new LoggerAdapter(logger);
+        return new LoggerAdapter(new RedactingLogger(logger, _redactor));
     }
 
     /// <summary>
@@ -96,6 +115,7 @@ public sealed class LoggerAdapterFactory : ILoggerAdapterFactory
     {
         ArgumentNullException.ThrowIfNull(categoryName);
 
-        return new LoggerAdapter(_loggerFactory, categoryName);
+        ILogger logger = _loggerFactory.CreateLogger(categoryName);
+        return new LoggerAdapter(new RedactingLogger(logger, _redactor));
     }
 }

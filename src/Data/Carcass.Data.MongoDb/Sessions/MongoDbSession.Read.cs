@@ -1,4 +1,4 @@
-// MIT License
+﻿// MIT License
 //
 // Copyright (c) 2022-2026 Serhii Kokhan
 //
@@ -109,8 +109,10 @@ public sealed partial class MongoDbSession
 
         if (IsSoftDeletable<TDocument>())
             filterDefinition &= Builders<TDocument>.Filter.Eq(nameof(ISoftDeletableDocument.IsDeleted), false);
+        ApplyTenantFilter(ref filterDefinition, collectionName);
 
-        IMongoCollection<TDocument> collection = _mongoDatabase.GetCollection<TDocument>(collectionName);
+        IMongoCollection<TDocument> collection =
+            _mongoDatabase.GetCollection<TDocument>(GetCollectionName(collectionName));
         using IAsyncCursor<TDocument> cursor = await FindAsync(collection, filterDefinition, cancellationToken);
 
         return await cursor.SingleOrDefaultAsync(cancellationToken);
@@ -143,12 +145,13 @@ public sealed partial class MongoDbSession
         ArgumentVerifier.NotNull(collectionName, nameof(collectionName));
 
         IMongoCollection<TDocument> collection =
-            _mongoDatabase.GetCollection<TDocument>(collectionName);
+            _mongoDatabase.GetCollection<TDocument>(GetCollectionName(collectionName));
 
         FilterDefinition<TDocument> filterDefinition = Builders<TDocument>.Filter.Empty;
 
         if (IsSoftDeletable<TDocument>())
             filterDefinition &= Builders<TDocument>.Filter.Eq(nameof(ISoftDeletableDocument.IsDeleted), false);
+        ApplyTenantFilter(ref filterDefinition, collectionName);
 
         if (filter is not null)
             filterDefinition &= filter;
@@ -188,11 +191,13 @@ public sealed partial class MongoDbSession
 
         if (IsSoftDeletable<TDocument>())
             filterDefinition &= Builders<TDocument>.Filter.Eq(nameof(ISoftDeletableDocument.IsDeleted), false);
+        ApplyTenantFilter(ref filterDefinition, collectionName);
 
         if (filter is not null)
             filterDefinition &= filter;
 
-        IMongoCollection<TDocument> collection = _mongoDatabase.GetCollection<TDocument>(collectionName);
+        IMongoCollection<TDocument> collection =
+            _mongoDatabase.GetCollection<TDocument>(GetCollectionName(collectionName));
 
         return await CountDocumentsAsync(collection, filterDefinition, cancellationToken);
     }

@@ -1,44 +1,45 @@
-﻿# Carcass [![GitHub](https://img.shields.io/github/license/kokhans/carcass?style=flat-square)](LICENSE)
+﻿<p align="center">
+  <img src="icon.svg" alt="Carcass logo" width="160" height="160">
+</p>
 
-**Carcass** is a free, open-source, community-driven infrastructure framework built on **.NET 11** for modern, maintainable .NET applications.
+# Carcass [![GitHub](https://img.shields.io/github/license/kokhans/carcass?style=flat-square)](LICENSE)
+
+Carcass is an open-source, modular infrastructure framework for modern .NET applications on .NET 11. Applications reference only the packages they need, and every package ships native `Microsoft.Extensions.DependencyInjection` registration.
+
+The v3 release is native-only. Carcass does not ship Autofac packages, per-tenant child containers, or container override emulation.
 
 ## Features
 
-### Modular architecture
+### Core and Serialization
 
-Applications can reference only the packages they need. Every module ships with dependency-injection extensions in the `Microsoft.Extensions.DependencyInjection` namespace.
-
-### Data access and domain modeling
-
-- **Entity Framework Core** session abstraction, synchronous and asynchronous audit interception, soft deletes, composite key audit serialization, and model-builder helpers.
-- **MongoDB** session abstraction with transaction-aware operations, soft-delete filtering, ObjectId validation, scoped lifetime defaults, and checkpoint/snapshot repositories.
-- DDD, CQRS, and event-sourcing abstractions in `Carcass.Data.Core`.
+- `Result<T>`, `ResultExecutor`, accessors, helpers, extensions, and argument verification in `Carcass.Core`.
+- `ISerializationProvider` with a System.Text.Json implementation, async stream APIs, real `TryDeserialize` behavior, value-type support, and invariant-culture `DateOnly` and `TimeOnly` converters.
 
 ### Multitenancy
 
-Tenant resolution middleware with header, path, claim, composite, and host-based strategies, typed request features, tenant accessors, and an in-memory tenant store.
+- Framework-agnostic tenant model, ambient `AsyncLocal` context, nested scopes, background helpers, tenant stores, and tenant options in `Carcass.Multitenancy.Core`.
+- ASP.NET Core header, path, claim, host, and composite resolution strategies, middleware, request feature, and `HttpContext` extensions in `Carcass.Multitenancy.AspNetCore`.
+- Strict missing and conflicting tenant handling with validated tenant options.
 
-### Metadata
+### Data Access
 
-Thread-safe in-memory metadata storage with validation limits, tenant-scoped isolation, and conflict-aware ad-hoc metadata resolution.
+- Provider-neutral sessions, unit of work, tenant data options, audit redaction, event sourcing, snapshots, checkpoints, outbox, inbox, and query specifications in `Carcass.Data.Core`.
+- Entity Framework Core provider with shared database, database-per-tenant, and schema-per-tenant isolation, global tenant filters, automatic assignment, protected updates, soft delete, audit v2, unit of work, event sourcing, snapshots, checkpoints, transactional outbox, and inbox in `Carcass.Data.EntityFrameworkCore`.
+- MongoDB provider with database-per-tenant and collection prefix isolation, tenant filters on every operation, soft delete, audit parity, event sourcing, snapshots, checkpoints, outbox, and inbox in `Carcass.Data.MongoDb`.
 
-### Serialization
+### HTTP and API Documentation
 
-Unified JSON and YAML provider abstractions with async stream APIs, real `TryDeserialize` semantics, value-type support, and invariant-culture `DateOnly`/`TimeOnly` converters.
+- HTTP pipeline bootstrap, correlation handling, security headers, ProblemDetails mapping, `Result` HTTP mapping, scoped identity accessors, claim and permission helpers, expanded CORS options, rate limiting, health checks, output cache, response compression, and OpenTelemetry semantic attributes in `Carcass.Http`.
+- Native .NET 11 OpenAPI 3.2 document generation, XML documentation, deprecation mapping, security metadata, tenant and correlation headers, schema conventions, multi-document support, transformer hooks, and a lightweight document index UI in `Carcass.OpenApi`.
 
-### HTTP and real-time communication
+### Real-Time Communication
 
-ASP.NET Core user identity/claim helpers, CORS registration, SignalR hub publishers, and a server-side message dispatcher.
+- Typed SignalR hubs and publishers, message envelopes, tenant-scoped targeting, connection tracking, validation, safe error mapping, authentication refresh support, outbox dispatch, metrics, and a recording test publisher in `Carcass.SignalR`.
 
-### Audit logging
+### Metadata and Logging
 
-Entity Framework Core audit entries capture created/updated/deleted operations, old and new values, correlation IDs, and transaction IDs.
-
-### API documentation
-
-Swagger/OpenAPI generation through Swashbuckle with a schema filter for excluding properties from generated schemas.
-
-> Carcass does not bundle an authentication provider. It integrates with ASP.NET Core authentication and claims-based identity.
+- Validated, tenant-aware in-memory metadata and conflict-aware ad-hoc metadata accessors in `Carcass.Metadata`.
+- Typed and non-generic logger adapters with structured redaction and safe correlation, tenant, and user scope enrichment in `Carcass.Logging`.
 
 ## Getting Started
 
@@ -53,87 +54,119 @@ Swagger/OpenAPI generation through Swashbuckle with a schema filter for excludin
 dotnet add package Carcass.Core
 ```
 
-Install additional modules as needed, for example:
+Install only the modules an application needs:
 
 ```bash
 dotnet add package Carcass.Http
+dotnet add package Carcass.OpenApi
 dotnet add package Carcass.Multitenancy.Core
+dotnet add package Carcass.Multitenancy.AspNetCore
 dotnet add package Carcass.Data.EntityFrameworkCore
 ```
 
-### Quick start
+### Quick Start
 
 ```csharp
 using Carcass.Core;
-using Carcass.Metadata;
+using Carcass.Core.Json.Settings;
 using Microsoft.Extensions.DependencyInjection;
 
 services.AddCarcassNullableUserIdAccessor();
 services.AddCarcassNullableCorrelationIdAccessor();
-services.AddCarcassInMemoryMetadataStore();
-services.AddCarcassAdHocMetadataAccessor();
+services.AddCarcassNullableTenantIdAccessor();
+services.AddCarcassSystemTextJsonProvider(SystemTextJsonSettings.Defaults());
 
 Result<string> result = await ResultExecutor.ExecuteAsync(
-    async cancellationToken => await LoadValueAsync(cancellationToken),
+    cancellationToken => LoadValueAsync(cancellationToken),
     cancellationToken
 );
 ```
 
-More examples are available in [docs/packages.md](docs/packages.md) and [docs/getting-started.md](docs/getting-started.md).
+Use the HTTP pipeline and OpenAPI packages together in an ASP.NET Core application:
+
+```csharp
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
+
+services.AddCarcassHttp(configuration);
+services.AddCarcassOpenApi(options =>
+{
+    options.Title = "Orders API";
+    options.Version = "v1";
+});
+
+WebApplication app = builder.Build();
+app.UseCarcassHttp();
+app.MapControllers();
+app.MapCarcassHealthChecks();
+app.UseCarcassOpenApi();
+app.UseCarcassOpenApiUi();
+```
 
 ## Packages
 
-| Package | Description | Key registrations |
-| --- | --- | --- |
-| `Carcass.Core` | Core abstractions, accessors, `Result<T>`, helpers, and extensions | `AddCarcassNullableUserIdAccessor`, `AddCarcassNullableCorrelationIdAccessor`, `AddCarcassNullableTenantIdAccessor`, `AddCarcassDependencyStore<T>` |
-| `Carcass.Http` | HTTP identity, claims, and CORS helpers for ASP.NET Core | `AddCarcassHttpUserIdentityProvider`, `AddCarcassHttpUserIdAccessor`, `AddCarcassCors` |
-| `Carcass.Logging` | Logging adapter factory built on `Microsoft.Extensions.Logging` | `AddCarcassLoggerAdapterFactory` |
-| `Carcass.Metadata` | Validated, tenant-aware metadata and ad-hoc metadata accessors | `AddCarcassInMemoryMetadataStore`, `AddCarcassAdHocMetadataAccessor` |
-| `Carcass.Multitenancy.Core` | Tenant resolution, middleware, accessors, and stores | `AddCarcassMultitenancy<TTenant>`, `AddCarcassInMemoryTenantStore<TTenant>`, `AddCarcassTenantProvider<TTenant>` |
-| `Carcass.Json.Core` | JSON provider abstractions | Implemented by provider packages |
-| `Carcass.Json.SystemTextJson` | System.Text.Json provider and converters | `AddCarcassSystemTextJsonProvider` |
-| `Carcass.Yaml.Core` | YAML provider abstractions | Implemented by provider packages |
-| `Carcass.Yaml.YamlDotNet` | YamlDotNet provider | `AddCarcassYamlDotNetProvider` |
-| `Carcass.Data.Core` | Data sessions, auditing, DDD/CQRS/event-sourcing abstractions | Used by data providers |
-| `Carcass.Data.EntityFrameworkCore` | EF Core sessions, auditing, and model helpers | `AddCarcassEntityFrameworkCoreSession<TDbContext>`, `UseCarcassAudit` |
-| `Carcass.Data.MongoDb` | MongoDB sessions plus checkpoint and snapshot repositories | `AddCarcassMongoDb`, `AddCarcassMongoDbSession`, `AddCarcassMongoDbCheckpointRepository`, `AddCarcassMongoDbSnapshotRepository` |
-| `Carcass.SignalR` | Hub publishers and message dispatcher | `AddCarcassSignalRPublisher<TPublisher>`, `AddCarcassSignalRMessageDispatcher` |
-| `Carcass.Swashbuckle` | Swagger/OpenAPI integration and schema filtering | `AddCarcassSwashbuckle` |
+Each package owns full documentation in its project root.
 
-See [docs/packages.md](docs/packages.md) for per-package quickstarts and configuration guidance.
+| Package                            | Description                                                                              | Project Documentation                                                |
+| ---------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `Carcass.Core`                     | Core abstractions, accessors, results, JSON serialization, helpers, and extensions       | [README](src/Carcass.Core/README.md)                                 |
+| `Carcass.Http`                     | HTTP pipeline, identity, claims, CORS, correlation, and ProblemDetails helpers           | [README](src/Carcass.Http/README.md)                                 |
+| `Carcass.Logging`                  | Logging adapters with redaction and safe scope enrichment                                | [README](src/Carcass.Logging/README.md)                              |
+| `Carcass.Metadata`                 | Validated, tenant-aware metadata and ad-hoc metadata accessors                           | [README](src/Carcass.Metadata/README.md)                             |
+| `Carcass.OpenApi`                  | Native .NET 11 OpenAPI 3.2 documents, schemas, transformers, and UI index                | [README](src/Carcass.OpenApi/README.md)                              |
+| `Carcass.SignalR`                  | Typed hubs, publishers, envelopes, tenant targeting, outbox dispatch, and metrics        | [README](src/Carcass.SignalR/README.md)                              |
+| `Carcass.Multitenancy.Core`        | Tenant model, ambient context, scopes, stores, options, and contracts                    | [README](src/Multitenancy/Carcass.Multitenancy.Core/README.md)       |
+| `Carcass.Multitenancy.AspNetCore`  | ASP.NET Core strategies, middleware, request feature, and HTTP extensions                | [README](src/Multitenancy/Carcass.Multitenancy.AspNetCore/README.md) |
+| `Carcass.Data.Core`                | Provider-neutral data, audit, event sourcing, outbox, inbox, and specification contracts | [README](src/Data/Carcass.Data.Core/README.md)                       |
+| `Carcass.Data.EntityFrameworkCore` | Entity Framework Core provider with tenant isolation, audit, event sourcing, and outbox  | [README](src/Data/Carcass.Data.EntityFrameworkCore/README.md)        |
+| `Carcass.Data.MongoDb`             | MongoDB provider with tenant isolation, audit, event sourcing, and outbox                | [README](src/Data/Carcass.Data.MongoDb/README.md)                    |
+
+## Guides
+
+- [Getting Started](docs/getting-started.md)
+- [Packages and Dependency Injection](docs/packages.md)
+- [Releasing](docs/releasing.md)
+- [Security Policy](SECURITY.md)
+- [Contributing](CONTRIBUTING.md)
+
+## Removed Packages and Breaking Changes
+
+- `Carcass.Swashbuckle` is replaced by `Carcass.OpenApi`.
+- Separate `Carcass.Json.*` and `Carcass.Yaml.*` packages are removed. JSON serialization is included in `Carcass.Core`.
+- The v3 packages target `net11.0` and do not provide compatibility with draft v2 APIs.
+
+### MediatR Contracts
+
+`Carcass.Data.Core` references `MediatR.Contracts` `2.0.1` (Apache-2.0) for the `INotification` contract used by `IAuditEntryNotification`. Carcass does not reference the `MediatR` implementation package.
 
 ## Local NuGet
 
-`scripts/NuGetPackAndPublish.ps1` restores, packs all `src` projects, and publishes the resulting packages with the cross-platform `dotnet nuget push` command.
+The packaging script restores the solution, packs every `src` project, and publishes the resulting packages with `dotnet nuget push`.
 
 ```powershell
-./scripts/NuGetPackAndPublish.ps1 -Version '<Version>'
+pwsh ./scripts/NuGetPackAndPublish.ps1 -Version '3.0.0'
 ```
 
 - The default destination is the local `local-feed` directory.
 - Pass `-Source <path-or-url>` to publish elsewhere.
 - Pass `-ApiKey <key>` for remote sources that require an API key.
 - Pass `-SkipRestore` to reuse an existing restore.
-
-## Local Infrastructure
-
-Start the PostgreSQL container using Docker Compose v2:
-
-```powershell
-./scripts/UpInfrastructure.ps1
-# or start detached:
-./scripts/UpInfrastructure.ps1 -Detached
-```
+- Every package project owns a sibling `README.md`, and the pack fails when one is missing.
 
 ## Repository Development
 
 ```bash
 dotnet restore Carcass.slnx --locked-mode
+dotnet format style Carcass.slnx --verify-no-changes --no-restore
 dotnet build Carcass.slnx -c Release --no-restore
 dotnet test Carcass.slnx -c Release --no-build
 ```
 
 CI restores in locked mode, verifies code style, builds with analyzers and warnings treated as errors, runs the test suite with coverage collection, and uploads the coverage report as an artifact.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for release notes and version history, and [docs/releasing.md](docs/releasing.md) for the release process.
 
 ## License
 

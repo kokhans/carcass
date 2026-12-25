@@ -63,7 +63,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IMetadataStore>(serviceProvider =>
             new InMemoryMetadataStore(
                 serviceProvider.GetService<IMetadataValidator>(),
-                serviceProvider.GetService<ITenantIdAccessor>()
+                new ScopeResolvedTenantIdAccessor(serviceProvider.GetRequiredService<IServiceScopeFactory>())
             )
         );
 

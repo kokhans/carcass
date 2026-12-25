@@ -1,4 +1,4 @@
-// MIT License
+﻿// MIT License
 //
 // Copyright (c) 2022-2026 Serhii Kokhan
 //
@@ -24,7 +24,7 @@
 // ReSharper disable MemberCanBePrivate.Global
 
 using System.Text.Json.Serialization;
-using Carcass.Core.Serialization;
+using Carcass.Core.Json.Converters;
 
 namespace Carcass.Core;
 

@@ -1,4 +1,4 @@
-// MIT License
+﻿// MIT License
 //
 // Copyright (c) 2022-2026 Serhii Kokhan
 //
@@ -24,7 +24,14 @@ using System.Linq.Expressions;
 using System.Reflection;
 using Carcass.Core;
 using Carcass.Core.Extensions;
+using Carcass.Data.Core.Entities.Abstracts;
+using Carcass.Data.EntityFrameworkCore.Checkpoints;
 using Carcass.Data.EntityFrameworkCore.Entities.Abstracts;
+using Carcass.Data.EntityFrameworkCore.EventStores;
+using Carcass.Data.EntityFrameworkCore.Inbox;
+using Carcass.Data.EntityFrameworkCore.Outbox;
+using Carcass.Data.EntityFrameworkCore.Snapshotting;
+using Carcass.Data.EntityFrameworkCore.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 
@@ -183,4 +190,117 @@ public static class ModelBuilderExtensions
 
         return modelBuilder.ApplyConfigurationsFromAssembly(assembly);
     }
+
+    /// <summary>
+    ///     Applies a tenant query filter to all entity types with a tenant identifier.
+    /// </summary>
+    /// <param name="modelBuilder">The model builder.</param>
+    /// <param name="tenantDbContext">The tenant context providing the current tenant identifier.</param>
+    /// <returns>The same model builder.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+    public static ModelBuilder ApplyTenantQueryFilter(
+        this ModelBuilder modelBuilder,
+        ITenantDbContext tenantDbContext
+    )
+    {
+        ArgumentVerifier.NotNull(modelBuilder, nameof(modelBuilder));
+        ArgumentVerifier.NotNull(tenantDbContext, nameof(tenantDbContext));
+
+        PropertyInfo currentTenantProperty = typeof(ITenantDbContext).GetProperty(nameof(ITenantDbContext.CurrentTenantId))!;
+        foreach (IMutableEntityType mutableEntityType in modelBuilder.Model.GetEntityTypes())
+        {
+            if (!typeof(ITenantifiableEntity).IsAssignableFrom(mutableEntityType.ClrType))
+                continue;
+
+            IMutableProperty? tenantProperty = mutableEntityType.FindProperty(nameof(ITenantifiableEntity.TenantId));
+            if (tenantProperty?.PropertyInfo is null)
+                continue;
+
+            ParameterExpression parameter = Expression.Parameter(mutableEntityType.ClrType, "entity");
+            BinaryExpression tenantEqual = Expression.Equal(
+                Expression.Property(parameter, tenantProperty.PropertyInfo),
+                Expression.Property(Expression.Constant(tenantDbContext), currentTenantProperty)
+            );
+            IMutableProperty? softDeleteProperty = mutableEntityType.FindProperty(nameof(ISoftDeletableEntity.IsDeleted));
+            Expression filterBody = tenantEqual;
+            if (softDeleteProperty?.PropertyInfo is not null && softDeleteProperty.ClrType == typeof(bool))
+            {
+                filterBody = Expression.AndAlso(
+                    Expression.Equal(
+                        Expression.Property(parameter, softDeleteProperty.PropertyInfo),
+                        Expression.Constant(false)
+                    ),
+                    tenantEqual
+                );
+            }
+
+            mutableEntityType.SetQueryFilter(Expression.Lambda(filterBody, parameter));
+        }
+
+        return modelBuilder;
+    }
+
+    /// <summary>
+    ///     Configures provider support entities for events, snapshots, checkpoints, outbox, and inbox.
+    /// </summary>
+    /// <param name="modelBuilder">The model builder.</param>
+    /// <returns>The same model builder.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="modelBuilder" /> is null.</exception>
+    public static ModelBuilder ApplyCarcassDataModel(this ModelBuilder modelBuilder)
+    {
+        ArgumentVerifier.NotNull(modelBuilder, nameof(modelBuilder));
+
+        modelBuilder.Entity<EventRecord>(builder =>
+        {
+            builder.ToTable("carcass_events");
+            builder.HasKey(record => new {record.AggregateType, record.AggregateId, record.Version});
+            builder.Property(record => record.AggregateType).HasMaxLength(256).IsRequired();
+            builder.Property(record => record.EventType).HasMaxLength(1024).IsRequired();
+            builder.Property(record => record.Payload).IsRequired();
+            builder.Property(record => record.TenantId).HasMaxLength(128);
+            builder.Property(record => record.CorrelationId).HasMaxLength(128);
+            builder.HasIndex(record => new {record.AggregateType, record.AggregateId});
+        });
+
+        modelBuilder.Entity<SnapshotRecord>(builder =>
+        {
+            builder.ToTable("carcass_snapshots");
+            builder.HasKey(record => record.AggregateKey);
+            builder.Property(record => record.AggregateKey).HasMaxLength(512).IsRequired();
+            builder.Property(record => record.TenantId).HasMaxLength(128);
+        });
+
+        modelBuilder.Entity<CheckpointRecord>(builder =>
+        {
+            builder.ToTable("carcass_checkpoints");
+            builder.HasKey(record => new {record.GroupName, record.StreamName});
+            builder.Property(record => record.GroupName).HasMaxLength(256).IsRequired();
+            builder.Property(record => record.StreamName).HasMaxLength(256).IsRequired();
+            builder.Property(record => record.TenantId).HasMaxLength(128);
+        });
+
+        modelBuilder.Entity<OutboxRecord>(builder =>
+        {
+            builder.ToTable("carcass_outbox");
+            builder.HasKey(record => record.Id);
+            builder.Property(record => record.Type).HasMaxLength(1024).IsRequired();
+            builder.Property(record => record.Payload).IsRequired();
+            builder.Property(record => record.TenantId).HasMaxLength(128);
+            builder.Property(record => record.CorrelationId).HasMaxLength(128);
+            builder.Property(record => record.IdempotencyKey).HasMaxLength(256);
+            builder.HasIndex(record => record.IdempotencyKey).IsUnique();
+            builder.HasIndex(record => new {record.ProcessedAt, record.NextAttemptAt});
+        });
+
+        modelBuilder.Entity<InboxRecord>(builder =>
+        {
+            builder.ToTable("carcass_inbox");
+            builder.HasKey(record => record.MessageId);
+            builder.Property(record => record.MessageId).HasMaxLength(256).IsRequired();
+            builder.Property(record => record.TenantId).HasMaxLength(128);
+        });
+
+        return modelBuilder;
+    }
+
 }

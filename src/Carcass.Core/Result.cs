@@ -21,7 +21,7 @@
 // SOFTWARE.
 
 using System.Text.Json.Serialization;
-using Carcass.Core.Serialization;
+using Carcass.Core.Json.Converters;
 
 namespace Carcass.Core;
 

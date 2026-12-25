@@ -46,6 +46,21 @@ public sealed class AuditEntry : IAuditEntry<Guid>, IIdentifiableEntity
     public Guid Id { get; set; }
 
     /// <summary>
+    ///     Gets or sets the tenant identifier associated with the audit entry.
+    /// </summary>
+    public string? TenantId { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the user identifier associated with the audit entry.
+    /// </summary>
+    public string? UserId { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the correlation identifier associated with the audit entry.
+    /// </summary>
+    public string? CorrelationId { get; set; }
+
+    /// <summary>
     ///     Gets or sets the name of the entity associated with the audit entry.
     /// </summary>
     /// <remarks>
