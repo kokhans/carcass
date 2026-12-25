@@ -27,7 +27,7 @@ using System.Numerics;
 namespace Carcass.Core.Extensions;
 
 /// <summary>
-///     Provides extension methods for numeric values.
+///     Provides generic numeric extension methods.
 /// </summary>
 public static class NumericExtensions
 {
@@ -59,6 +59,24 @@ public static class NumericExtensions
         value == T.Zero;
 
     /// <summary>
+    ///     Determines whether the integer value is even.
+    /// </summary>
+    /// <typeparam name="T">The integer type.</typeparam>
+    /// <param name="value">The value to inspect.</param>
+    /// <returns><c>true</c> when the value is even; otherwise, <c>false</c>.</returns>
+    public static bool IsEven<T>(this T value) where T : IBinaryInteger<T> =>
+        value % (T.One + T.One) == T.Zero;
+
+    /// <summary>
+    ///     Determines whether the integer value is odd.
+    /// </summary>
+    /// <typeparam name="T">The integer type.</typeparam>
+    /// <param name="value">The value to inspect.</param>
+    /// <returns><c>true</c> when the value is odd; otherwise, <c>false</c>.</returns>
+    public static bool IsOdd<T>(this T value) where T : IBinaryInteger<T> =>
+        !value.IsEven();
+
+    /// <summary>
     ///     Returns the absolute difference between two numeric values.
     /// </summary>
     /// <typeparam name="T">The numeric type.</typeparam>
@@ -67,4 +85,23 @@ public static class NumericExtensions
     /// <returns>The non-negative difference between the values.</returns>
     public static T AbsoluteDifference<T>(this T value, T other) where T : INumber<T> =>
         value >= other ? value - other : other - value;
+
+    /// <summary>
+    ///     Returns the square of the numeric value.
+    /// </summary>
+    /// <typeparam name="T">The numeric type.</typeparam>
+    /// <param name="value">The value to square.</param>
+    /// <returns>The squared value.</returns>
+    public static T Square<T>(this T value) where T : INumber<T> =>
+        value * value;
+
+    /// <summary>
+    ///     Calculates the percentage of the total represented by the value.
+    /// </summary>
+    /// <typeparam name="T">The numeric type.</typeparam>
+    /// <param name="value">The part value.</param>
+    /// <param name="total">The total value.</param>
+    /// <returns>The percentage, or zero when the total is zero.</returns>
+    public static T PercentageOf<T>(this T value, T total) where T : INumber<T> =>
+        total == T.Zero ? T.Zero : value * T.CreateChecked(100) / total;
 }

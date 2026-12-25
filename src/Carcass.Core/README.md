@@ -89,16 +89,17 @@ Use `ServiceProviderLocator.Reset()` in test cleanup when replacing the static p
 
 ## Extensions
 
-Extension methods live in the `Carcass.Core.Extensions` namespace and use only .NET APIs.
+`Carcass.Core.Extensions` contains more than 460 extension methods in 35 non-partial static classes and uses only .NET APIs. Each class lives in its own file.
 
-- **Strings:** `NullIfWhiteSpace`, `EqualsIgnoreCase`, `ContainsIgnoreCase`, `StartsWithIgnoreCase`, `EndsWithIgnoreCase`, `Truncate`, `RemoveWhitespace`, `ToKebabCase`, `ToPascalCase`, `ToCamelCase`, `Mask`, `ToAscii`, `ToSnakeCase`, and `ToSlug`.
-- **Collections:** `IsNullOrEmpty`, `WhereNotNull`, `ContainsAny`, `ContainsAll`, `Partition`, `IndexOf`, `ForEachAsync`, `GetOrAdd`, `TryUpdate`, `AsReadOnlyCollection`, and `AsReadOnlyDictionary`.
-- **Dictionaries:** `GetRequiredValue`, `AddOrUpdate`, and `RemoveWhere`.
-- **Dates and times:** `StartOfDay`, `EndOfDay`, `StartOfMonth`, `EndOfMonth`, `StartOfWeek`, `EndOfWeek`, and `IsWeekend` for `DateTime`, `DateTimeOffset`, and `DateOnly`, plus `IsBetween` for comparable values.
-- **Numbers:** `IsPositive`, `IsNegative`, `IsZero`, and `AbsoluteDifference` through generic math.
-- **Types and objects:** `IsNullable`, `GetDefaultValue`, `IsNumeric`, `Implements<T>`, `GetFriendlyName`, and `IsDefault`.
-- **Exceptions:** `GetBaseMessage` and `IsCancellation`.
-- **HTTP status codes:** `IsSuccessHttpStatusCode`, `IsClientErrorsHttpStatusCode`, and `IsServerErrorsHttpStatusCode`.
+- **Strings:** case conversion, comparison, search, extraction, truncation, masking, validation, parsing, Base64, SHA-256 hashing, and character cleanup.
+- **Enumerables and collections:** filtering, partitioning, paging, slicing, shuffling, searching, aggregation, conversion, range operations, queues, stacks, and observable collections.
+- **Dictionaries:** required lookups, factories, counters, merging, comparison, inversion, and key removal.
+- **Dates and times:** day, week, month, quarter, year, business day, age, Unix time, range overlap, and boundary helpers for `DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly`, and `TimeSpan`.
+- **Numbers and statistics:** sign checks, parity, squares, rounding, file sizes, percentages, products, medians, variance, standard deviation, and percentiles.
+- **Objects and reflection:** null handling, fluent actions, safe delegates, attribute access, property access, assembly inspection, and type classification.
+- **Binary and text utilities:** byte arrays, streams, `StringBuilder`, characters, Booleans, GUIDs, URIs, and query string manipulation.
+- **Tasks and exceptions:** result tapping, mapping, binding, cancellation handling, task aggregation, exception chains, and log formatting.
+- **HTTP status codes:** success, client error, and server error classification.
 
 ## Configuration
 
