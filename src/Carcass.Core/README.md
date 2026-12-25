@@ -1,6 +1,6 @@
 ﻿# Carcass.Core
 
-Core abstractions, accessors, result types, JSON serialization, helpers, and native dependency injection registrations shared by all Carcass packages.
+Core abstractions, accessors, result types, JSON serialization, helpers, and dependency injection registrations shared by all Carcass packages.
 
 ## Installation
 
@@ -109,7 +109,7 @@ Use `ServiceProviderLocator.Reset()` in test cleanup when replacing the static p
 
 ## Limitations
 
-- `Carcass.Core` has no ASP.NET Core, Entity Framework Core, MongoDB, or Autofac dependency.
+- `Carcass.Core` has no ASP.NET Core, Entity Framework Core, or MongoDB dependency.
 - Prefer constructor injection. `ServiceProviderLocator` is an optional fallback for non-injectable framework scenarios and is not recommended as the primary resolution mechanism.
 - Only System.Text.Json is implemented in this package.
 

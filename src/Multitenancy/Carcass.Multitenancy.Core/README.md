@@ -10,7 +10,7 @@ dotnet add package Carcass.Multitenancy.Core
 
 ## Quickstart
 
-Implement `ITenant` on your tenant type, then register multitenancy with native dependency injection.
+Implement `ITenant` on your tenant type, then register multitenancy with dependency injection.
 
 ```csharp
 using Carcass.Multitenancy.Core.Builders;
@@ -90,7 +90,6 @@ Options are validated with DataAnnotations. Missing or invalid sections throw `I
 
 ## Limitations
 
-- Native dependency injection does not override arbitrary service registrations per tenant.
 - Use tenant options, tenant-aware factories, or explicit application code for tenant-specific services.
 - This package has no ASP.NET Core dependency and does not perform HTTP resolution. Use `Carcass.Multitenancy.AspNetCore` for HTTP hosts.
 

@@ -76,7 +76,6 @@ The default header name is `X-Tenant-Id`. Customize strategy options through the
 
 - This package requires `Microsoft.AspNetCore.App`.
 - Resolution requires at least one registered strategy and a registered tenant store.
-- The middleware performs resolution only. It does not provide per-tenant container overrides.
 - Use `Carcass.Multitenancy.Core` for non-HTTP hosts and background workers.
 
 ## Related Packages

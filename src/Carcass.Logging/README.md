@@ -1,6 +1,6 @@
 ﻿# Carcass.Logging
 
-Typed and non-generic `ILogger` adapters with structured logging redaction, safe contextual scopes, and native dependency injection registration.
+Typed and non-generic `ILogger` adapters with structured logging redaction, safe contextual scopes, and dependency injection registration.
 
 ## Installation
 

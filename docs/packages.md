@@ -15,7 +15,7 @@ Carcass packages are designed to be composed through `Microsoft.Extensions.Depen
 | `Carcass.Data.Core`                | Transactional sessions, tenant data options, audit, event sourcing, outbox, inbox, and specifications | `AddCarcassTenantDataOptionsProvider`, `AddCarcassInMemoryOutboxStore`, `AddCarcassInMemoryInboxStore`, `AddCarcassEventSourcedAggregateRepository`                                     |
 | `Carcass.Data.EntityFrameworkCore` | Entity Framework Core provider with tenant isolation, audit, event sourcing, and outbox               | `AddCarcassEntityFrameworkCoreSession<TDbContext>`, `AddCarcassEntityFrameworkCoreEventStore<TDbContext>`, `AddCarcassEntityFrameworkCoreOutboxStore<TDbContext>`                       |
 | `Carcass.Data.MongoDb`             | MongoDB provider with tenant isolation, audit, event sourcing, and outbox                             | `AddCarcassMongoDb`, `AddCarcassMongoDbSession`, `AddCarcassMongoDbTenantSessionFactory`, `AddCarcassMongoDbOutboxStore`                                                                |
-| `Carcass.OpenApi`                  | Native .NET 11 OpenAPI 3.2 documents, schemas, transformers, and UI index                             | `AddCarcassOpenApi`, `UseCarcassOpenApi`, `UseCarcassOpenApiUi`                                                                                                                         |
+| `Carcass.OpenApi`                  | ASP.NET Core OpenAPI 3.2 documents, schemas, transformers, and UI index                             | `AddCarcassOpenApi`, `UseCarcassOpenApi`, `UseCarcassOpenApiUi`                                                                                                                         |
 | `Carcass.SignalR`                  | Typed hubs, publishers, envelopes, tenant targeting, outbox dispatch, and metrics                     | `AddCarcassSignalR`, `AddCarcassSignalRTenant<TTenant>`, `AddCarcassSignalRPublisher<THub>`                                                                                             |
 
 ## Quickstarts
@@ -116,7 +116,7 @@ app.UseCarcassOpenApi();
 app.UseCarcassOpenApiUi();
 ```
 
-`Carcass.OpenApi` uses native `Microsoft.AspNetCore.OpenApi` with OpenAPI 3.2 defaults, XML documentation, `[Obsolete]` mapping, bearer security, tenant and correlation headers, schema conventions for `Result`, `ProblemDetails`, pagination, strongly typed identifiers, enums, unions, binary responses, and server-sent events. Document, operation, and schema transformer hooks are available on `CarcassOpenApiOptions`.
+`Carcass.OpenApi` uses `Microsoft.AspNetCore.OpenApi` with OpenAPI 3.2 defaults, XML documentation, `[Obsolete]` mapping, bearer security, tenant and correlation headers, schema conventions for `Result`, `ProblemDetails`, pagination, strongly typed identifiers, enums, unions, binary responses, and server-sent events. Document, operation, and schema transformer hooks are available on `CarcassOpenApiOptions`.
 
 ### Logging
 

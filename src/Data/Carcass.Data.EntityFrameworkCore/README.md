@@ -53,7 +53,7 @@ DbContextOptions<AppDbContext> options = builder.Options;
 
 ## Dependency Injection
 
-Register the DbContext and the required services with native dependency injection.
+Register the DbContext and the required services with dependency injection.
 
 ```csharp
 using System.Text.Json;

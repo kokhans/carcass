@@ -1,6 +1,6 @@
 ﻿# Carcass.OpenApi
 
-Native .NET 11 OpenAPI 3.2 document generation for ASP.NET Core built on `Microsoft.AspNetCore.OpenApi`, with document conventions, XML documentation, security metadata, multi-document support, transformer hooks, and a lightweight document index UI.
+OpenAPI 3.2 document generation for ASP.NET Core built on `Microsoft.AspNetCore.OpenApi`, with document conventions, XML documentation, security metadata, multi-document support, transformer hooks, and a lightweight document index UI.
 
 ## Installation
 
@@ -102,9 +102,9 @@ Set `GenerateDocumentationFile` in the application project and leave `IncludeXml
 ## Limitations
 
 - The built-in UI is a document index and does not bundle an interactive API explorer.
-- Schema conventions rely on native ASP.NET Core OpenAPI metadata. Controllers and minimal API endpoints must expose response metadata for response schemas.
+- Schema conventions rely on ASP.NET Core OpenAPI metadata. Controllers and minimal API endpoints must expose response metadata for response schemas.
 - XML documentation is only available when the application produces XML documentation files.
-- Carcass does not replace native ASP.NET Core OpenAPI endpoints or require Swashbuckle.
+- OpenAPI endpoints are provided by ASP.NET Core OpenAPI; Carcass adds conventions, transformers, XML documentation, and the document index UI.
 
 ## Related Packages
 
