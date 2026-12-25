@@ -1,0 +1,13 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <GenerateDocumentationFile>false</GenerateDocumentationFile>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\Carcass.Core\Carcass.Core.csproj" />
+        <ProjectReference Include="..\..\src\Multitenancy\Carcass.Multitenancy.Core\Carcass.Multitenancy.Core.csproj" />
+    </ItemGroup>
+
+</Project>

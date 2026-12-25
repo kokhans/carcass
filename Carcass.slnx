@@ -23,6 +23,20 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Carcass.Core.UnitTests/Carcass.Core.UnitTests.csproj" />
-    <Project Path="tests/Carcass.Modules.UnitTests/Carcass.Modules.UnitTests.csproj" />
+    <Project Path="tests/Carcass.Http.UnitTests/Carcass.Http.UnitTests.csproj" />
+    <Project Path="tests/Carcass.Logging.UnitTests/Carcass.Logging.UnitTests.csproj" />
+    <Project Path="tests/Carcass.Metadata.UnitTests/Carcass.Metadata.UnitTests.csproj" />
+    <Project Path="tests/Carcass.OpenApi.UnitTests/Carcass.OpenApi.UnitTests.csproj" />
+    <Project Path="tests/Carcass.SignalR.UnitTests/Carcass.SignalR.UnitTests.csproj" />
+    <Project Path="tests/Carcass.Testing/Carcass.Testing.csproj" />
+  </Folder>
+  <Folder Name="/tests/Data/">
+    <Project Path="tests/Data/Carcass.Data.Core.UnitTests/Carcass.Data.Core.UnitTests.csproj" />
+    <Project Path="tests/Data/Carcass.Data.EntityFrameworkCore.UnitTests/Carcass.Data.EntityFrameworkCore.UnitTests.csproj" />
+    <Project Path="tests/Data/Carcass.Data.MongoDb.UnitTests/Carcass.Data.MongoDb.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Multitenancy/">
+    <Project Path="tests/Multitenancy/Carcass.Multitenancy.AspNetCore.UnitTests/Carcass.Multitenancy.AspNetCore.UnitTests.csproj" />
+    <Project Path="tests/Multitenancy/Carcass.Multitenancy.Core.UnitTests/Carcass.Multitenancy.Core.UnitTests.csproj" />
   </Folder>
 </Solution>
