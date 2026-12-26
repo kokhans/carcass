@@ -2,133 +2,166 @@
   <img src="icon.svg" alt="Carcass logo" width="160" height="160">
 </p>
 
-# Carcass [![GitHub](https://img.shields.io/github/license/kokhans/carcass?style=flat-square)](LICENSE)
+# Carcass
 
-**Carcass** is a **free, open-source, community-driven infrastructure framework** built on **.NET 11** for creating **modern, scalable applications**.
+Carcass is a modular infrastructure framework for modern .NET applications. It provides reusable building blocks for domain modeling, event sourcing, persistence, HTTP APIs, multitenancy, observability, logging, metadata, and real-time messaging.
 
-## ✨ Features
+Carcass targets .NET 11 and uses native .NET dependency injection, `System.Text.Json`, ASP.NET Core minimal APIs, Entity Framework Core, and MongoDB without adding a runtime framework or hidden dispatch layer.
 
-Carcass offers a wide range of features designed to **accelerate application development** and **ensure maintainability**.
+## Design Rules
 
-### 🧩 Modular Architecture
+- **Building blocks only:** Packages solve one concern and compose through standard .NET hosting and dependency injection.
+- **No platform layer:** There is no module kernel, plugin loader, mediator, BDD runner, projection daemon, or stream identifier engine.
+- **Explicit behavior:** Handlers, transactions, event serialization, tenant resolution, and projection loops remain application code.
+- **Provider neutrality:** `Carcass.Data.Core` owns contracts; Entity Framework Core and MongoDB providers own storage details.
+- **Dependency discipline:** Core packages have no third-party runtime dependencies; provider packages keep SDK dependencies local.
+- **Final API surface:** Public members have XML documentation, duplicate extension methods are removed, and architecture guard tests enforce boundaries.
 
-Carcass follows a **modular design**, allowing applications to be composed **flexibly** with **independent, reusable components**.
+## Packages
 
-### ☁️ Cloud-Native Support
+| Package                            | Purpose                                                                                                                                                       |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Carcass.Core`                     | Accessors, `Result<T>`, `DomainException`, serialization, helpers, extensions, notifications, and service locator fallback                                    |
+| `Carcass.Http`                     | ASP.NET Core pipeline, correlation, security headers, validation helper, ProblemDetails, Result mapping, identity, CORS, rate limiting, health, and telemetry |
+| `Carcass.Logging`                  | Logger adapters, structured redaction, and safe trace, correlation, tenant, and user scopes                                                                   |
+| `Carcass.Metadata`                 | Validated in-memory metadata, tenant isolation, and ad-hoc metadata accessors                                                                                 |
+| `Carcass.Multitenancy.Core`        | Tenant model, ambient accessor, scopes, stores, resolution contracts, and tenant options                                                                      |
+| `Carcass.Multitenancy.AspNetCore`  | HTTP resolution strategies, middleware, request feature, and HTTP extensions                                                                                  |
+| `Carcass.OpenApi`                  | Native OpenAPI 3.2 documents, XML documentation, schema conventions, transformers, failure responses, and UI index                                            |
+| `Carcass.SignalR`                  | Typed hubs, publishers, envelopes, tenant targeting, connection tracking, validation, outbox dispatch, and metrics                                            |
+| `Carcass.Data.Core`                | Optional DDD primitives, sessions, tenant data options, audit, event sourcing, snapshots, outbox, inbox, specifications, health checks, and telemetry         |
+| `Carcass.Data.EntityFrameworkCore` | EF Core provider for tenant isolation, audit, soft delete, sessions, event sourcing, snapshots, checkpoints, outbox, inbox, indexes, and health checks        |
+| `Carcass.Data.MongoDb`             | MongoDB provider for tenancy, audit, soft delete, sessions, event sourcing, snapshots, checkpoints, outbox, inbox, indexes, and health checks                 |
 
-Built for **modern cloud environments**, Carcass enables **efficient serverless execution**, **distributed computing**, and **seamless scalability**.
+Detailed package documentation is in `docs/projects/`.
 
-### 📐 Domain-Driven Design (DDD)
-
-Carcass is designed around **DDD principles**, providing a **structured** approach to software design, focusing on **business logic** and **clear domain boundaries**.
-
-### 🔀 Command Query Responsibility Segregation (CQRS)
-
-Separates **command and query responsibilities**, improving **scalability**, **maintainability**, and **performance** in **data-driven applications**.
-
-### 🔁 Event Sourcing
-
-Stores all **state changes** as a **sequence of events**, ensuring **immutability, auditability**, and support for **event-driven architectures**.
-
-### 🏨 Multitenancy
-
-Comprehensive **multitenancy support** allows seamless development of **SaaS applications**, enabling **tenant isolation** and **shared resources**.
-
-### 📝 Audit Logging
-
-Every **system change** is logged to provide **traceability**, **accountability**, and **insights** into **application behavior** over time.
-
-### ⚡ Real-Time Communication
-
-Carcass includes **real-time capabilities** built with **SignalR**, enabling **instant updates** and **interactive experiences**.
-
-### 🔒️ Security
-
-Carcass includes built-in **authentication**, **authorization**, and **data protection** primitives, along with claim, permission, and identity accessors, ensuring **robust security measures**.
-
-## 🚀 Getting Started
-
-### ✅ Prerequisites
-
-- [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
-- [Visual Studio](https://visualstudio.microsoft.com/vs/), [Rider](https://www.jetbrains.com/rider/), or [Visual Studio Code](https://code.visualstudio.com/)
-
-### 📥 Installation
-
-To install `Carcass.Core` via the .NET CLI, execute the following command:
+## Quick Start
 
 ```bash
 dotnet add package Carcass.Core
-```
-
-Install only the modules an application needs:
-
-```bash
 dotnet add package Carcass.Http
+dotnet add package Carcass.Logging
 dotnet add package Carcass.OpenApi
-dotnet add package Carcass.Multitenancy.Core
-dotnet add package Carcass.Multitenancy.AspNetCore
+dotnet add package Carcass.Data.Core
 dotnet add package Carcass.Data.EntityFrameworkCore
 ```
 
-### 🗃️ Local NuGet
+```csharp
+using System.Text.Json;
+using Carcass.Core.Abstracts;
+using Carcass.Core.Json.Providers;
+using Carcass.Http.Validation;
+using Carcass.Data.Core.EventSourcing;
+using Carcass.Data.Core.EventSourcing.Snapshotting;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
 
-To pack and publish NuGet packages locally, use the provided `NuGetPackAndPublish.ps1` script. This script automates the process of **building, packing**, and **adding NuGet packages** to your local NuGet repository.
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
-1. Open a **PowerShell terminal** at the root of the project.
-2. Run the following command:
+builder.Services.AddCarcassLoggerAdapterFactory();
+builder.Services.AddCarcassHttp();
+builder.Services.AddCarcassOpenApi(options =>
+{
+    options.Title = "Orders API";
+    options.Version = "1.0";
+});
+builder.Services.AddSingleton<ISerializationProvider>(_ =>
+    new SystemTextJsonProvider(new JsonSerializerOptions())
+);
+builder.Services.AddCarcassEventSourcingDomainEvents();
+builder.Services.AddCarcassEventSourcingOptions(new EventSourcingOptions
+{
+    SnapshotPolicy = SnapshotPolicy.Every(50)
+});
+builder.Services.AddCarcassEventSourcedAggregateRepository();
+// Register the application DbContext, provider, handlers, and validation rules.
 
-   ```powershell
-   pwsh ./scripts/NuGetPackAndPublish.ps1 -Version '<version>'
-   ```
+WebApplication app = builder.Build();
+app.UseCarcassHttp();
+app.MapCarcassHealthChecks();
+app.UseCarcassOpenApi();
+app.UseCarcassOpenApiUi();
+app.Run();
+```
 
-   Replace `<version>` with the **package version** (e.g., `'3.0.0'`, `'3.0.0-beta1'`). Note the single quotes around the version.
+## Documentation
 
-3. The packaged files are saved in the `nupkgs` directory and published to the local `local-feed` directory by default. Use `-Source`, `-ApiKey`, or `-SkipRestore` to customize publishing.
-
-## 📦 Packages
-
-- [Carcass.Core](https://www.nuget.org/packages/Carcass.Core) – Core **abstractions, accessors, result types, JSON serialization, helpers, and extensions**.
-
-### Data
-
-- [Carcass.Data.Core](https://www.nuget.org/packages/Carcass.Data.Core) – **Domain-Driven Design, sessions, CQRS, and Event Sourcing** core **abstractions, interfaces, and types** used by **Carcass.Data.\*** libraries.
-- [Carcass.Data.EntityFrameworkCore](https://www.nuget.org/packages/Carcass.Data.EntityFrameworkCore) – **Domain-Driven Design, sessions, CQRS, and Event Sourcing** built with **Entity Framework Core**.
-- [Carcass.Data.MongoDb](https://www.nuget.org/packages/Carcass.Data.MongoDb) – **Domain-Driven Design, sessions, CQRS, and Event Sourcing** built with **MongoDB**.
-
-### HTTP
-
-- [Carcass.Http](https://www.nuget.org/packages/Carcass.Http) – **HTTP abstractions and pipeline helpers** for **ASP.NET Core** applications.
-
-### Logging
-
-- [Carcass.Logging](https://www.nuget.org/packages/Carcass.Logging) – **High-performance logging adapter** built for **.NET logging infrastructure**, with structured redaction and scope enrichment.
-
-### Metadata
-
-- [Carcass.Metadata](https://www.nuget.org/packages/Carcass.Metadata) – **Metadata management** for structuring and isolating tenant-aware data.
-
-### Multitenancy
-
-- [Carcass.Multitenancy.Core](https://www.nuget.org/packages/Carcass.Multitenancy.Core) – **Tenant isolation, lifecycle management, and resource sharing** core **abstractions, interfaces, and types** used by **Carcass.Multitenancy.\*** libraries.
-- [Carcass.Multitenancy.AspNetCore](https://www.nuget.org/packages/Carcass.Multitenancy.AspNetCore) – **Tenant resolution, middleware, and request integration** built with **ASP.NET Core**.
-
-### OpenAPI
-
-- [Carcass.OpenApi](https://www.nuget.org/packages/Carcass.OpenApi) – **OpenAPI documentation, schema conventions, transformers, and UI index** built with **ASP.NET Core OpenAPI**.
-
-### Real-Time Communication
-
-- [Carcass.SignalR](https://www.nuget.org/packages/Carcass.SignalR) – **Real-time communication** built with **SignalR**.
-
-## 📚 Documentation
+Start with [docs/README.md](docs/README.md).
 
 - [Getting Started](docs/getting-started.md)
+- [Architecture](docs/architecture.md)
 - [Packages and Dependency Injection](docs/packages.md)
+- [Package Selection](docs/guides/package-selection.md)
+- [Domain-Driven Design](docs/guides/domain-driven-design.md)
+- [Behavior-Driven Development](docs/guides/bdd.md)
+- [CQRS and Explicit Handlers](docs/guides/cqrs.md)
+- [Event Sourcing](docs/guides/event-sourcing.md)
+- [Sessions, Transactions, Outbox, and Inbox](docs/guides/sessions-outbox-inbox.md)
+- [Data Providers](docs/guides/data-providers.md)
+- [Multitenancy](docs/guides/multitenancy.md)
+- [HTTP API Contracts](docs/guides/http-api-contracts.md)
+- [OpenAPI](docs/guides/openapi.md)
+- [SignalR](docs/guides/signalr.md)
+- [Logging](docs/guides/logging.md)
+- [Metadata](docs/guides/metadata.md)
+- [Observability](docs/guides/observability.md)
+- [Testing](docs/guides/testing.md)
+- [AOT and Trimming](docs/guides/aot-trimming.md)
+- [Performance](docs/guides/performance.md)
+- [Security](docs/guides/security.md)
+- [No-Framework Boundaries](docs/guides/no-framework-boundaries.md)
+- [Result Usage](docs/guides/result-usage.md)
+- [Project Documents](docs/projects/)
 - [Releasing](docs/releasing.md)
-- [Security Policy](SECURITY.md)
-- [Contributing](CONTRIBUTING.md)
 
-## 📜 License
+## Samples
 
-This project is licensed under the [MIT license](LICENSE).
+- `samples/Carcass.Sample.Orders`: runnable ASP.NET Core minimal API sample with SQLite, DDD primitives, event sourcing, explicit handlers, validation, and transactional outbox.
+- `samples/Carcass.AotSmoke`: Native AOT and trimming smoke sample for event registration, source-generated serialization, dependency injection, and minimal API endpoints.
+
+```bash
+dotnet run --project samples/Carcass.Sample.Orders --urls http://127.0.0.1:5080
+dotnet test tests/Carcass.Sample.Orders.UnitTests/Carcass.Sample.Orders.UnitTests.csproj
+```
+
+## Benchmarking
+
+The dependency-free benchmark console covers extension hot paths, event serialization and replay, snapshots, upcasting, concurrency conflicts, outbox batches, inbox handling, session transactions, and startup registration.
+
+```bash
+dotnet run --project benchmarks/Carcass.Benchmarks -c Release
+```
+
+Recorded results and the ten percent regression rule are in [docs/guides/performance.md](docs/guides/performance.md).
+
+## Repository Verification
+
+```bash
+dotnet restore Carcass.slnx --locked-mode
+dotnet format style Carcass.slnx --verify-no-changes --no-restore
+dotnet build Carcass.slnx -c Release --no-restore
+dotnet test Carcass.slnx -c Release --no-build
+```
+
+## Repository Layout
+
+| Path          | Contents                                                        |
+| ------------- | --------------------------------------------------------------- |
+| `src/`        | Package source and sibling package READMEs                      |
+| `tests/`      | Unit, integration, guard, and sample tests                      |
+| `samples/`    | Orders sample and AOT smoke sample                              |
+| `benchmarks/` | Dependency-free benchmark console                               |
+| `docs/`       | Guides, project documents, architecture, and reference material |
+| `scripts/`    | Packaging and environment scripts                               |
+
+## Contributing and Security
+
+- Contribution guidelines: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Security policy: [SECURITY.md](SECURITY.md)
+- License: [LICENSE](LICENSE)
+- Changelog: [CHANGELOG.md](CHANGELOG.md)
+- Open work: [TODO.md](TODO.md)
+
+## License
+
+MIT License. See [LICENSE](LICENSE).

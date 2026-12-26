@@ -16,7 +16,11 @@ Describes how Carcass versions, changelog entries, package documentation, and Gi
 - Each package packs its own project `README.md` through `PackageReadmeFile`; the root README is not packed into every package.
 - The `VerifyCarcassPackageReadme` target fails the build or pack when a package project is missing its sibling `README.md`.
 - The root `README.md` is the repository overview and package index.
-- `docs/` holds cross-cutting guides such as getting started, package, and release documents.
+- `docs/README.md` indexes the documentation set.
+- `docs/guides/` holds cross-cutting architecture and usage guides.
+- `docs/projects/` holds one document per package, sample, benchmark console, and test suite.
+- `docs/reference/` holds audit and reference material.
+- `docs/` root holds getting started, package, and release documents.
 
 ## Changelog
 

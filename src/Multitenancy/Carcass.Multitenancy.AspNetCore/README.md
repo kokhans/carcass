@@ -12,7 +12,6 @@ dotnet add package Carcass.Multitenancy.AspNetCore
 
 ```csharp
 using Carcass.Multitenancy.AspNetCore.Extensions;
-using Carcass.Multitenancy.AspNetCore.Middlewares;
 using Carcass.Multitenancy.AspNetCore.ResolutionStrategies;
 using Carcass.Multitenancy.Core.Stores;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,19 +20,19 @@ services
     .AddCarcassMultitenancyAspNetCore<MyTenant>()
     .WithTenantResolutionStrategy<HeaderTenantResolutionStrategy>()
     .WithTenantResolutionStrategy<PathTenantResolutionStrategy>()
-    .WithTenantResolutionStrategy<ClaimTenantResolutionStrategy>()
     .WithTenantStore<InMemoryTenantStore<MyTenant>>();
 
+app.UseAuthentication();
 app.UseCarcassMultitenancy<MyTenant>();
 ```
 
-Register `UseCarcassMultitenancy<MyTenant>()` before authentication, authorization, and endpoint execution so the resolved tenant is available for the entire request.
+Register `UseCarcassMultitenancy<MyTenant>()` after authentication when any strategy reads claims, and before authorization and endpoint execution so the resolved tenant is available for the entire request.
 
 ## Resolution Strategies
 
 - `HeaderTenantResolutionStrategy` reads the configured tenant header, `X-Tenant-Id` by default.
 - `PathTenantResolutionStrategy` reads the first segment after the configured path prefix.
-- `ClaimTenantResolutionStrategy` reads a tenant claim from the authenticated principal.
+- `ClaimTenantResolutionStrategy` reads a configured tenant claim from the authenticated principal. Register it explicitly with its claim type because the constructor requires one.
 - `HostTenantResolutionStrategy` reads the request host.
 - `CompositeTenantResolutionStrategy` evaluates strategies in order and returns the first resolved value.
 

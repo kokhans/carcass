@@ -44,19 +44,27 @@ Result<string> mapped = parsed.Map(value => value.ToString());
 using Carcass.Multitenancy.AspNetCore.Extensions;
 using Carcass.Multitenancy.AspNetCore.ResolutionStrategies;
 using Carcass.Multitenancy.Core.Options;
+using Carcass.Multitenancy.Core.ResolutionStrategies.Abstracts;
 using Carcass.Multitenancy.Core.Stores;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
 services
     .AddCarcassMultitenancyAspNetCore<MyTenant>()
     .WithTenantResolutionStrategy<HeaderTenantResolutionStrategy>()
-    .WithTenantResolutionStrategy<ClaimTenantResolutionStrategy>()
     .WithTenantStore<InMemoryTenantStore<MyTenant>>()
     .WithTenantResolutionOptions(new TenantResolutionOptions
     {
         RequireTenant = true,
         RejectConflictingTenants = true
     });
+
+services.AddSingleton<ITenantResolutionStrategy>(provider =>
+    new ClaimTenantResolutionStrategy(
+        provider.GetRequiredService<IHttpContextAccessor>(),
+        "tenant_id"
+    )
+);
 
 app.UseCarcassMultitenancy<MyTenant>();
 ```
@@ -139,6 +147,7 @@ services.AddCarcassLoggerAdapterFactory(options =>
 ```csharp
 using Carcass.Metadata.Options;
 using Carcass.Metadata.Validation;
+using Carcass.Metadata.Validation.Abstracts;
 using Microsoft.Extensions.DependencyInjection;
 
 services.AddCarcassInMemoryMetadataStore();
@@ -233,3 +242,20 @@ services.AddCarcassSignalRPublisher<OrdersHub>();
 ```
 
 `IHubPublisher<THub>` publishes envelopes to all tenant connections, groups, users, connections, or exclusions. `CarcassHub` provides connection tracking and tenant group helpers, `TenantHubFilter<TTenant>` opens a tenant scope per invocation, and `HubOutboxDispatcher` dispatches outbox-backed publications.
+
+## Project Documents
+
+- [Carcass.Core](projects/carcass-core.md)
+- [Carcass.Http](projects/carcass-http.md)
+- [Carcass.Logging](projects/carcass-logging.md)
+- [Carcass.Metadata](projects/carcass-metadata.md)
+- [Carcass.OpenApi](projects/carcass-openapi.md)
+- [Carcass.SignalR](projects/carcass-signalr.md)
+- [Carcass.Multitenancy.Core](projects/carcass-multitenancy-core.md)
+- [Carcass.Multitenancy.AspNetCore](projects/carcass-multitenancy-aspnetcore.md)
+- [Carcass.Data.Core](projects/carcass-data-core.md)
+- [Carcass.Data.EntityFrameworkCore](projects/carcass-data-entityframeworkcore.md)
+- [Carcass.Data.MongoDb](projects/carcass-data-mongodb.md)
+- [Samples](projects/samples.md)
+- [Benchmarks](projects/benchmarks.md)
+- [Tests](projects/tests.md)

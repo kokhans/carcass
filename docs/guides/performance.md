@@ -65,3 +65,67 @@ The current run measured the event sourcing, delivery, session, and startup work
 
 Compare changes on the same machine, operating system, runtime version, and Release configuration. Treat a regression greater than ten percent on any workload as a failure unless the change includes a documented reason and an updated baseline. Update the initial and current tables from actual benchmark output; do not estimate results or copy numbers between machines. Rerun the full benchmark command before changing a documented baseline.
 
+## Measurement Process
+
+1. Build the solution in Release before running the benchmark console.
+2. Close background applications that consume CPU or memory.
+3. Run the benchmark console from a clean working directory.
+4. Keep the runtime identifier, operating system, CPU, and SDK version fixed when comparing runs.
+5. Record elapsed time and allocated bytes for every workload.
+6. Repeat the run when a number is outside the expected range and investigate noise before changing code.
+7. Compare the best result from the same machine and configuration, not results from different machines.
+
+```bash
+dotnet build benchmarks/Carcass.Benchmarks/Carcass.Benchmarks.csproj -c Release
+dotnet run --project benchmarks/Carcass.Benchmarks/Carcass.Benchmarks.csproj -c Release --no-build
+```
+
+## Interpreting Results
+
+- **Elapsed nanoseconds** measure throughput of one operation in the loop. Lower is better.
+- **Allocated bytes** measure allocations observed on the current thread. Lower allocation pressure generally reduces GC pauses in high-throughput services.
+- **Outbox batch** is reported per batch of 32 messages, not per message.
+- **Startup registration** measures dependency injection registration, provider construction, and registry resolution. It does not measure application assembly loading or external I/O.
+- **Event append/load and snapshot replay** use in-memory stores. They isolate Carcass repository, serialization, telemetry, and snapshot behavior. Provider database latency is separate.
+
+Do not optimize a benchmark by removing required metadata, validation, telemetry, or error handling. If a change trades one workload for another, document the trade-off and update the baseline.
+
+## Event Sourcing Cost Drivers
+
+The event-related benchmark paths are sensitive to:
+
+- Source-generated serializer delegates versus reflection serialization.
+- Event registration count and registry lookup cost.
+- Metadata enrichment from tenant, user, and correlation accessors.
+- Snapshot payload size and deserialization frequency.
+- Upgrader chain length.
+- Stream event count and version continuity checks.
+- Activity and metric listeners attached in the measured process.
+
+Snapshot policy trades write cost for load cost. `Always` pays snapshot serialization on every save. `Every(interval)` amortizes snapshot writes. `Explicit` lets application code decide when replay cost must be reduced.
+
+## Outbox and Inbox Cost Drivers
+
+- Batch size and pending message count.
+- Handler duration and failure rate.
+- Retry scheduling frequency.
+- Outbox store query and mark-processed cost.
+- Inbox duplicate checks and concurrent message handling.
+- Activity and metric emission per message.
+
+Keep the outbox handler fast. Move slow external calls to a dedicated delivery worker or use a transport adapter so the outbox transaction does not hold locks while calling external systems.
+
+## Regression Review
+
+When a benchmark exceeds the ten percent threshold:
+
+1. Confirm the measurement on a clean Release build.
+2. Inspect the changed code path for new allocations, reflection, synchronous blocking, logging, or telemetry overhead.
+3. Check whether the workload is measuring a new feature or different input.
+4. Add or update a targeted unit test for the changed behavior.
+5. Update the documented baseline only after the team accepts the change.
+
+## AOT Benchmarking
+
+The benchmark console measures JIT execution. Native AOT performance requires a separate publish and measurement because startup time, reflection elimination, and code generation differ. Use the AOT smoke sample for correctness and trimming, and add AOT measurements when startup or binary size becomes a release requirement.
+

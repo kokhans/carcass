@@ -45,7 +45,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Security
 
-- Removed the vulnerable `YamlDotNet` `18.1.1` dependency3.0.0...HEAD
-  [3.0.0]: https://github.com/kokhans/carcass/compare/2.0.0...3.0.0 YAML support (GHSA-r5w3-c3gf-w53h).
+- Removed the vulnerable `YamlDotNet` `18.1.1` dependency due to GHSA-r5w3-c3gf-w53h.
 
-[Unreleased]: https://github.com/kokhans/carcass/compare/2.0.0...HEAD
+[Unreleased]: https://github.com/kokhans/carcass/compare/3.0.0...HEAD
+[3.0.0]: https://github.com/kokhans/carcass/compare/2.0.0...3.0.0

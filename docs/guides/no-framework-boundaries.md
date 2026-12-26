@@ -99,7 +99,7 @@ Carcass does not provide module kernels, plugin loaders, assembly scanning, or p
 services.AddCarcassHttp();
 services.AddCarcassOpenApi();
 services.AddCarcassLoggerAdapterFactory();
-services.AddOrdersSample(options => options.UseSqlite(connectionString));
+// Register application DbContexts, provider stores, handlers, and validation.
 ```
 
 Modules remain ordinary application projects or libraries. Carcass packages do not discover or load them at runtime.
@@ -110,4 +110,62 @@ Modules remain ordinary application projects or libraries. Carcass packages do n
 - `Carcass.Http` validates requests through .NET 11 validation services and DataAnnotations; applications may use another validation library in their own code.
 - `Carcass.OpenApi` generates documents and a document index UI. It does not bundle an interactive API explorer.
 - `Carcass.Metadata` and `Carcass.SignalR` do not provide durable metadata storage, connection backplanes, or hosted outbox bridges.
+
+## Decision Guide
+
+When an application needs a capability that Carcass does not provide, choose the application-owned alternative before adding a new infrastructure abstraction.
+
+| Need                     | Application-owned option                        | Why Carcass does not own it                                     |
+| ------------------------ | ----------------------------------------------- | --------------------------------------------------------------- |
+| BDD runner               | xUnit, Shouldly, optional Reqnroll              | Test tooling is a team choice and not infrastructure            |
+| Command dispatch         | Explicit handler injected into endpoint         | Direct calls are visible, fast, and trimming friendly           |
+| Query dispatch           | Explicit handler or provider query              | Query shapes and read models are application-specific           |
+| Projection lifecycle     | `BackgroundService` with a scope per cycle      | Polling, recovery, and rebuild policy are domain-specific       |
+| Stream identifier engine | `Guid` aggregate identifier plus domain wrapper | Provider-neutral global stream semantics do not fit every store |
+| Event broker             | Outbox plus application transport adapter       | Broker choice and delivery guarantees are operational decisions |
+| Application modules      | Ordinary projects and DI composition root       | Module loading creates hidden coupling and reflection           |
+| Durable metadata         | Application `IMetadataStore` implementation     | Storage schema and consistency requirements vary                |
+| SignalR backplane        | ASP.NET Core SignalR backplane provider         | Scale-out transport belongs to infrastructure deployment        |
+
+## CQRS Without a Dispatcher
+
+Direct handler invocation is the default. The sample application calls `PlaceOrderHandler` directly from a minimal API endpoint:
+
+```csharp
+app.MapPost(
+    "/orders",
+    async (
+        PlaceOrderRequest request,
+        HttpContext httpContext,
+        PlaceOrderHandler handler,
+        CancellationToken cancellationToken
+    ) =>
+    {
+        IResult? failure = await request.ValidateAsync(httpContext, cancellationToken);
+        if (failure is not null)
+            return failure;
+
+        Guid orderId = await handler.HandleAsync(
+            new PlaceOrderCommand(OrderId.New(), request.Amount, request.Currency, request.CustomerName),
+            cancellationToken
+        );
+        return Results.Created($"/orders/{orderId}", new PlaceOrderResponse(orderId));
+    }
+);
+```
+
+Do not add a dispatcher when the application has a small number of handlers. If an application later needs middleware-like behavior, compose handler decorators explicitly or use standard DI decorators, keeping registration and call sites visible.
+
+## When to Add a New Carcass Package
+
+Add a new package only when:
+
+- The capability is reusable infrastructure across applications.
+- It has a provider-neutral contract with at least one concrete implementation.
+- It does not require an application shell, dispatcher, or hidden reflection.
+- It can be tested without an external service or with an existing provider test harness.
+- It does not duplicate a native .NET or Microsoft.Extensions API.
+- It preserves the dependency direction enforced by `DependencyGuardTests`.
+
+Do not add a package for one application's workflow, projection, handler registration convention, or hosting policy. Keep those in the application repository.
 

@@ -86,6 +86,37 @@ MyService? optional = ServiceProviderLocator.CurrentOrNull?.GetOptionalService<M
 
 Use `ServiceProviderLocator.Reset()` in test cleanup when replacing the static provider. The locator does not own or dispose the provider.
 
+## Domain Failures and Notifications
+
+`DomainException` represents a predictable domain failure with a stable code and `DomainFailureKind` (`Validation`, `RuleViolation`, `NotFound`, `Conflict`, `Forbidden`). Optional `Errors` carry member-level validation messages.
+
+```csharp
+using Carcass.Core.Exceptions;
+
+throw new DomainException(
+    "Only a placed order can be completed.",
+    "orders.invalid-state",
+    DomainFailureKind.Conflict
+);
+```
+
+`Carcass.Core.Notifications` defines `INotification` and `INotificationHandler<TNotification>`. Carcass does not provide a dispatcher; applications invoke handlers explicitly or through their own composition.
+
+```csharp
+using Carcass.Core.Notifications;
+
+public sealed record OrderShipped(Guid OrderId) : INotification;
+
+public sealed class NotifyCustomerHandler : INotificationHandler<OrderShipped>
+{
+    public Task HandleAsync(OrderShipped notification, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.CompletedTask;
+    }
+}
+```
+
 ## Utilities
 
 `Carcass.Core` also provides `ArgumentVerifier`, `Disposable`, `ShortGuid`, `ShortCode`, `SlugHelper`, `UrlHelper`, `AsyncHelper`, `HashCodeHelper`, and `DomainException` with `DomainFailureKind`.
