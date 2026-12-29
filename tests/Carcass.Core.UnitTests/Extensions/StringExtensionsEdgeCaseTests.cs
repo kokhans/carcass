@@ -63,5 +63,7 @@ public sealed class StringExtensionsEdgeCaseTests
         ((string?) null).ToSnakeCase().ShouldBeNull();
         "   ".ToSnakeCase().ShouldBe("   ");
         ((string?) null).ToSlug().ShouldBeNull();
+        "   ".ToSlug().ShouldBeNull();
+        "foo bar-baz".ToSnakeCase().ShouldBe("foo_bar_baz");
     }
 }

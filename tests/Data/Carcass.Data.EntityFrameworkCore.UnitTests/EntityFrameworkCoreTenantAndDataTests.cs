@@ -25,7 +25,7 @@ using System.Text.Json;
 using Carcass.Core.Accessors.CorrelationId.Abstracts;
 using Carcass.Core.Accessors.TenantId.Abstracts;
 using Carcass.Core.Accessors.UserId.Abstracts;
-using Carcass.Core.Abstracts;
+using Carcass.Core.Serialization.Abstracts;
 using Carcass.Core.Json.Providers;
 using Carcass.Data.Core.Audit;
 using Carcass.Data.Core.Domain.DomainEvents;

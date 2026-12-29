@@ -68,7 +68,7 @@ Use the four-argument `Register<TEvent>` overload or the matching `AddCarcassDom
 `AddCarcassEventSourcingDomainEvents` registers the registry and upgrader services. `AddCarcassEventSourcedAggregateRepository` registers `IAggregateRepository`.
 
 ```csharp
-using Carcass.Core.Abstracts;
+using Carcass.Core.Serialization.Abstracts;
 using Microsoft.Extensions.DependencyInjection;
 
 services.AddSingleton<ISerializationProvider>(_ =>
@@ -104,7 +104,7 @@ new DomainEventUpgraderRegistrar()
     .Register(services);
 ```
 
-`DomainEventUpgraderDispatcher` resolves upgraders from the current scope and applies multi-step chains. It rejects cycles, chains longer than 64 steps, null results, and failing upgraders with contextual errors. Upgrading preserves the stored event identifier and metadata.
+`DomainEventUpgraderRegistrar.Register` registers each upgrader as a keyed `IDomainEventUpgrader` service keyed by its domain event type. `DomainEventUpgraderFactory` resolves the keyed service from the current scope, and `DomainEventUpgraderDispatcher` applies multi-step chains. It rejects cycles, chains longer than 64 steps, null results, and failing upgraders with contextual errors. Upgrading preserves the stored event identifier and metadata.
 
 ## Snapshots
 

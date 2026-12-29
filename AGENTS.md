@@ -6,7 +6,7 @@ Open-source, modular infrastructure framework for modern .NET applications.
 
 - Purpose: Provides reusable infrastructure building blocks for .NET applications, including data access, multitenancy, metadata, serialization, HTTP, real-time messaging, and API documentation. Consumers install only the packages they need.
 - Owner: Serhii Kokhan ([@kokhans](https://github.com/kokhans))
-- Stack: C# on .NET 11 (`net11.0`), xUnit, Shouldly, Moq, Entity Framework Core 11, MongoDB.Driver, ASP.NET Core, native OpenAPI (`Microsoft.AspNetCore.OpenApi`), and System.Text.Json.
+- Stack: C# on .NET 11 (`net11.0`), xUnit, Shouldly, NSubstitute, Entity Framework Core 11, MongoDB.Driver, ASP.NET Core, native OpenAPI (`Microsoft.AspNetCore.OpenApi`), and System.Text.Json.
 
 ## Project Structure
 
@@ -49,7 +49,7 @@ docs/                         Getting-started, package, and release process guid
 
 ## Security
 
-- Secrets come from environment variables or interactive parameters such as `-ApiKey` in `scripts/NuGetPackAndPublish.ps1`. Never print, log, or commit them.
+- Secrets come from environment variables such as `NUGET_API_KEY` in `scripts/NuGetPackAndPublish.ps1`. Never print, log, or commit them.
 - Never log tokens, passwords, personal data, or full request bodies.
 - Never disable authentication, authorization, input validation, or TLS to make a task pass.
 - Use the least privilege needed for service accounts, tokens, and CI credentials.
@@ -68,7 +68,7 @@ docs/                         Getting-started, package, and release process guid
 
 ## Testing
 
-- Framework: xUnit with Shouldly assertions and Moq mocks.
+- Framework: xUnit with Shouldly assertions and NSubstitute substitutes.
 - Tests live in `tests/Carcass.Core.UnitTests` and `tests/Carcass.Modules.UnitTests`, mirroring the `src/` folder layout.
 - New behavior and bug fixes start with a failing test.
 - Tests are deterministic and offline, with external services faked at the boundary; Entity Framework Core tests use SQLite in-memory connections.

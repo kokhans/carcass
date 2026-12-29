@@ -1,4 +1,4 @@
-# MIT License
+﻿# MIT License
 #
 # Copyright (c) 2022-2026 Serhii Kokhan
 #
@@ -23,11 +23,10 @@
 param (
     [Parameter(Mandatory = $true)]
     [Alias("V")]
+    [ValidatePattern('^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$')]
     [string]$Version,
 
     [string]$Source = "",
-
-    [string]$ApiKey = "",
 
     [switch]$SkipRestore
 )
@@ -47,18 +46,6 @@ function Write-Log {
 
     Write-Host ("[{0}]: {1}" -f $Level.ToUpperInvariant(), $Message)
 }
-
-function Validate-Version {
-    param (
-        [string]$Value
-    )
-
-    if (-not $Value -or $Value -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$') {
-        throw "Invalid version format. Provide a valid semantic version (for example, '1.0.0' or '1.0.0-beta1')."
-    }
-}
-
-Validate-Version -Value $Version
 
 if (-not (Test-Path -Path $OutputDir)) {
     New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
@@ -99,10 +86,16 @@ if (-not $Source) {
     $Source = Join-Path -Path $RootPath -ChildPath "local-feed"
 }
 
-if ($Source -notmatch '^https?://') {
-    if (-not (Test-Path -Path $Source)) {
-        New-Item -ItemType Directory -Force -Path $Source | Out-Null
+$IsRemoteSource = $Source -match '^https?://'
+$ApiKey = $env:NUGET_API_KEY
+
+if ($IsRemoteSource) {
+    if ([string]::IsNullOrWhiteSpace($ApiKey)) {
+        throw "Set NUGET_API_KEY before publishing to a remote NuGet source."
     }
+}
+elseif (-not (Test-Path -Path $Source)) {
+    New-Item -ItemType Directory -Force -Path $Source | Out-Null
 }
 
 foreach ($Package in $Packages) {
@@ -116,7 +109,7 @@ foreach ($Package in $Packages) {
         "--skip-duplicate",
         "--nologo"
     )
-    if ($ApiKey) {
+    if ($IsRemoteSource) {
         $PushArguments += @("--api-key", $ApiKey)
     }
 

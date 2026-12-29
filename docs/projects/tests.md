@@ -1,6 +1,6 @@
 ﻿# Tests
 
-The repository uses xUnit, Shouldly, and Moq. Test projects mirror the source layout and run offline. Provider integration tests use SQLite in-memory connections or in-memory MongoDB fakes.
+The repository uses xUnit, Shouldly, and NSubstitute. Test projects mirror the source layout and run offline. Provider integration tests use SQLite in-memory connections or in-memory MongoDB fakes.
 
 ## Test Projects
 

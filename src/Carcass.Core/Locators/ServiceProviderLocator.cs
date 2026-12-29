@@ -157,7 +157,7 @@ public sealed class ServiceProviderLocator
     {
         List<TService> services = _serviceProvider.GetServices<TService>().ToList();
 
-        return services.Count > 0 ? services.AsReadOnlyCollection() : null;
+        return services.Count > 0 ? services.AsReadOnly() : null;
     }
 
     /// <summary>
@@ -172,7 +172,7 @@ public sealed class ServiceProviderLocator
     {
         List<TService> services = _serviceProvider.GetServices<TService>().ToList();
         if (services.Count > 0)
-            return services.AsReadOnlyCollection();
+            return services.AsReadOnly();
 
         throw new InvalidOperationException(
             $"No required services of type {typeof(TService).Name} are registered."

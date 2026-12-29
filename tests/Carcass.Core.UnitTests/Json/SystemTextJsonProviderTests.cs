@@ -21,7 +21,7 @@
 // SOFTWARE.
 
 using System.Text.Json;
-using Carcass.Core.Abstracts;
+using Carcass.Core.Serialization.Abstracts;
 using Carcass.Core.Json.Providers;
 using Carcass.Core.Json.Providers.Abstracts;
 using Microsoft.Extensions.DependencyInjection;

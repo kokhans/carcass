@@ -41,19 +41,26 @@ public static class TypeExtensions
         ArgumentNullException.ThrowIfNull(type);
 
         Type candidate = Nullable.GetUnderlyingType(type) ?? type;
-        return Type.GetTypeCode(candidate) is
-            TypeCode.Byte or
-            TypeCode.SByte or
-            TypeCode.Int16 or
-            TypeCode.UInt16 or
-            TypeCode.Int32 or
-            TypeCode.UInt32 or
-            TypeCode.Int64 or
-            TypeCode.UInt64 or
-            TypeCode.Single or
-            TypeCode.Double or
-            TypeCode.Decimal;
+        return !candidate.IsEnum && IsNumericCore(candidate);
     }
+
+    private static bool IsNumericCore(Type candidate) =>
+        candidate == typeof(byte) ||
+        candidate == typeof(sbyte) ||
+        candidate == typeof(short) ||
+        candidate == typeof(ushort) ||
+        candidate == typeof(int) ||
+        candidate == typeof(uint) ||
+        candidate == typeof(long) ||
+        candidate == typeof(ulong) ||
+        candidate == typeof(nint) ||
+        candidate == typeof(nuint) ||
+        candidate == typeof(Half) ||
+        candidate == typeof(Int128) ||
+        candidate == typeof(UInt128) ||
+        candidate == typeof(float) ||
+        candidate == typeof(double) ||
+        candidate == typeof(decimal);
 
     /// <summary>
     ///     Determines whether the type is a string type.
@@ -91,15 +98,21 @@ public static class TypeExtensions
     {
         ArgumentNullException.ThrowIfNull(type);
 
-        return Type.GetTypeCode(Nullable.GetUnderlyingType(type) ?? type) is
-            TypeCode.Byte or
-            TypeCode.SByte or
-            TypeCode.Int16 or
-            TypeCode.UInt16 or
-            TypeCode.Int32 or
-            TypeCode.UInt32 or
-            TypeCode.Int64 or
-            TypeCode.UInt64;
+        Type candidate = Nullable.GetUnderlyingType(type) ?? type;
+        return !candidate.IsEnum && (
+            candidate == typeof(byte) ||
+            candidate == typeof(sbyte) ||
+            candidate == typeof(short) ||
+            candidate == typeof(ushort) ||
+            candidate == typeof(int) ||
+            candidate == typeof(uint) ||
+            candidate == typeof(long) ||
+            candidate == typeof(ulong) ||
+            candidate == typeof(nint) ||
+            candidate == typeof(nuint) ||
+            candidate == typeof(Int128) ||
+            candidate == typeof(UInt128)
+        );
     }
 
     /// <summary>
@@ -112,8 +125,11 @@ public static class TypeExtensions
     {
         ArgumentNullException.ThrowIfNull(type);
 
-        return Type.GetTypeCode(Nullable.GetUnderlyingType(type) ?? type) is
-            TypeCode.Single or TypeCode.Double or TypeCode.Decimal;
+        Type candidate = Nullable.GetUnderlyingType(type) ?? type;
+        return candidate == typeof(float) ||
+               candidate == typeof(double) ||
+               candidate == typeof(Half) ||
+               candidate == typeof(decimal);
     }
 
     /// <summary>
@@ -130,8 +146,7 @@ public static class TypeExtensions
         return candidate == typeof(DateTime) ||
                candidate == typeof(DateTimeOffset) ||
                candidate == typeof(DateOnly) ||
-               candidate == typeof(TimeOnly) ||
-               candidate == typeof(TimeSpan);
+               candidate == typeof(TimeOnly);
     }
 
     /// <summary>
@@ -168,6 +183,12 @@ public static class TypeExtensions
         while (current is not null)
         {
             if (current.IsGenericType && current.GetGenericTypeDefinition() == genericTypeDefinition)
+                return true;
+
+            if (current.GetInterfaces().Any(implementedInterface =>
+                    implementedInterface.IsGenericType &&
+                    implementedInterface.GetGenericTypeDefinition() == genericTypeDefinition
+                ))
                 return true;
 
             current = current.BaseType;
@@ -247,7 +268,10 @@ public static class TypeExtensions
         ArgumentNullException.ThrowIfNull(type);
 
         if (type.IsArray)
-            return $"{type.GetElementType()!.GetFriendlyName()}[]";
+        {
+            int rank = type.GetArrayRank();
+            return $"{type.GetElementType()!.GetFriendlyName()}[{new string(',', rank - 1)}]";
+        }
 
         Type? underlyingNullableType = Nullable.GetUnderlyingType(type);
         if (underlyingNullableType is not null)
@@ -278,7 +302,9 @@ public static class TypeExtensions
     {
         ArgumentNullException.ThrowIfNull(type);
 
-        return typeof(Task).IsAssignableFrom(type);
+        return typeof(Task).IsAssignableFrom(type) ||
+               type == typeof(ValueTask) ||
+               (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ValueTask<>));
     }
 
     /// <summary>
@@ -304,13 +330,20 @@ public static class TypeExtensions
     {
         ArgumentNullException.ThrowIfNull(type);
 
-        if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IDictionary<,>))
-            return true;
+        if (type.IsGenericType)
+        {
+            Type definition = type.GetGenericTypeDefinition();
+            if (definition == typeof(IDictionary<,>) || definition == typeof(IReadOnlyDictionary<,>))
+                return true;
+        }
 
         foreach (Type implementedInterface in type.GetInterfaces())
         {
-            if (implementedInterface.IsGenericType &&
-                implementedInterface.GetGenericTypeDefinition() == typeof(IDictionary<,>))
+            if (!implementedInterface.IsGenericType)
+                continue;
+
+            Type definition = implementedInterface.GetGenericTypeDefinition();
+            if (definition == typeof(IDictionary<,>) || definition == typeof(IReadOnlyDictionary<,>))
                 return true;
         }
 

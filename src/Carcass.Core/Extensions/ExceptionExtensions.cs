@@ -81,7 +81,7 @@ public static class ExceptionExtensions
     {
         ArgumentNullException.ThrowIfNull(exception);
 
-        Exception? current = exception;
+        Exception? current = exception.InnerException;
         while (current is not null)
         {
             if (current is TException)

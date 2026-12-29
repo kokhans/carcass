@@ -126,18 +126,16 @@ public sealed class EnumerableExtensionsExpandedTests
     }
 
     [Fact]
-    public void GivenSequence_WhenShuffling_ThenShouldPreserveElements()
+    public void GivenSequence_WhenSelectingRandomElements_ThenShouldPreserveElements()
     {
         // Given
         int[] source = [1, 2, 3, 4, 5];
         Random random = new(42);
 
         // When
-        IReadOnlyList<int> shuffled = source.Shuffle(random);
         IReadOnlyList<int> selected = source.RandomElements(3, random);
 
         // Then
-        shuffled.OrderBy(value => value).ToArray().ShouldBe(source);
         selected.Count.ShouldBe(3);
         selected.Distinct().Count().ShouldBe(3);
         selected.All(source.Contains).ShouldBeTrue();

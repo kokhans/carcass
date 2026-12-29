@@ -21,7 +21,7 @@
 // SOFTWARE.
 
 using Carcass.Core;
-using Carcass.Core.Abstracts;
+using Carcass.Core.Serialization.Abstracts;
 using Carcass.Data.Core.Audit;
 using Carcass.Data.EntityFrameworkCore.Extensions;
 using Microsoft.EntityFrameworkCore;

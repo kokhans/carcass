@@ -24,9 +24,9 @@ using System.Reflection;
 using Carcass.Data.Core.Entities.Abstracts;
 using Carcass.Data.MongoDb.Entities.Abstracts;
 using Carcass.Data.MongoDb.Sessions;
-using Moq;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using NSubstitute;
 using Shouldly;
 using Xunit;
 
@@ -39,26 +39,22 @@ public sealed class MongoDbSessionBehaviorTests
     {
         // Arrange
         FilterDefinition<SoftDocument>? capturedFilter = null;
-        Mock<IAsyncCursor<SoftDocument>> cursorMock = new();
-        cursorMock.SetupSequence(cursor => cursor.MoveNextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true)
-            .ReturnsAsync(false);
-        cursorMock.SetupGet(cursor => cursor.Current)
-            .Returns([new SoftDocument { Id = ObjectId.GenerateNewId(), Name = "active" }]);
+        IAsyncCursor<SoftDocument> cursor = Substitute.For<IAsyncCursor<SoftDocument>>();
+        int moveNextCalls = 0;
+        cursor.MoveNextAsync(Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult(Interlocked.Increment(ref moveNextCalls) == 1));
+        cursor.Current.Returns([new SoftDocument { Id = ObjectId.GenerateNewId(), Name = "active" }]);
 
-        Mock<IMongoCollection<SoftDocument>> collectionMock = new();
-        collectionMock.Setup(collection => collection.FindAsync(
-                It.IsAny<FilterDefinition<SoftDocument>>(),
-                It.IsAny<FindOptions<SoftDocument, SoftDocument>>(),
-                It.IsAny<CancellationToken>()
-            ))
-            .Callback<FilterDefinition<SoftDocument>, FindOptions<SoftDocument, SoftDocument>?, CancellationToken>(
-                (filter, _, _) => capturedFilter = filter
+        IMongoCollection<SoftDocument> collection = Substitute.For<IMongoCollection<SoftDocument>>();
+        collection.FindAsync(
+                Arg.Do<FilterDefinition<SoftDocument>>(filter => capturedFilter = filter),
+                Arg.Any<FindOptions<SoftDocument, SoftDocument>>(),
+                Arg.Any<CancellationToken>()
             )
-            .ReturnsAsync(cursorMock.Object);
+            .Returns(Task.FromResult(cursor));
 
-        Mock<IMongoDatabase> databaseMock = CreateDatabaseMock(collectionMock);
-        using MongoDbSession session = CreateSession(databaseMock.Object);
+        IMongoDatabase database = CreateDatabase(collection);
+        using MongoDbSession session = CreateSession(database);
 
         // Act
         IList<SoftDocument> documents = await session.QueryAsync<SoftDocument>("soft");
@@ -74,19 +70,16 @@ public sealed class MongoDbSessionBehaviorTests
     {
         // Arrange
         FilterDefinition<SoftDocument>? capturedFilter = null;
-        Mock<IMongoCollection<SoftDocument>> collectionMock = new();
-        collectionMock.Setup(collection => collection.CountDocumentsAsync(
-                It.IsAny<FilterDefinition<SoftDocument>>(),
-                It.IsAny<CountOptions>(),
-                It.IsAny<CancellationToken>()
-            ))
-            .Callback<FilterDefinition<SoftDocument>, CountOptions?, CancellationToken>(
-                (filter, _, _) => capturedFilter = filter
+        IMongoCollection<SoftDocument> collection = Substitute.For<IMongoCollection<SoftDocument>>();
+        collection.CountDocumentsAsync(
+                Arg.Do<FilterDefinition<SoftDocument>>(filter => capturedFilter = filter),
+                Arg.Any<CountOptions>(),
+                Arg.Any<CancellationToken>()
             )
-            .ReturnsAsync(2L);
+            .Returns(Task.FromResult(2L));
 
-        Mock<IMongoDatabase> databaseMock = CreateDatabaseMock(collectionMock);
-        using MongoDbSession session = CreateSession(databaseMock.Object);
+        IMongoDatabase database = CreateDatabase(collection);
+        using MongoDbSession session = CreateSession(database);
 
         // Act
         long count = await session.CountAsync<SoftDocument>("soft");
@@ -101,50 +94,50 @@ public sealed class MongoDbSessionBehaviorTests
     public async Task GivenActiveSession_WhenQuerying_ThenShouldPassSessionHandleToFindAsync()
     {
         // Arrange
-        Mock<IClientSessionHandle> sessionHandleMock = CreateClientSessionHandleMock();
-        Mock<IAsyncCursor<TestDocument>> cursorMock = new();
-        cursorMock.Setup(cursor => cursor.MoveNextAsync(It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        IClientSessionHandle sessionHandle = CreateClientSessionHandle();
+        IAsyncCursor<TestDocument> cursor = Substitute.For<IAsyncCursor<TestDocument>>();
+        cursor.MoveNextAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult(false));
 
-        Mock<IMongoCollection<TestDocument>> collectionMock = new();
-        collectionMock.Setup(collection => collection.FindAsync(
-                sessionHandleMock.Object,
-                It.IsAny<FilterDefinition<TestDocument>>(),
-                It.IsAny<FindOptions<TestDocument, TestDocument>>(),
-                It.IsAny<CancellationToken>()
-            ))
-            .ReturnsAsync(cursorMock.Object);
+        IMongoCollection<TestDocument> collection = Substitute.For<IMongoCollection<TestDocument>>();
+        collection.FindAsync(
+                sessionHandle,
+                Arg.Any<FilterDefinition<TestDocument>>(),
+                Arg.Any<FindOptions<TestDocument, TestDocument>>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Task.FromResult(cursor));
 
-        Mock<IMongoDatabase> databaseMock = CreateDatabaseMock(collectionMock);
-        using MongoDbSession session = CreateSession(databaseMock.Object);
-        SetActiveTransaction(session, sessionHandleMock.Object, new BsonDocument("id", 1));
+        IMongoDatabase database = CreateDatabase(collection);
+        using MongoDbSession session = CreateSession(database);
+        SetActiveTransaction(session, sessionHandle, new BsonDocument("id", 1));
 
         // Act
         await session.QueryAsync<TestDocument>("tests");
 
         // Assert
-        collectionMock.Verify(collection => collection.FindAsync(
-            sessionHandleMock.Object,
-            It.IsAny<FilterDefinition<TestDocument>>(),
-            It.IsAny<FindOptions<TestDocument, TestDocument>>(),
-            It.IsAny<CancellationToken>()
-        ), Times.Once);
+        _ = collection.Received(1).FindAsync(
+            sessionHandle,
+            Arg.Any<FilterDefinition<TestDocument>>(),
+            Arg.Any<FindOptions<TestDocument, TestDocument>>(),
+            Arg.Any<CancellationToken>()
+        );
     }
 
     [Fact]
     public async Task GivenMissingDocument_WhenUpdating_ThenShouldThrowInvalidOperationException()
     {
         // Arrange
-        Mock<IMongoCollection<TestDocument>> collectionMock = new();
-        collectionMock.Setup(collection => collection.ReplaceOneAsync(
-                It.IsAny<FilterDefinition<TestDocument>>(),
-                It.IsAny<TestDocument>(),
-                It.IsAny<ReplaceOptions>(),
-                It.IsAny<CancellationToken>()
-            ))
-            .ReturnsAsync(new ReplaceOneResult.Acknowledged(0, 0, null));
+        IMongoCollection<TestDocument> collection = Substitute.For<IMongoCollection<TestDocument>>();
+        collection.ReplaceOneAsync(
+                Arg.Any<FilterDefinition<TestDocument>>(),
+                Arg.Any<TestDocument>(),
+                Arg.Any<ReplaceOptions>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Task.FromResult<ReplaceOneResult>(new ReplaceOneResult.Acknowledged(0, 0, null)));
 
-        Mock<IMongoDatabase> databaseMock = CreateDatabaseMock(collectionMock);
-        using MongoDbSession session = CreateSession(databaseMock.Object);
+        IMongoDatabase database = CreateDatabase(collection);
+        using MongoDbSession session = CreateSession(database);
 
         // Act & Assert
         await Should.ThrowAsync<InvalidOperationException>(() =>
@@ -156,15 +149,15 @@ public sealed class MongoDbSessionBehaviorTests
     public async Task GivenMissingDocument_WhenDeleting_ThenShouldThrowInvalidOperationException()
     {
         // Arrange
-        Mock<IMongoCollection<TestDocument>> collectionMock = new();
-        collectionMock.Setup(collection => collection.DeleteOneAsync(
-                It.IsAny<FilterDefinition<TestDocument>>(),
-                It.IsAny<CancellationToken>()
-            ))
-            .ReturnsAsync(new DeleteResult.Acknowledged(0));
+        IMongoCollection<TestDocument> collection = Substitute.For<IMongoCollection<TestDocument>>();
+        collection.DeleteOneAsync(
+                Arg.Any<FilterDefinition<TestDocument>>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Task.FromResult<DeleteResult>(new DeleteResult.Acknowledged(0)));
 
-        Mock<IMongoDatabase> databaseMock = CreateDatabaseMock(collectionMock);
-        using MongoDbSession session = CreateSession(databaseMock.Object);
+        IMongoDatabase database = CreateDatabase(collection);
+        using MongoDbSession session = CreateSession(database);
 
         // Act & Assert
         await Should.ThrowAsync<InvalidOperationException>(() =>
@@ -176,51 +169,45 @@ public sealed class MongoDbSessionBehaviorTests
     public async Task GivenActiveTransaction_WhenRolledBack_ThenShouldAbortDisposeAndClearState()
     {
         // Arrange
-        Mock<IClientSessionHandle> sessionHandleMock = CreateClientSessionHandleMock();
-        Mock<IMongoDatabase> databaseMock = new();
-        using MongoDbSession session = new(new MongoClient("mongodb://localhost:27017"), databaseMock.Object);
-        SetActiveTransaction(session, sessionHandleMock.Object, new BsonDocument("id", 1));
+        IClientSessionHandle sessionHandle = CreateClientSessionHandle();
+        IMongoDatabase database = Substitute.For<IMongoDatabase>();
+        using MongoDbSession session = new(new MongoClient("mongodb://localhost:27017"), database);
+        SetActiveTransaction(session, sessionHandle, new BsonDocument("id", 1));
 
         // Act
         await session.RollbackTransactionAsync();
 
         // Assert
         session.TransactionId.ShouldBeNull();
-        sessionHandleMock.Verify(handle => handle.AbortTransactionAsync(It.IsAny<CancellationToken>()), Times.Once);
-        sessionHandleMock.Verify(handle => handle.Dispose(), Times.Once);
+        _ = sessionHandle.Received(1).AbortTransactionAsync(Arg.Any<CancellationToken>());
+        sessionHandle.Received(1).Dispose();
     }
 
     [Fact]
     public async Task GivenActiveTransaction_WhenCommitted_ThenShouldCommitDisposeAndClearState()
     {
         // Arrange
-        Mock<IClientSessionHandle> sessionHandleMock = CreateClientSessionHandleMock();
-        Mock<IMongoDatabase> databaseMock = new();
-        using MongoDbSession session = new(new MongoClient("mongodb://localhost:27017"), databaseMock.Object);
-        SetActiveTransaction(session, sessionHandleMock.Object, new BsonDocument("id", 1));
+        IClientSessionHandle sessionHandle = CreateClientSessionHandle();
+        IMongoDatabase database = Substitute.For<IMongoDatabase>();
+        using MongoDbSession session = new(new MongoClient("mongodb://localhost:27017"), database);
+        SetActiveTransaction(session, sessionHandle, new BsonDocument("id", 1));
 
         // Act
         await session.CommitTransactionAsync();
 
         // Assert
         session.TransactionId.ShouldBeNull();
-        sessionHandleMock.Verify(
-            handle => handle.CommitTransactionAsync(It.IsAny<CancellationToken>()),
-            Times.Once
-        );
-        sessionHandleMock.Verify(handle => handle.Dispose(), Times.Once);
+        _ = sessionHandle.Received(1).CommitTransactionAsync(Arg.Any<CancellationToken>());
+        sessionHandle.Received(1).Dispose();
     }
 
-    private static Mock<IMongoDatabase> CreateDatabaseMock<TDocument>(Mock<IMongoCollection<TDocument>> collectionMock)
+    private static IMongoDatabase CreateDatabase<TDocument>(IMongoCollection<TDocument> collection)
     {
-        Mock<IMongoDatabase> databaseMock = new();
-        databaseMock.Setup(database => database.GetCollection<TDocument>(
-                It.IsAny<string>(),
-                It.IsAny<MongoCollectionSettings>()
-            ))
-            .Returns(collectionMock.Object);
+        IMongoDatabase database = Substitute.For<IMongoDatabase>();
+        database.GetCollection<TDocument>(Arg.Any<string>(), Arg.Any<MongoCollectionSettings>())
+            .Returns(collection);
 
-        return databaseMock;
+        return database;
     }
 
     private static MongoDbSession CreateSession(IMongoDatabase database) =>
@@ -241,17 +228,13 @@ public sealed class MongoDbSessionBehaviorTests
             .SetValue(session, transactionId);
     }
 
-    private static Mock<IClientSessionHandle> CreateClientSessionHandleMock()
+    private static IClientSessionHandle CreateClientSessionHandle()
     {
-        Mock<IClientSessionHandle> sessionHandleMock = new();
-        sessionHandleMock
-            .Setup(handle => handle.CommitTransactionAsync(It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-        sessionHandleMock
-            .Setup(handle => handle.AbortTransactionAsync(It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+        IClientSessionHandle sessionHandle = Substitute.For<IClientSessionHandle>();
+        sessionHandle.CommitTransactionAsync(Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
+        sessionHandle.AbortTransactionAsync(Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
 
-        return sessionHandleMock;
+        return sessionHandle;
     }
 
     public sealed class TestDocument : IIdentifiableDocument

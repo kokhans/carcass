@@ -64,11 +64,10 @@ public static class Int32Extensions
     /// <returns>The integer followed by its ordinal suffix.</returns>
     public static string ToOrdinal(this int value)
     {
-        int absolute = Math.Abs(value);
-        int lastTwoDigits = absolute % 100;
+        int lastTwoDigits = Math.Abs(value % 100);
         string suffix = lastTwoDigits is 11 or 12 or 13
             ? "th"
-            : (absolute % 10) switch
+            : Math.Abs(value % 10) switch
             {
                 1 => "st",
                 2 => "nd",
@@ -145,10 +144,17 @@ public static class Int32Extensions
             return [start];
 
         int step = start < end ? 1 : -1;
-        int count = Math.Abs(end - start) + 1;
-        List<int> values = new(count);
-        for (int i = 0; i < count; i++)
-            values.Add(start + i * step);
+        long count = Math.Abs((long) end - start) + 1;
+        if (count > int.MaxValue)
+            throw new ArgumentOutOfRangeException(nameof(end), "The inclusive range is too large.");
+
+        List<int> values = new((int) count);
+        long current = start;
+        for (long i = 0; i < count; i++)
+        {
+            values.Add((int) current);
+            current += step;
+        }
 
         return values.AsReadOnly();
     }

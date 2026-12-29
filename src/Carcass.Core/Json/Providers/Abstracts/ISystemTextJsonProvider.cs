@@ -20,7 +20,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Carcass.Core.Abstracts;
+using Carcass.Core.Serialization.Abstracts;
 
 namespace Carcass.Core.Json.Providers.Abstracts;
 

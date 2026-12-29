@@ -40,7 +40,6 @@ using Microsoft.Extensions.DependencyInjection;
 services.AddCarcassNullableUserIdAccessor();
 services.AddCarcassNullableCorrelationIdAccessor();
 services.AddCarcassNullableTenantIdAccessor();
-services.AddCarcassDependencyStore<MyDependency>();
 services.AddCarcassSystemTextJsonProvider(new JsonSerializerOptions(JsonSerializerDefaults.Web));
 ```
 
@@ -55,7 +54,7 @@ services.AddCarcassSystemTextJsonProvider(new JsonSerializerOptions(JsonSerializ
 
 ```csharp
 using System.Text.Json;
-using Carcass.Core.Abstracts;
+using Carcass.Core.Serialization.Abstracts;
 using Carcass.Core.Json.Providers;
 
 ISerializationProvider serializer = new SystemTextJsonProvider(new JsonSerializerOptions());
@@ -123,14 +122,14 @@ public sealed class NotifyCustomerHandler : INotificationHandler<OrderShipped>
 
 ## Extensions
 
-`Carcass.Core.Extensions` contains 379 extension methods in 35 non-partial static classes and uses only .NET APIs and referenced Microsoft.Extensions libraries. Each class lives in its own file. Duplicate methods already provided by .NET 11 or Microsoft.Extensions were removed.
+`Carcass.Core.Extensions` contains extension methods organized by concern in one class per file, using only .NET APIs and referenced Microsoft.Extensions libraries. Prefer platform APIs when an equivalent exists. The extension surface is maintained conservatively; methods that duplicate platform APIs or depend on assembly scanning are not part of the package.
 
-- **Strings:** case conversion, comparison, search, extraction, truncation, masking, validation, parsing, Base64, SHA-256 hashing, and character cleanup.
-- **Enumerables and collections:** filtering, partitioning, paging, slicing, shuffling, searching, aggregation, conversion, and range operations.
+- **Strings:** case conversion, comparison, search, extraction, truncation, masking, validation, parsing, Base64, and character cleanup.
+- **Enumerables and collections:** filtering, partitioning, paging, slicing, searching, aggregation, conversion, and range operations.
 - **Dictionaries:** required lookups, factories, counters, merging, comparison, inversion, and key removal.
 - **Dates and times:** day, week, month, quarter, year, business day, age, Unix time, range overlap, and boundary helpers for `DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly`, and `TimeSpan`.
 - **Numbers and statistics:** sign checks, parity, squares, rounding, file sizes, percentages, products, medians, variance, standard deviation, and percentiles.
-- **Objects and reflection:** null handling, fluent actions, safe delegates, attribute access, property access, assembly inspection, and type classification.
+- **Objects and reflection:** null handling, fluent actions, safe delegates, attribute access, property access, and type classification.
 - **Binary and text utilities:** byte arrays, streams, `StringBuilder`, characters, Booleans, GUIDs, URIs, and query string manipulation.
 - **Tasks and exceptions:** result tapping, mapping, binding, cancellation handling, task aggregation, exception chains, and log formatting.
 - **HTTP status codes:** success, client error, and server error classification.
@@ -139,7 +138,6 @@ public sealed class NotifyCustomerHandler : INotificationHandler<OrderShipped>
 
 - `SystemTextJsonSettings` controls JSON options passed to `SystemTextJsonProvider`.
 - Accessor registration is scoped where the accessor depends on request state.
-- `AddCarcassDependencyStore<TDependency>` registers a scoped dependency store for keyed lookups inside a scope.
 
 ## Limitations
 

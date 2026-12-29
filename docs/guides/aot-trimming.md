@@ -54,7 +54,10 @@ The explicit `Register<TEvent>` and `AddCarcassDomainEvent<TEvent>` overloads ac
 ```xml
 <PublishAot>true</PublishAot>
 <IsTrimmable>true</IsTrimmable>
+<RuntimeIdentifiers>linux-x64;osx-arm64;win-x64</RuntimeIdentifiers>
 ```
+
+The explicit runtime identifier list keeps the committed lock file consistent when the solution is restored in locked mode on CI and developer hosts.
 
 It exercises:
 

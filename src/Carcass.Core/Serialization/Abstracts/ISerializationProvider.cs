@@ -24,7 +24,7 @@ using System.Diagnostics.CodeAnalysis;
 
 // ReSharper disable UnusedMember.Global
 
-namespace Carcass.Core.Abstracts;
+namespace Carcass.Core.Serialization.Abstracts;
 
 /// <summary>
 ///     Provides serialization and deserialization operations for a data format.

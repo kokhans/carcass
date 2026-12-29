@@ -21,7 +21,7 @@
 // SOFTWARE.
 
 using System.Text.Json;
-using Carcass.Core.Abstracts;
+using Carcass.Core.Serialization.Abstracts;
 using Carcass.Core.Accessors.CorrelationId;
 using Carcass.Core.Accessors.CorrelationId.Abstracts;
 using Carcass.Core.Accessors.TenantId.Abstracts;
@@ -48,7 +48,8 @@ namespace Carcass.Data.EntityFrameworkCore.DbContexts.Abstracts;
 /// <typeparam name="TDbContext">
 ///     The specific type of DbContext that inherits from this base class.
 /// </typeparam>
-public abstract class EntityFrameworkCoreDbContext<TDbContext> : DbContext, ITenantDbContext where TDbContext : DbContext
+public abstract class EntityFrameworkCoreDbContext<TDbContext> : DbContext, ITenantDbContext
+    where TDbContext : DbContext
 {
     /// <summary>
     ///     Represents the options used to configure the current database context.
@@ -204,7 +205,8 @@ public abstract class EntityFrameworkCoreDbContext<TDbContext> : DbContext, ITen
         modelBuilder.ApplyCarcassDataModel();
         modelBuilder.ApplyIsDeletedQueryFilter();
         modelBuilder.ApplyTenantQueryFilter(this);
-        if (TenantDataOptions is { IsolationMode: TenantIsolationMode.SchemaPerTenant, SchemaName: not null } tenantOptions &&
+        if (TenantDataOptions is
+                {IsolationMode: TenantIsolationMode.SchemaPerTenant, SchemaName: not null} tenantOptions &&
             !string.IsNullOrWhiteSpace(tenantOptions.SchemaName))
             modelBuilder.HasDefaultSchema(tenantOptions.SchemaName);
     }

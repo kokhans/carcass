@@ -34,7 +34,6 @@ Carcass is a modular infrastructure framework for .NET applications. The guides 
 
 - [Testing](guides/testing.md): testing layers, Given/When/Then, fakes, SQLite in-memory tests, and provider integration tests.
 - [AOT and Trimming](guides/aot-trimming.md): source-generated event serialization, Native AOT publishing, reflection boundaries, and smoke verification.
-- [Performance](guides/performance.md): benchmark workloads, methodology, recorded results, and the ten percent regression rule.
 - [Security](guides/security.md): authentication integration, tenant isolation, validation, redaction, headers, dependency auditing, and operational hygiene.
 
 ## Project Documents
@@ -51,11 +50,9 @@ Carcass is a modular infrastructure framework for .NET applications. The guides 
 - [Carcass.Data.EntityFrameworkCore](projects/carcass-data-entityframeworkcore.md)
 - [Carcass.Data.MongoDb](projects/carcass-data-mongodb.md)
 - [Samples](projects/samples.md)
-- [Benchmarks](projects/benchmarks.md)
 - [Tests](projects/tests.md)
 
-## Operations and Reference
+## Operations
 
 - [Releasing](releasing.md): versioning, verification, packing, and publication workflow.
-- [Extension Audit](reference/extensions-audit.md): complete classification of removed and retained extension methods.
 

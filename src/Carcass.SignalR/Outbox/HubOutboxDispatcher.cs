@@ -23,7 +23,7 @@
 using System.Reflection;
 using System.Text.Json;
 using Carcass.Core;
-using Carcass.Core.Abstracts;
+using Carcass.Core.Serialization.Abstracts;
 using Carcass.Core.Accessors.TenantId.Abstracts;
 using Carcass.Data.Core.Outbox;
 using Carcass.Data.Core.Outbox.Abstracts;

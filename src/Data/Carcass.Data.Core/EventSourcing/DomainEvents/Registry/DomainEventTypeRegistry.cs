@@ -21,7 +21,7 @@
 // SOFTWARE.
 
 using System.Diagnostics.CodeAnalysis;
-using Carcass.Core.Abstracts;
+using Carcass.Core.Serialization.Abstracts;
 using Carcass.Data.Core.Domain.DomainEvents;
 
 namespace Carcass.Data.Core.EventSourcing.DomainEvents.Registry;

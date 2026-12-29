@@ -36,9 +36,9 @@ using Carcass.Data.MongoDb.HealthChecks;
 using Carcass.Data.MongoDb.Outbox;
 using Carcass.Data.MongoDb.Snapshotting.Repositories;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Moq;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using NSubstitute;
 using Shouldly;
 using Xunit;
 using Testing = Carcass.Testing;
@@ -200,24 +200,24 @@ public sealed class MongoDbEventSourcingTests
     [Fact]
     public async Task GivenMongoDbStorage_WhenHealthChecked_ThenShouldReportReachableOrUnhealthy()
     {
-        Mock<IMongoDatabase> databaseMock = new();
-        databaseMock.Setup(database => database.RunCommandAsync(
-                It.IsAny<Command<BsonDocument>>(),
-                It.IsAny<ReadPreference>(),
-                It.IsAny<CancellationToken>()
-            ))
-            .ReturnsAsync(new BsonDocument("ok", 1));
-        MongoDbStorageHealthCheck healthyCheck = new(databaseMock.Object);
+        IMongoDatabase database = Substitute.For<IMongoDatabase>();
+        database.RunCommandAsync(
+                Arg.Any<Command<BsonDocument>>(),
+                Arg.Any<ReadPreference>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Task.FromResult(new BsonDocument("ok", 1)));
+        MongoDbStorageHealthCheck healthyCheck = new(database);
         HealthCheckResult healthy = await healthyCheck.CheckHealthAsync(new HealthCheckContext());
 
-        Mock<IMongoDatabase> failingDatabase = new();
-        failingDatabase.Setup(database => database.RunCommandAsync(
-                It.IsAny<Command<BsonDocument>>(),
-                It.IsAny<ReadPreference>(),
-                It.IsAny<CancellationToken>()
-            ))
-            .ThrowsAsync(new InvalidOperationException("unreachable"));
-        MongoDbStorageHealthCheck unhealthyCheck = new(failingDatabase.Object);
+        IMongoDatabase failingDatabase = Substitute.For<IMongoDatabase>();
+        failingDatabase.RunCommandAsync(
+                Arg.Any<Command<BsonDocument>>(),
+                Arg.Any<ReadPreference>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Task.FromException<BsonDocument>(new InvalidOperationException("unreachable")));
+        MongoDbStorageHealthCheck unhealthyCheck = new(failingDatabase);
         HealthCheckResult unhealthy = await unhealthyCheck.CheckHealthAsync(new HealthCheckContext());
 
         healthy.Status.ShouldBe(HealthStatus.Healthy);

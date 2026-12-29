@@ -63,11 +63,10 @@ public static class Int64Extensions
     /// <returns>The integer followed by its ordinal suffix.</returns>
     public static string ToOrdinal(this long value)
     {
-        long absolute = Math.Abs(value);
-        long lastTwoDigits = absolute % 100;
+        long lastTwoDigits = Math.Abs(value % 100);
         string suffix = lastTwoDigits is 11 or 12 or 13
             ? "th"
-            : (absolute % 10) switch
+            : Math.Abs(value % 10) switch
             {
                 1 => "st",
                 2 => "nd",
@@ -84,9 +83,7 @@ public static class Int64Extensions
     /// <param name="value">The integer to convert.</param>
     /// <returns>A deterministic GUID based on the integer.</returns>
     public static Guid ToGuid(this long value) =>
-        value >= int.MinValue && value <= int.MaxValue
-            ? new Guid((int) value, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
-            : new Guid((int) (value >> 32), (short) (value >> 16), (short) value, 0, 0, 0, 0, 0, 0, 0, 0);
+        new((int) value, (short) (value >> 32), (short) (value >> 48), 0, 0, 0, 0, 0, 0, 0, 0);
 
     /// <summary>
     ///     Determines whether the integer is a prime number.

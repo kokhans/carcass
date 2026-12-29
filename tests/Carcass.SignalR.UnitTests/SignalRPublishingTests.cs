@@ -40,7 +40,7 @@ using Carcass.SignalR.Validation;
 using Carcass.SignalR.Validation.Abstracts;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
-using Moq;
+using NSubstitute;
 using Shouldly;
 using Xunit;
 
@@ -59,7 +59,7 @@ public sealed class SignalRPublishingTests
         await fixture.Publisher.PublishAsync(envelope, HubTarget.All());
 
         // Assert
-        fixture.Clients.Verify(clients => clients.Group(TenantGroups.All("tenant-a")), Times.Once);
+        fixture.Clients.Received(1).Group(TenantGroups.All("tenant-a"));
         fixture.Proxy.VerifyProxySent(envelope);
         fixture.Metrics.GetSnapshot().Published.ShouldBe(1);
     }
@@ -75,10 +75,7 @@ public sealed class SignalRPublishingTests
         await fixture.Publisher.PublishAsync(envelope, HubTarget.Group("orders"));
 
         // Assert
-        fixture.Clients.Verify(
-            clients => clients.Group(TenantGroups.ScopeGroup("tenant-a", "orders")),
-            Times.Once
-        );
+        fixture.Clients.Received(1).Group(TenantGroups.ScopeGroup("tenant-a", "orders"));
         fixture.Proxy.VerifyProxySent(envelope);
     }
 
@@ -93,10 +90,7 @@ public sealed class SignalRPublishingTests
         await fixture.Publisher.PublishAsync(envelope, HubTarget.User("user-1"));
 
         // Assert
-        fixture.Clients.Verify(
-            clients => clients.User(TenantGroups.ScopeUser("tenant-a", "user-1")),
-            Times.Once
-        );
+        fixture.Clients.Received(1).User(TenantGroups.ScopeUser("tenant-a", "user-1"));
         fixture.Proxy.VerifyProxySent(envelope);
     }
 
@@ -105,7 +99,7 @@ public sealed class SignalRPublishingTests
     {
         // Arrange
         PublisherFixture fixture = CreatePublisher();
-        fixture.Tracker.Register(new HubConnectionInfo { ConnectionId = "connection-1" });
+        fixture.Tracker.Register(new HubConnectionInfo {ConnectionId = "connection-1"});
         fixture.Tracker.UpdateAuthentication("connection-1", null, "tenant-a");
         HubMessageEnvelope<TestPayload> envelope = CreateEnvelope("tenant-a", "payload");
 
@@ -113,7 +107,7 @@ public sealed class SignalRPublishingTests
         await fixture.Publisher.PublishAsync(envelope, HubTarget.Connection("connection-1"));
 
         // Assert
-        fixture.Clients.Verify(clients => clients.Client("connection-1"), Times.Once);
+        fixture.Clients.Received(1).Client("connection-1");
         fixture.Proxy.VerifyProxySent(envelope);
     }
 
@@ -122,7 +116,7 @@ public sealed class SignalRPublishingTests
     {
         // Arrange
         PublisherFixture fixture = CreatePublisher();
-        fixture.Tracker.Register(new HubConnectionInfo { ConnectionId = "connection-1" });
+        fixture.Tracker.Register(new HubConnectionInfo {ConnectionId = "connection-1"});
         fixture.Tracker.UpdateAuthentication("connection-1", null, "tenant-b");
         HubMessageEnvelope<TestPayload> envelope = CreateEnvelope("tenant-a", "payload");
 
@@ -143,12 +137,9 @@ public sealed class SignalRPublishingTests
         await fixture.Publisher.PublishAsync(envelope, HubTarget.Connections(["connection-1", "connection-2"]));
 
         // Assert
-        fixture.Clients.Verify(
-            clients => clients.Clients(It.Is<IReadOnlyList<string>>(ids =>
-                ids.Count == 2 && ids.Contains("connection-1") && ids.Contains("connection-2")
-            )),
-            Times.Once
-        );
+        fixture.Clients.Received(1).Clients(Arg.Is<IReadOnlyList<string>>(ids =>
+            ids.Count == 2 && ids.Contains("connection-1") && ids.Contains("connection-2")
+        ));
         fixture.Proxy.VerifyProxySent(envelope);
     }
 
@@ -163,12 +154,9 @@ public sealed class SignalRPublishingTests
         await fixture.Publisher.PublishAsync(envelope, HubTarget.ExcludeConnection("connection-1"));
 
         // Assert
-        fixture.Clients.Verify(
-            clients => clients.GroupExcept(
-                TenantGroups.All("tenant-a"),
-                It.Is<IReadOnlyList<string>>(ids => ids.Count == 1 && ids[0] == "connection-1")
-            ),
-            Times.Once
+        fixture.Clients.Received(1).GroupExcept(
+            TenantGroups.All("tenant-a"),
+            Arg.Is<IReadOnlyList<string>>(ids => ids.Count == 1 && ids[0] == "connection-1")
         );
     }
 
@@ -193,7 +181,7 @@ public sealed class SignalRPublishingTests
             Id = Guid.Empty,
             Type = string.Empty,
             Version = 0,
-            Payload = new TestPayload { Name = "invalid" }
+            Payload = new TestPayload {Name = "invalid"}
         };
 
         // Act & Assert
@@ -210,7 +198,7 @@ public sealed class SignalRPublishingTests
         InMemoryOutboxStore outbox = new();
         SystemTextJsonProvider serializationProvider = new(new JsonSerializerOptions());
         HubPublisher<TestHub> outboxPublisher = new(
-            fixture.HubContext.Object,
+            fixture.HubContext,
             fixture.Tracker,
             fixture.Metrics,
             null,
@@ -228,7 +216,7 @@ public sealed class SignalRPublishingTests
         pending.Count.ShouldBe(1);
 
         ServiceCollection services = new();
-        services.AddSingleton(fixture.HubContext.Object);
+        services.AddSingleton(fixture.HubContext);
         services.AddSingleton(serializationProvider);
         services.AddSingleton(fixture.Tracker);
         services.AddSingleton(fixture.Metrics);
@@ -237,15 +225,12 @@ public sealed class SignalRPublishingTests
         await dispatcher.DispatchAsync(pending[0]);
 
         // Assert
-        fixture.Proxy.Verify(proxy => proxy.SendCoreAsync(
+        _ = fixture.Proxy.Received(1).SendCoreAsync(
             "ReceiveMessage",
-            It.Is<object?[]>(args => args.Length == 1 && args[0] is HubMessageEnvelope<JsonElement>),
-            It.IsAny<CancellationToken>()
-        ), Times.Once);
-        fixture.Clients.Verify(
-            clients => clients.Group(TenantGroups.ScopeGroup("tenant-a", "orders")),
-            Times.Once
+            Arg.Is<object?[]>(args => args.Length == 1 && args[0] is HubMessageEnvelope<JsonElement>),
+            Arg.Any<CancellationToken>()
         );
+        fixture.Clients.Received(1).Group(TenantGroups.ScopeGroup("tenant-a", "orders"));
     }
 
     [Fact]
@@ -316,7 +301,7 @@ public sealed class SignalRPublishingTests
     {
         // Arrange
         HubConnectionTracker tracker = new();
-        tracker.Register(new HubConnectionInfo { ConnectionId = "connection-1" });
+        tracker.Register(new HubConnectionInfo {ConnectionId = "connection-1"});
         tracker.UpdateAuthentication("connection-1", "user-1", "tenant-a");
         Carcass.Multitenancy.Core.Accessors.TenantAccessor<Carcass.Testing.TestTenant> accessor = new();
         TenantHubFilter<Carcass.Testing.TestTenant> filter = new(tracker, new TestTenantStore(), accessor);
@@ -374,13 +359,13 @@ public sealed class SignalRPublishingTests
 
     private static HubInvocationContext CreateInvocationContext()
     {
-        Mock<HubCallerContext> hubCallerContext = new();
-        hubCallerContext.SetupGet(context => context.ConnectionId).Returns("connection-1");
+        HubCallerContext hubCallerContext = Substitute.For<HubCallerContext>();
+        hubCallerContext.ConnectionId.Returns("connection-1");
         System.Reflection.MethodInfo method = typeof(TestHub).GetMethod(nameof(TestHub.Echo))!;
         ServiceCollection services = new();
         services.AddOptions();
         return new HubInvocationContext(
-            hubCallerContext.Object,
+            hubCallerContext,
             services.BuildServiceProvider(),
             new TestHub(),
             method,
@@ -390,20 +375,19 @@ public sealed class SignalRPublishingTests
 
     private static PublisherFixture CreatePublisher()
     {
-        Mock<ISingleClientProxy> proxy = new();
-        Mock<IHubClients> clients = new();
-        clients.Setup(all => all.Group(It.IsAny<string>())).Returns(proxy.Object);
-        clients.Setup(all => all.User(It.IsAny<string>())).Returns(proxy.Object);
-        clients.Setup(all => all.Client(It.IsAny<string>())).Returns(proxy.Object);
-        clients.Setup(all => all.Clients(It.IsAny<IReadOnlyList<string>>())).Returns(proxy.Object);
-        clients.Setup(all => all.GroupExcept(It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>()))
-            .Returns(proxy.Object);
-        Mock<IHubContext<TestHub>> hubContext = new();
-        hubContext.SetupGet(context => context.Clients).Returns(clients.Object);
+        ISingleClientProxy proxy = Substitute.For<ISingleClientProxy>();
+        IHubClients clients = Substitute.For<IHubClients>();
+        clients.Group(Arg.Any<string>()).Returns(proxy);
+        clients.User(Arg.Any<string>()).Returns(proxy);
+        clients.Client(Arg.Any<string>()).Returns(proxy);
+        clients.Clients(Arg.Any<IReadOnlyList<string>>()).Returns(proxy);
+        clients.GroupExcept(Arg.Any<string>(), Arg.Any<IReadOnlyList<string>>()).Returns(proxy);
+        IHubContext<TestHub> hubContext = Substitute.For<IHubContext<TestHub>>();
+        hubContext.Clients.Returns(clients);
         HubConnectionTracker tracker = new();
         HubMetrics metrics = new();
         HubPublisher<TestHub> publisher = new(
-            hubContext.Object,
+            hubContext,
             tracker,
             metrics,
             null,
@@ -417,13 +401,13 @@ public sealed class SignalRPublishingTests
     }
 
     private static HubMessageEnvelope<TestPayload> CreateEnvelope(string? tenantId, string name) =>
-        HubMessageEnvelope<TestPayload>.Create(new TestPayload { Name = name }, "correlation-1", tenantId, "user-1");
+        HubMessageEnvelope<TestPayload>.Create(new TestPayload {Name = name}, "correlation-1", tenantId, "user-1");
 
     private sealed record PublisherFixture(
         HubPublisher<TestHub> Publisher,
-        Mock<IHubContext<TestHub>> HubContext,
-        Mock<IHubClients> Clients,
-        Mock<ISingleClientProxy> Proxy,
+        IHubContext<TestHub> HubContext,
+        IHubClients Clients,
+        ISingleClientProxy Proxy,
         HubConnectionTracker Tracker,
         HubMetrics Metrics
     );
@@ -440,7 +424,8 @@ public sealed class SignalRPublishingTests
         public string Name { get; init; } = string.Empty;
     }
 
-    private sealed class TestTenantStore : Carcass.Multitenancy.Core.Stores.Abstracts.ITenantStore<Carcass.Testing.TestTenant>
+    private sealed class
+        TestTenantStore : Carcass.Multitenancy.Core.Stores.Abstracts.ITenantStore<Carcass.Testing.TestTenant>
     {
         public Task<Carcass.Testing.TestTenant?> LoadTenantAsync(
             string tenantId,
@@ -456,13 +441,11 @@ public sealed class SignalRPublishingTests
 
 internal static class ClientProxyAssertions
 {
-    public static void VerifyProxySent<TPayload>(this Mock<ISingleClientProxy> proxy, HubMessageEnvelope<TPayload> envelope) =>
-        proxy.Verify(
-            clientProxy => clientProxy.SendCoreAsync(
-                "ReceiveMessage",
-                It.Is<object?[]>(args => args.Length == 1 && ReferenceEquals(args[0], envelope)),
-                It.IsAny<CancellationToken>()
-            ),
-            Times.Once
+    public static void
+        VerifyProxySent<TPayload>(this ISingleClientProxy proxy, HubMessageEnvelope<TPayload> envelope) =>
+        proxy.Received(1).SendCoreAsync(
+            "ReceiveMessage",
+            Arg.Is<object?[]>(args => args.Length == 1 && ReferenceEquals(args[0], envelope)),
+            Arg.Any<CancellationToken>()
         );
 }

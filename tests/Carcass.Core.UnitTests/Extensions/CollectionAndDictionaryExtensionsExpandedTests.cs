@@ -67,6 +67,19 @@ public sealed class CollectionAndDictionaryExtensionsExpandedTests
     }
 
     [Fact]
+    public void GivenCollection_WhenClearingAndReplacingWithItself_ThenShouldKeepItems()
+    {
+        // Given
+        List<int> collection = [1, 2, 3];
+
+        // When
+        collection.ClearAndAddRange(collection);
+
+        // Then
+        collection.ShouldBe([1, 2, 3]);
+    }
+
+    [Fact]
     public void GivenList_WhenMutatingInSpecificPositions_ThenShouldUpdateList()
     {
         // Given

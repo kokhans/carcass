@@ -65,9 +65,9 @@ Registration rules:
 ### Upgraders
 
 - `IDomainEventUpgrader` transforms one event into a newer event type.
-- `IDomainEventUpgraderFactory` resolves an upgrader from the current scope.
+- `IDomainEventUpgraderFactory` resolves the keyed upgrader for the domain event type from the current scope.
 - `IDomainEventUpgraderDispatcher` runs chain steps with cycle detection, max 64 steps, and contextual errors.
-- `DomainEventUpgraderRegistrar` registers upgraders.
+- `DomainEventUpgraderRegistrar` registers upgraders as keyed `IDomainEventUpgrader` services using native keyed dependency injection.
 
 See `docs/guides/event-sourcing.md` for a complete upgrader example.
 

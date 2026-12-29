@@ -21,7 +21,6 @@
 // SOFTWARE.
 
 using Carcass.Core;
-using Carcass.Core.Dependencies;
 using Carcass.Data.Core.EventSourcing.DomainEvents.Upgraders.Abstracts;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -58,19 +57,6 @@ public sealed class DomainEventUpgraderFactory : IDomainEventUpgraderFactory
     {
         ArgumentVerifier.NotNull(domainEventType);
 
-        if (string.IsNullOrWhiteSpace(domainEventType.FullName))
-            return null;
-
-        DependencyStore<Type>? dependencyStore = _serviceProvider.GetService<DependencyStore<Type>>();
-        Type? eventUpgraderType = dependencyStore?.GetOptionalDependency(domainEventType.FullName);
-        if (eventUpgraderType is null)
-            return null;
-
-        if (_serviceProvider.GetService(eventUpgraderType) is IDomainEventUpgrader domainEventUpgrader)
-            return domainEventUpgrader;
-
-        throw new InvalidOperationException(
-            $"Registered upgrader type '{eventUpgraderType.FullName}' does not implement IDomainEventUpgrader."
-        );
+        return _serviceProvider.GetKeyedService<IDomainEventUpgrader>(domainEventType);
     }
 }

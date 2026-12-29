@@ -108,11 +108,15 @@ public sealed class ReflectionAndUtilityExtensionsExpandedTests
         typeof(bool?).IsBoolean().ShouldBeTrue();
         typeof(int).IsInteger().ShouldBeTrue();
         typeof(double).IsInteger().ShouldBeFalse();
+        typeof(DayOfWeek).IsInteger().ShouldBeFalse();
+        typeof(DayOfWeek).IsNumeric().ShouldBeFalse();
+        typeof(Half).IsFloatingPoint().ShouldBeTrue();
+        typeof(Int128).IsInteger().ShouldBeTrue();
         typeof(double).IsFloatingPoint().ShouldBeTrue();
         typeof(decimal).IsFloatingPoint().ShouldBeTrue();
         typeof(DateTime).IsDateTime().ShouldBeTrue();
         typeof(DateOnly).IsDateTime().ShouldBeTrue();
-        typeof(TimeSpan).IsDateTime().ShouldBeTrue();
+        typeof(TimeSpan).IsDateTime().ShouldBeFalse();
         typeof(int).IsDateTime().ShouldBeFalse();
         typeof(Math).IsStatic().ShouldBeTrue();
         typeof(string).IsStatic().ShouldBeFalse();
@@ -176,17 +180,6 @@ public sealed class ReflectionAndUtilityExtensionsExpandedTests
         Should.Throw<ArgumentException>(() => instance.GetPropertyValue("Missing"));
         ((object?) null).GetPropertyValue(nameof(DecoratedType.Name)).ShouldBeNull();
         instance.TrySetPropertyValue("Missing", 1).ShouldBeFalse();
-    }
-
-    [Fact]
-    public void GivenAssembly_WhenInspecting_ThenShouldReturnSafeTypesAndMetadata()
-    {
-        // Given
-        Assembly assembly = typeof(ReflectionAndUtilityExtensionsExpandedTests).Assembly;
-
-        // When & Then
-        assembly.GetTypesSafely().ShouldContain(typeof(ReflectionAndUtilityExtensionsExpandedTests));
-        assembly.GetVersionString().ShouldNotBeNullOrWhiteSpace();
     }
 
     [Fact]

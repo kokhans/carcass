@@ -18,8 +18,7 @@ Describes how Carcass versions, changelog entries, package documentation, and Gi
 - The root `README.md` is the repository overview and package index.
 - `docs/README.md` indexes the documentation set.
 - `docs/guides/` holds cross-cutting architecture and usage guides.
-- `docs/projects/` holds one document per package, sample, benchmark console, and test suite.
-- `docs/reference/` holds audit and reference material.
+- `docs/projects/` holds one document per package, sample, and test suite.
 - `docs/` root holds getting started, package, and release documents.
 
 ## Changelog
@@ -54,7 +53,7 @@ Deprecate retired package versions on nuget.org and unlist vulnerable versions. 
 
 ## Requirements
 
-- The `NUGET_API_KEY` repository secret authorizes publishing to nuget.org.
+- The `NUGET_API_KEY` repository secret authorizes publishing to nuget.org. The local packaging script reads the same environment variable for remote sources.
 - GitHub Actions requires write access to repository contents for the changelog commit and GitHub Release creation.
 - The default branch must allow GitHub Actions to push the changelog commit, or the Changelog workflow must be changed to open a pull request.
 - Run `pwsh ./scripts/NuGetPackAndPublish.ps1 -Version 3.0.0` locally and inspect the `.nupkg` files for README, `icon.png`, license, repository URL, and release notes.

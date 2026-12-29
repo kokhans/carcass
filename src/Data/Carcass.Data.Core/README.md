@@ -47,7 +47,7 @@ public sealed class Order : Aggregate
 
 ```csharp
 using System.Text.Json;
-using Carcass.Core.Abstracts;
+using Carcass.Core.Serialization.Abstracts;
 using Carcass.Core.Json.Providers;
 using Carcass.Data.Core.EventSourcing;
 using Carcass.Data.Core.EventSourcing.Snapshotting;

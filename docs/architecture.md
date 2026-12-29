@@ -58,7 +58,7 @@ The composition root registers only the packages the application uses.
 
 ```csharp
 using System.Text.Json;
-using Carcass.Core.Abstracts;
+using Carcass.Core.Serialization.Abstracts;
 using Carcass.Core.Json.Providers;
 using Microsoft.Extensions.DependencyInjection;
 

@@ -22,14 +22,13 @@
 
 using System.Text.Json;
 using Carcass.Core;
-using Carcass.Core.Abstracts;
+using Carcass.Core.Serialization.Abstracts;
 using Carcass.Core.Accessors.CorrelationId;
 using Carcass.Core.Accessors.CorrelationId.Abstracts;
 using Carcass.Core.Accessors.TenantId;
 using Carcass.Core.Accessors.TenantId.Abstracts;
 using Carcass.Core.Accessors.UserId;
 using Carcass.Core.Accessors.UserId.Abstracts;
-using Carcass.Core.Dependencies;
 using Carcass.Core.Json.Providers;
 using Carcass.Core.Json.Providers.Abstracts;
 using Carcass.Core.Json.Settings;
@@ -46,51 +45,6 @@ namespace Microsoft.Extensions.DependencyInjection;
 /// </summary>
 public static class ServiceCollectionExtensions
 {
-    /// <summary>
-    ///     Adds a <see cref="DependencyStore{TDependency}" /> to the service collection,
-    ///     allowing for the management and registration of dependencies.
-    /// </summary>
-    /// <typeparam name="TDependency">The type of the dependency to be stored.</typeparam>
-    /// <param name="services">The <see cref="IServiceCollection" /> to add the dependency store to.</param>
-    /// <param name="dependencyStore">The <see cref="DependencyStore{TDependency}" /> instance to be added.</param>
-    /// <param name="dependencyResolverRegistrar">
-    ///     An optional action to further configure or register additional dependencies within the service collection.
-    /// </param>
-    /// <returns>The updated <see cref="IServiceCollection" /> containing the added dependency store.</returns>
-    /// <exception cref="ArgumentNullException">
-    ///     Thrown if <paramref name="services" /> or <paramref name="dependencyStore" /> is <c>null</c>.
-    /// </exception>
-    public static IServiceCollection AddCarcassDependencyStore<TDependency>(
-        this IServiceCollection services,
-        DependencyStore<TDependency> dependencyStore,
-        Action<IServiceCollection>? dependencyResolverRegistrar = null
-    ) where TDependency : class
-    {
-        ArgumentVerifier.NotNull(services);
-        ArgumentVerifier.NotNull(dependencyStore);
-
-        services.AddSingleton(dependencyStore);
-        dependencyResolverRegistrar?.Invoke(services);
-
-        return services;
-    }
-
-    /// <summary>
-    ///     Adds a dependency resolver to the service collection for resolving dependencies of the specified type.
-    /// </summary>
-    /// <typeparam name="TDependency">The type of the dependency to resolve.</typeparam>
-    /// <param name="services">The service collection to add the dependency resolver to.</param>
-    /// <exception cref="ArgumentNullException">Thrown if the <paramref name="services" /> argument is null.</exception>
-    public static void AddCarcassDependencyResolver<TDependency>(this IServiceCollection services)
-        where TDependency : class
-    {
-        ArgumentVerifier.NotNull(services);
-
-        services.AddSingleton<DependencyResolver<TDependency>>(sp => name =>
-            sp.GetRequiredService<DependencyStore<TDependency>>().GetRequiredDependency(name)
-        );
-    }
-
     /// <summary>
     ///     Adds a default implementation of <see cref="IUserIdAccessor" /> that provides nullable user ID functionality
     ///     to the service collection.

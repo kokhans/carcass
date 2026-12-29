@@ -30,7 +30,7 @@ Use [Package Selection](guides/package-selection.md) to choose the smallest set 
 
 ```csharp
 using System.Text.Json;
-using Carcass.Core.Abstracts;
+using Carcass.Core.Serialization.Abstracts;
 using Carcass.Core.Json.Providers;
 using Carcass.Http.Validation;
 using Carcass.OpenApi.Options;
@@ -169,7 +169,7 @@ dotnet test tests/Carcass.Sample.Orders.UnitTests/Carcass.Sample.Orders.UnitTest
 
 See [Samples](projects/samples.md) for request examples and the complete flow.
 
-## Build, Test, Benchmark, and Publish AOT
+## Build, Test, and Publish AOT
 
 Run the full verification used by CI:
 
@@ -180,10 +180,9 @@ dotnet build Carcass.slnx -c Release --no-restore
 dotnet test Carcass.slnx -c Release --no-build
 ```
 
-Run the benchmark console and Native AOT smoke sample from the repository root:
+Publish and run the Native AOT smoke sample from the repository root:
 
 ```bash
-dotnet run --project benchmarks/Carcass.Benchmarks -c Release
 dotnet publish samples/Carcass.AotSmoke/Carcass.AotSmoke.csproj \
   -c Release \
   -r osx-arm64 \
@@ -200,7 +199,7 @@ Pack and publish packages to a local feed:
 pwsh ./scripts/NuGetPackAndPublish.ps1 -Version 3.0.0
 ```
 
-Pass `-Source <path-or-url>` to target a different local feed or remote NuGet source, and `-ApiKey <key>` when pushing to a remote source.
+Pass `-Source <path-or-url>` to target a different local feed or remote NuGet source. Remote sources read the API key from the `NUGET_API_KEY` environment variable.
 
 ## Documentation Map
 
@@ -217,5 +216,4 @@ Pass `-Source <path-or-url>` to target a different local feed or remote NuGet so
 - [Observability](guides/observability.md)
 - [Testing](guides/testing.md)
 - [AOT and Trimming](guides/aot-trimming.md)
-- [Performance](guides/performance.md)
 - [Security](guides/security.md)

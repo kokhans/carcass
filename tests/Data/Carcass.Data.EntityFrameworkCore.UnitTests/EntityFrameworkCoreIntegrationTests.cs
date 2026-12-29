@@ -31,7 +31,7 @@ using Carcass.Data.EntityFrameworkCore.DbContexts.Abstracts;
 using Carcass.Data.EntityFrameworkCore.Entities.Abstracts;
 using Carcass.Data.EntityFrameworkCore.Extensions;
 using Carcass.Data.EntityFrameworkCore.Sessions;
-using Carcass.Core.Abstracts;
+using Carcass.Core.Serialization.Abstracts;
 using Carcass.Core.Json.Providers;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;

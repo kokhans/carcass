@@ -139,15 +139,6 @@ public static class TimeSpanExtensions
     }
 
     /// <summary>
-    ///     Multiplies the time span by a factor.
-    /// </summary>
-    /// <param name="value">The time span to multiply.</param>
-    /// <param name="factor">The multiplication factor.</param>
-    /// <returns>The multiplied time span.</returns>
-    public static TimeSpan Multiply(this TimeSpan value, double factor) =>
-        TimeSpan.FromTicks((long) Math.Round(value.Ticks * factor));
-
-    /// <summary>
     ///     Sums time spans in the sequence.
     /// </summary>
     /// <param name="source">The time spans to sum.</param>

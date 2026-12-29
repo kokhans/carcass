@@ -34,20 +34,11 @@ namespace Carcass.Core.Extensions;
 /// </summary>
 public static class StringExtensions
 {
-    private static readonly Regex RemoveLeadingUnderscoreRegex =
-        new("^_+", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
-
-    private static readonly Regex AcronymToSnakeCaseRegex =
-        new("([A-Z]+)([A-Z][a-z])", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
-
-    private static readonly Regex CamelToSnakeCaseRegex =
-        new("([a-z0-9])([A-Z])", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
-
     private static readonly Regex CapitalizedWordsRegex =
-        new("([A-Z][a-z]+)", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
+        new("([A-Z][a-z]+)", RegexOptions.None, TimeSpan.FromSeconds(1));
 
     private static readonly Regex HtmlTagRegex =
-        new("<[^>]+>", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
+        new("<[^>]+>", RegexOptions.None, TimeSpan.FromSeconds(1));
 
     /// <summary>
     ///     Converts the input string to its ASCII representation by replacing accented and special characters
@@ -134,11 +125,10 @@ public static class StringExtensions
         if (string.IsNullOrWhiteSpace(value))
             return value;
 
-        string result = RemoveLeadingUnderscoreRegex.Replace(value, string.Empty);
-        result = AcronymToSnakeCaseRegex.Replace(result, "$1_$2");
-        result = CamelToSnakeCaseRegex.Replace(result, "$1_$2");
-
-        return result.ToLowerInvariant();
+        List<string> words = SplitWords(value);
+        return words.Count == 0
+            ? string.Empty
+            : string.Join('_', words.Select(word => word.ToLowerInvariant()));
     }
 
     /// <summary>
@@ -283,7 +273,7 @@ public static class StringExtensions
         ArgumentOutOfRangeException.ThrowIfLessThan(maxLength, 1);
 
         if (string.IsNullOrWhiteSpace(value))
-            return value;
+            return null;
 
         int length = value.Length;
         bool prevDash = false;
@@ -321,14 +311,18 @@ public static class StringExtensions
                         if (character >= 128)
                         {
                             string ascii = character.ToAscii();
+                            bool appended = false;
                             foreach (char asciiCharacter in ascii)
                             {
                                 if (builder.Length >= maxLength)
                                     break;
+                                if (asciiCharacter > 127)
+                                    continue;
                                 builder.Append(asciiCharacter);
+                                appended = true;
                             }
 
-                            if (ascii.Length > 0)
+                            if (appended)
                                 prevDash = false;
                         }
 
@@ -750,7 +744,7 @@ public static class StringExtensions
         if (value is null)
             return null;
 
-        string[] words = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        string[] words = value.Split((char[]?) null, StringSplitOptions.RemoveEmptyEntries);
         Array.Reverse(words);
         return string.Join(' ', words);
     }
@@ -1609,8 +1603,12 @@ public static class StringExtensions
         this string? value,
         DateTimeOffset defaultValue = default
     ) =>
-        DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces,
-            out DateTimeOffset result)
+        DateTimeOffset.TryParse(
+            value,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.AssumeUniversal,
+            out DateTimeOffset result
+        )
             ? result
             : defaultValue;
 

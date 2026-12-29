@@ -34,10 +34,10 @@ using Carcass.Data.MongoDb.Sessions;
 using Carcass.Data.MongoDb.Sessions.Abstracts;
 using Carcass.Data.MongoDb.Tenancy;
 using Microsoft.Extensions.DependencyInjection;
-using Moq;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
 using MongoDB.Driver;
+using NSubstitute;
 using Shouldly;
 using Xunit;
 using Testing = Carcass.Testing;
@@ -93,22 +93,19 @@ public sealed class MongoDbTenantAndDataTests
         // Arrange
         string? collectionName = null;
         TenantDocument? inserted = null;
-        Mock<IMongoCollection<TenantDocument>> collectionMock = new();
-        collectionMock
-            .Setup(collection => collection.InsertOneAsync(
-                It.IsAny<TenantDocument>(),
-                It.IsAny<InsertOneOptions>(),
-                It.IsAny<CancellationToken>()
-            ))
-            .Callback<TenantDocument, InsertOneOptions?, CancellationToken>((document, _, _) => inserted = document)
+        IMongoCollection<TenantDocument> collection = Substitute.For<IMongoCollection<TenantDocument>>();
+        collection.InsertOneAsync(
+                Arg.Do<TenantDocument>(document => inserted = document),
+                Arg.Any<InsertOneOptions>(),
+                Arg.Any<CancellationToken>()
+            )
             .Returns(Task.CompletedTask);
-        Mock<IMongoDatabase> databaseMock = new();
-        databaseMock.Setup(database => database.GetCollection<TenantDocument>(
-                It.IsAny<string>(),
-                It.IsAny<MongoCollectionSettings>()
-            ))
-            .Callback<string, MongoCollectionSettings?>((name, _) => collectionName = name)
-            .Returns(collectionMock.Object);
+        IMongoDatabase database = Substitute.For<IMongoDatabase>();
+        database.GetCollection<TenantDocument>(
+                Arg.Do<string>(name => collectionName = name),
+                Arg.Any<MongoCollectionSettings>()
+            )
+            .Returns(collection);
         MongoDbSessionOptions options = new()
         {
             CollectionPrefix = "tenant-a_",
@@ -116,7 +113,7 @@ public sealed class MongoDbTenantAndDataTests
             UserIdAccessor = new Testing.StaticUserIdAccessor("user-1"),
             TimeProvider = new Testing.FixedTestTimeProvider(new DateTimeOffset(2026, 3, 4, 5, 6, 7, TimeSpan.Zero))
         };
-        using MongoDbSession session = new(new MongoClient("mongodb://localhost:27017"), databaseMock.Object, options);
+        using MongoDbSession session = new(new MongoClient("mongodb://localhost:27017"), database, options);
         TenantDocument document = new() { Id = ObjectId.GenerateNewId(), Name = "item" };
 
         // Act
@@ -137,39 +134,30 @@ public sealed class MongoDbTenantAndDataTests
         // Arrange
         FilterDefinition<TenantDocument>? queryFilter = null;
         FilterDefinition<TenantDocument>? updateFilter = null;
-        Mock<IAsyncCursor<TenantDocument>> cursorMock = new();
-        cursorMock.SetupSequence(cursor => cursor.MoveNextAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true)
-            .ReturnsAsync(false);
-        cursorMock.SetupGet(cursor => cursor.Current).Returns([new TenantDocument { Id = ObjectId.GenerateNewId() }]);
+        IAsyncCursor<TenantDocument> cursor = Substitute.For<IAsyncCursor<TenantDocument>>();
+        int moveNextCalls = 0;
+        cursor.MoveNextAsync(Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult(Interlocked.Increment(ref moveNextCalls) == 1));
+        cursor.Current.Returns([new TenantDocument { Id = ObjectId.GenerateNewId() }]);
 
-        Mock<IMongoCollection<TenantDocument>> collectionMock = new();
-        collectionMock.Setup(collection => collection.FindAsync(
-                It.IsAny<FilterDefinition<TenantDocument>>(),
-                It.IsAny<FindOptions<TenantDocument, TenantDocument>>(),
-                It.IsAny<CancellationToken>()
-            ))
-            .Callback<FilterDefinition<TenantDocument>, FindOptions<TenantDocument, TenantDocument>?,
-                CancellationToken>((filter, _, _) => queryFilter = filter
+        IMongoCollection<TenantDocument> collection = Substitute.For<IMongoCollection<TenantDocument>>();
+        collection.FindAsync(
+                Arg.Do<FilterDefinition<TenantDocument>>(filter => queryFilter = filter),
+                Arg.Any<FindOptions<TenantDocument, TenantDocument>>(),
+                Arg.Any<CancellationToken>()
             )
-            .ReturnsAsync(cursorMock.Object);
-        collectionMock.Setup(collection => collection.ReplaceOneAsync(
-                It.IsAny<FilterDefinition<TenantDocument>>(),
-                It.IsAny<TenantDocument>(),
-                It.IsAny<ReplaceOptions>(),
-                It.IsAny<CancellationToken>()
-            ))
-            .Callback<FilterDefinition<TenantDocument>, TenantDocument, ReplaceOptions?, CancellationToken>((filter, _,
-                    _, _) => updateFilter = filter
+            .Returns(Task.FromResult(cursor));
+        collection.ReplaceOneAsync(
+                Arg.Do<FilterDefinition<TenantDocument>>(filter => updateFilter = filter),
+                Arg.Any<TenantDocument>(),
+                Arg.Any<ReplaceOptions>(),
+                Arg.Any<CancellationToken>()
             )
-            .ReturnsAsync(new ReplaceOneResult.Acknowledged(1, 1, null));
+            .Returns(Task.FromResult<ReplaceOneResult>(new ReplaceOneResult.Acknowledged(1, 1, null)));
 
-        Mock<IMongoDatabase> databaseMock = new();
-        databaseMock.Setup(database => database.GetCollection<TenantDocument>(
-                It.IsAny<string>(),
-                It.IsAny<MongoCollectionSettings>()
-            ))
-            .Returns(collectionMock.Object);
+        IMongoDatabase database = Substitute.For<IMongoDatabase>();
+        database.GetCollection<TenantDocument>(Arg.Any<string>(), Arg.Any<MongoCollectionSettings>())
+            .Returns(collection);
         MongoDbSessionOptions options = new()
         {
             CollectionPrefix = "tenant-a_",
@@ -177,7 +165,7 @@ public sealed class MongoDbTenantAndDataTests
             UserIdAccessor = new Testing.StaticUserIdAccessor("user-1"),
             TimeProvider = new Testing.FixedTestTimeProvider(new DateTimeOffset(2026, 3, 4, 5, 6, 7, TimeSpan.Zero))
         };
-        using MongoDbSession session = new(new MongoClient("mongodb://localhost:27017"), databaseMock.Object, options);
+        using MongoDbSession session = new(new MongoClient("mongodb://localhost:27017"), database, options);
 
         // Act
         IList<TenantDocument> documents = await session.QueryAsync<TenantDocument>("items");
@@ -211,10 +199,10 @@ public sealed class MongoDbTenantAndDataTests
     public async Task GivenTenantDocumentWithoutAmbientTenant_WhenQuerying_ThenShouldThrow()
     {
         // Arrange
-        Mock<IMongoDatabase> databaseMock = new();
+        IMongoDatabase database = Substitute.For<IMongoDatabase>();
         using MongoDbSession session = new(
             new MongoClient("mongodb://localhost:27017"),
-            databaseMock.Object,
+            database,
             new MongoDbSessionOptions { TenantIdAccessor = new Testing.StaticTenantIdAccessor(null) }
         );
 
@@ -228,21 +216,20 @@ public sealed class MongoDbTenantAndDataTests
         // Arrange
         List<EventDocument> existing = [];
         List<EventDocument> created = [];
-        Mock<IMongoDbSession> sessionMock = new();
-        sessionMock.Setup(session => session.QueryAsync<EventDocument>(
-                It.IsAny<string>(),
-                It.IsAny<Expression<Func<EventDocument, bool>>>(),
-                It.IsAny<CancellationToken>()
-            ))
-            .ReturnsAsync(() => existing.ToList());
-        sessionMock.Setup(session => session.CreateAsync(
-                It.IsAny<string>(),
-                It.IsAny<EventDocument>(),
-                It.IsAny<CancellationToken>()
-            ))
-            .Callback<string, EventDocument, CancellationToken>((_, document, _) => created.Add(document))
+        IMongoDbSession session = Substitute.For<IMongoDbSession>();
+        session.QueryAsync<EventDocument>(
+                Arg.Any<string>(),
+                Arg.Any<Expression<Func<EventDocument, bool>>>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(_ => Task.FromResult<IList<EventDocument>>(existing.ToList()));
+        session.CreateAsync(
+                Arg.Any<string>(),
+                Arg.Do<EventDocument>(document => created.Add(document)),
+                Arg.Any<CancellationToken>()
+            )
             .Returns(Task.CompletedTask);
-        MongoDbEventStore store = new(sessionMock.Object, new Testing.StaticTenantIdAccessor("tenant-a"));
+        MongoDbEventStore store = new(session, new Testing.StaticTenantIdAccessor("tenant-a"));
         Guid aggregateId = Guid.NewGuid();
         DateTime occurredAt = new(2026, 3, 4, 5, 6, 7, DateTimeKind.Utc);
 
@@ -281,29 +268,27 @@ public sealed class MongoDbTenantAndDataTests
         // Arrange
         List<OutboxDocument> documents = [];
         List<OutboxDocument> updated = [];
-        Mock<IMongoDbSession> sessionMock = new();
-        sessionMock.Setup(session => session.CreateAsync(
-                It.IsAny<string>(),
-                It.IsAny<OutboxDocument>(),
-                It.IsAny<CancellationToken>()
-            ))
-            .Callback<string, OutboxDocument, CancellationToken>((_, document, _) => documents.Add(document))
+        IMongoDbSession session = Substitute.For<IMongoDbSession>();
+        session.CreateAsync(
+                Arg.Any<string>(),
+                Arg.Do<OutboxDocument>(document => documents.Add(document)),
+                Arg.Any<CancellationToken>()
+            )
             .Returns(Task.CompletedTask);
-        sessionMock.Setup(session => session.QueryAsync<OutboxDocument>(
-                It.IsAny<string>(),
-                It.IsAny<Expression<Func<OutboxDocument, bool>>>(),
-                It.IsAny<CancellationToken>()
-            ))
-            .ReturnsAsync(() => documents.ToList());
-        sessionMock.Setup(session => session.UpdateAsync(
-                It.IsAny<string>(),
-                It.IsAny<OutboxDocument>(),
-                It.IsAny<CancellationToken>()
-            ))
-            .Callback<string, OutboxDocument, CancellationToken>((_, document, _) => updated.Add(document))
+        session.QueryAsync<OutboxDocument>(
+                Arg.Any<string>(),
+                Arg.Any<Expression<Func<OutboxDocument, bool>>>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(_ => Task.FromResult<IList<OutboxDocument>>(documents.ToList()));
+        session.UpdateAsync(
+                Arg.Any<string>(),
+                Arg.Do<OutboxDocument>(document => updated.Add(document)),
+                Arg.Any<CancellationToken>()
+            )
             .Returns(Task.CompletedTask);
         MongoDbOutboxStore store = new(
-            sessionMock.Object,
+            session,
             new Testing.StaticTenantIdAccessor("tenant-a"),
             new Testing.StaticUserIdAccessor("user-1"),
             new Testing.StaticCorrelationIdAccessor("correlation-1")
@@ -339,21 +324,20 @@ public sealed class MongoDbTenantAndDataTests
     {
         // Arrange
         List<InboxDocument> documents = [];
-        Mock<IMongoDbSession> sessionMock = new();
-        sessionMock.Setup(session => session.QueryAsync<InboxDocument>(
-                It.IsAny<string>(),
-                It.IsAny<Expression<Func<InboxDocument, bool>>>(),
-                It.IsAny<CancellationToken>()
-            ))
-            .ReturnsAsync(() => documents.ToList());
-        sessionMock.Setup(session => session.CreateAsync(
-                It.IsAny<string>(),
-                It.IsAny<InboxDocument>(),
-                It.IsAny<CancellationToken>()
-            ))
-            .Callback<string, InboxDocument, CancellationToken>((_, document, _) => documents.Add(document))
+        IMongoDbSession session = Substitute.For<IMongoDbSession>();
+        session.QueryAsync<InboxDocument>(
+                Arg.Any<string>(),
+                Arg.Any<Expression<Func<InboxDocument, bool>>>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(_ => Task.FromResult<IList<InboxDocument>>(documents.ToList()));
+        session.CreateAsync(
+                Arg.Any<string>(),
+                Arg.Do<InboxDocument>(document => documents.Add(document)),
+                Arg.Any<CancellationToken>()
+            )
             .Returns(Task.CompletedTask);
-        MongoDbInboxStore store = new(sessionMock.Object);
+        MongoDbInboxStore store = new(session);
         MongoDbInboxStore first = store;
 
         // Act

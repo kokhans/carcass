@@ -1,6 +1,6 @@
 ﻿# Testing
 
-Carcass tests use xUnit, Shouldly, and Moq. Tests are deterministic, offline, and named with `Given..._When..._Then...` patterns. Provider integration tests use SQLite in-memory connections for EF Core and in-memory fakes for MongoDB.
+Carcass tests use xUnit, Shouldly, and NSubstitute. Tests are deterministic, offline, and named with `Given..._When..._Then...` patterns. Provider integration tests use SQLite in-memory connections for EF Core and in-memory fakes for MongoDB.
 
 ## Test Layers
 

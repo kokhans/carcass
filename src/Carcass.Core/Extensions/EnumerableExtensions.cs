@@ -164,42 +164,12 @@ public static class EnumerableExtensions
 
         for (int i = 1; i < source.Count; i++)
         {
-            if (selector(source[i]) != selector(source[i - 1]) + 1)
+            long previous = selector(source[i - 1]);
+            if (previous == long.MaxValue || selector(source[i]) != previous + 1)
                 return false;
         }
 
         return true;
-    }
-
-    /// <summary>
-    ///     Converts an <see cref="IList{T}" /> to a <see cref="ReadOnlyCollection{T}" />.
-    /// </summary>
-    /// <typeparam name="T">The type of elements in the list.</typeparam>
-    /// <param name="source">The source list to wrap.</param>
-    /// <returns>A read-only wrapper around the provided list.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="source" /> is null.</exception>
-    public static ReadOnlyCollection<T> AsReadOnlyCollection<T>(this IList<T> source)
-    {
-        ArgumentNullException.ThrowIfNull(source);
-
-        return new ReadOnlyCollection<T>(source);
-    }
-
-    /// <summary>
-    ///     Converts an <see cref="IDictionary{TKey, TValue}" /> into a <see cref="ReadOnlyDictionary{TKey, TValue}" />.
-    /// </summary>
-    /// <typeparam name="TKey">The type of keys in the dictionary.</typeparam>
-    /// <typeparam name="TValue">The type of values in the dictionary.</typeparam>
-    /// <param name="source">The dictionary to wrap.</param>
-    /// <returns>A read-only wrapper around the specified dictionary.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="source" /> is null.</exception>
-    public static ReadOnlyDictionary<TKey, TValue> AsReadOnlyDictionary<TKey, TValue>(
-        this IDictionary<TKey, TValue> source
-    ) where TKey : notnull
-    {
-        ArgumentNullException.ThrowIfNull(source);
-
-        return new ReadOnlyDictionary<TKey, TValue>(source);
     }
 
     /// <summary>
@@ -542,23 +512,6 @@ public static class EnumerableExtensions
     }
 
     /// <summary>
-    ///     Shuffles the sequence using the Fisher-Yates algorithm.
-    /// </summary>
-    /// <typeparam name="T">The type of elements in the sequence.</typeparam>
-    /// <param name="source">The sequence to shuffle.</param>
-    /// <param name="random">An optional random source.</param>
-    /// <returns>A shuffled copy of the sequence.</returns>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="source" /> is null.</exception>
-    public static IReadOnlyList<T> Shuffle<T>(this IEnumerable<T> source, Random? random = null)
-    {
-        ArgumentNullException.ThrowIfNull(source);
-
-        List<T> items = [.. source];
-        ShuffleInPlace(items, random ?? System.Random.Shared);
-        return items.AsReadOnly();
-    }
-
-    /// <summary>
     ///     Selects a random subset of elements from the sequence.
     /// </summary>
     /// <typeparam name="T">The type of elements in the sequence.</typeparam>
@@ -593,15 +546,6 @@ public static class EnumerableExtensions
         }
 
         return items.GetRange(0, resultCount).AsReadOnly();
-    }
-
-    private static void ShuffleInPlace<T>(List<T> items, Random random)
-    {
-        for (int i = items.Count - 1; i > 0; i--)
-        {
-            int swapIndex = random.Next(i + 1);
-            (items[i], items[swapIndex]) = (items[swapIndex], items[i]);
-        }
     }
 
     /// <summary>

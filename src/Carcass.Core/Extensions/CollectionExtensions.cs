@@ -111,8 +111,9 @@ public static class CollectionExtensions
         ArgumentNullException.ThrowIfNull(collection);
         ArgumentNullException.ThrowIfNull(items);
 
+        List<T> additions = [.. items];
         collection.Clear();
-        foreach (T item in items)
+        foreach (T item in additions)
             collection.Add(item);
     }
 

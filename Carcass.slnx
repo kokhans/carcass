@@ -1,7 +1,4 @@
 ﻿<Solution>
-  <Folder Name="/benchmarks/">
-    <Project Path="benchmarks/Carcass.Benchmarks/Carcass.Benchmarks.csproj" />
-  </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/Carcass.AotSmoke/Carcass.AotSmoke.csproj" />
     <Project Path="samples/Carcass.Sample.Orders/Carcass.Sample.Orders.csproj" />

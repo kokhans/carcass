@@ -179,6 +179,7 @@ public sealed class TemporalExtensionsExpandedTests
         new TimeOnly(12, 0).IsBetween(new TimeOnly(22, 0), new TimeOnly(2, 0)).ShouldBeFalse();
         time.RoundToMinutes(15).ShouldBe(new TimeOnly(10, 15));
         new TimeOnly(10, 7).RoundToMinutes(15).ShouldBe(new TimeOnly(10, 0));
+        new TimeOnly(10, 59, 59).RoundToMinutes(1).ShouldBe(new TimeOnly(11, 0));
         Should.Throw<ArgumentOutOfRangeException>(() => time.RoundToMinutes(0));
     }
 
@@ -195,7 +196,7 @@ public sealed class TemporalExtensionsExpandedTests
     }
 
     [Fact]
-    public void GivenTimeSpan_WhenRoundingAndMultiplying_ThenShouldReturnExpectedValues()
+    public void GivenTimeSpan_WhenRounding_ThenShouldReturnExpectedValues()
     {
         // Given
         TimeSpan interval = TimeSpan.FromMinutes(15);
@@ -205,7 +206,6 @@ public sealed class TemporalExtensionsExpandedTests
         value.RoundTo(interval).ShouldBe(TimeSpan.FromMinutes(45));
         value.FloorTo(interval).ShouldBe(TimeSpan.FromMinutes(30));
         value.CeilingTo(interval).ShouldBe(TimeSpan.FromMinutes(45));
-        TimeSpan.FromMinutes(2).Multiply(2.5d).ShouldBe(TimeSpan.FromMinutes(5));
         Should.Throw<ArgumentOutOfRangeException>(() => value.RoundTo(TimeSpan.Zero));
     }
 

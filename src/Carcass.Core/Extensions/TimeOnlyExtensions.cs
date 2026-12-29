@@ -30,18 +30,6 @@ namespace Carcass.Core.Extensions;
 public static class TimeOnlyExtensions
 {
     /// <summary>
-    ///     Determines whether the time falls between the bounds, including bounds and overnight ranges.
-    /// </summary>
-    /// <param name="value">The time to test.</param>
-    /// <param name="start">The inclusive range start.</param>
-    /// <param name="end">The inclusive range end.</param>
-    /// <returns><c>true</c> when the time is within the range; otherwise, <c>false</c>.</returns>
-    public static bool IsBetween(this TimeOnly value, TimeOnly start, TimeOnly end) =>
-        start <= end
-            ? value >= start && value <= end
-            : value >= start || value <= end;
-
-    /// <summary>
     ///     Determines whether the time is before noon.
     /// </summary>
     /// <param name="value">The time to inspect.</param>
@@ -79,10 +67,10 @@ public static class TimeOnlyExtensions
         ArgumentOutOfRangeException.ThrowIfLessThan(intervalMinutes, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(intervalMinutes, 1440);
 
-        int totalMinutes = value.Hour * 60 + value.Minute;
-        int rounded = (int) Math.Round((double) totalMinutes / intervalMinutes, MidpointRounding.AwayFromZero) *
+        double totalMinutes = value.Hour * 60 + value.Minute + value.Second / 60d + value.Millisecond / 60000d;
+        int rounded = (int) Math.Round(totalMinutes / intervalMinutes, MidpointRounding.AwayFromZero) *
                       intervalMinutes;
-        rounded %= 1440;
+        rounded = ((rounded % 1440) + 1440) % 1440;
         return new TimeOnly(rounded / 60, rounded % 60);
     }
 

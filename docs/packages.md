@@ -6,7 +6,7 @@ Carcass packages are designed to be composed through `Microsoft.Extensions.Depen
 
 | Package                            | Purpose                                                                                                                                         | Primary Registrations                                                                                                                                                                                                                                                                   |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Carcass.Core`                     | Core abstractions, accessors, results, JSON serialization, helpers, and extensions                                                              | `AddCarcassNullableUserIdAccessor`, `AddCarcassNullableCorrelationIdAccessor`, `AddCarcassNullableTenantIdAccessor`, `AddCarcassDependencyStore<T>`, `AddCarcassSystemTextJsonProvider`                                                                                                 |
+| `Carcass.Core`                     | Core abstractions, accessors, results, JSON serialization, helpers, and extensions                                                              | `AddCarcassNullableUserIdAccessor`, `AddCarcassNullableCorrelationIdAccessor`, `AddCarcassNullableTenantIdAccessor`, `AddCarcassSystemTextJsonProvider`                                                                                                                                 |
 | `Carcass.Http`                     | HTTP pipeline, identity, claims, CORS, correlation, validation helper, ProblemDetails mapping, health checks, and telemetry                     | `AddCarcassHttp`, `UseCarcassHttp`, `MapCarcassHealthChecks`, `AddCarcassCors`, `AddCarcassHttpUserIdentityProvider`, `AddCarcassHttpUserIdAccessor`                                                                                                                                    |
 | `Carcass.Logging`                  | Logger adapters, redaction, and safe trace, tenant, user, and correlation scope enrichment                                                      | `AddCarcassLoggerAdapterFactory`                                                                                                                                                                                                                                                        |
 | `Carcass.Metadata`                 | Validated, tenant-aware metadata and ad-hoc metadata                                                                                            | `AddCarcassInMemoryMetadataStore`, `AddCarcassAdHocMetadataAccessor`                                                                                                                                                                                                                    |
@@ -165,7 +165,7 @@ When an `ITenantIdAccessor` is registered, metadata keys are automatically scope
 
 ```csharp
 using System.Text.Json;
-using Carcass.Core.Abstracts;
+using Carcass.Core.Serialization.Abstracts;
 using Carcass.Core.Json.Providers;
 using Carcass.Data.Core.EventSourcing;
 using Carcass.Data.Core.EventSourcing.Snapshotting;
@@ -257,5 +257,4 @@ services.AddCarcassSignalRPublisher<OrdersHub>();
 - [Carcass.Data.EntityFrameworkCore](projects/carcass-data-entityframeworkcore.md)
 - [Carcass.Data.MongoDb](projects/carcass-data-mongodb.md)
 - [Samples](projects/samples.md)
-- [Benchmarks](projects/benchmarks.md)
 - [Tests](projects/tests.md)

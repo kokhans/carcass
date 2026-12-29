@@ -23,7 +23,7 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using Carcass.Core;
-using Carcass.Core.Abstracts;
+using Carcass.Core.Serialization.Abstracts;
 using Carcass.Core.Accessors.CorrelationId.Abstracts;
 using Carcass.Core.Accessors.TenantId.Abstracts;
 using Carcass.Core.Accessors.UserId.Abstracts;

@@ -48,7 +48,7 @@ dotnet add package Carcass.Data.EntityFrameworkCore
 
 ```csharp
 using System.Text.Json;
-using Carcass.Core.Abstracts;
+using Carcass.Core.Serialization.Abstracts;
 using Carcass.Core.Json.Providers;
 using Carcass.Http.Validation;
 using Carcass.Data.Core.EventSourcing;
@@ -107,7 +107,6 @@ Start with [docs/README.md](docs/README.md).
 - [Observability](docs/guides/observability.md)
 - [Testing](docs/guides/testing.md)
 - [AOT and Trimming](docs/guides/aot-trimming.md)
-- [Performance](docs/guides/performance.md)
 - [Security](docs/guides/security.md)
 - [No-Framework Boundaries](docs/guides/no-framework-boundaries.md)
 - [Result Usage](docs/guides/result-usage.md)
@@ -124,16 +123,6 @@ dotnet run --project samples/Carcass.Sample.Orders --urls http://127.0.0.1:5080
 dotnet test tests/Carcass.Sample.Orders.UnitTests/Carcass.Sample.Orders.UnitTests.csproj
 ```
 
-## Benchmarking
-
-The dependency-free benchmark console covers extension hot paths, event serialization and replay, snapshots, upcasting, concurrency conflicts, outbox batches, inbox handling, session transactions, and startup registration.
-
-```bash
-dotnet run --project benchmarks/Carcass.Benchmarks -c Release
-```
-
-Recorded results and the ten percent regression rule are in [docs/guides/performance.md](docs/guides/performance.md).
-
 ## Repository Verification
 
 ```bash
@@ -145,14 +134,14 @@ dotnet test Carcass.slnx -c Release --no-build
 
 ## Repository Layout
 
-| Path          | Contents                                                        |
-| ------------- | --------------------------------------------------------------- |
-| `src/`        | Package source and sibling package READMEs                      |
-| `tests/`      | Unit, integration, guard, and sample tests                      |
-| `samples/`    | Orders sample and AOT smoke sample                              |
-| `benchmarks/` | Dependency-free benchmark console                               |
-| `docs/`       | Guides, project documents, architecture, and reference material |
-| `scripts/`    | Packaging and environment scripts                               |
+| Path       | Contents                                   |
+| ---------- | ------------------------------------------ |
+| `src/`     | Package source and sibling package READMEs |
+| `tests/`   | Unit, integration, guard, and sample tests |
+| `samples/` | Orders sample and AOT smoke sample         |
+
+| `docs/` | Guides, project documents, architecture, and reference material |
+| `scripts/` | Packaging and environment scripts |
 
 ## Contributing and Security
 

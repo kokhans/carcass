@@ -20,8 +20,6 @@ services.AddCarcassNullableUserIdAccessor();
 services.AddCarcassNullableCorrelationIdAccessor();
 services.AddCarcassNullableTenantIdAccessor();
 services.AddCarcassSystemTextJsonProvider(new JsonSerializerOptions(JsonSerializerDefaults.Web));
-services.AddCarcassDependencyStore(new DependencyStore<Type>());
-services.AddCarcassDependencyResolver<Type>();
 ```
 
 | Registration                              | Lifetime      | Contract                                            |
@@ -30,8 +28,6 @@ services.AddCarcassDependencyResolver<Type>();
 | `AddCarcassNullableCorrelationIdAccessor` | Scoped        | `ICorrelationIdAccessor`                            |
 | `AddCarcassNullableTenantIdAccessor`      | Scoped        | `ITenantIdAccessor`                                 |
 | `AddCarcassSystemTextJsonProvider`        | Singleton     | `ISerializationProvider`, `ISystemTextJsonProvider` |
-| `AddCarcassDependencyStore<T>`            | Singleton     | `DependencyStore<T>`                                |
-| `AddCarcassDependencyResolver<T>`         | Singleton     | `DependencyResolver<T>`                             |
 | `AddCarcassServiceProviderLocator`        | Static setter | `ServiceProviderLocator`                            |
 
 ## Ambient Accessors
@@ -141,7 +137,7 @@ Carcass does not provide a notification dispatcher or mediator. Applications inv
 
 ```csharp
 using System.Text.Json;
-using Carcass.Core.Abstracts;
+using Carcass.Core.Serialization.Abstracts;
 using Carcass.Core.Json.Providers;
 
 ISerializationProvider serializer = new SystemTextJsonProvider(new JsonSerializerOptions());
@@ -155,11 +151,9 @@ Generic and `Type` reflection overloads on `ISerializationProvider` and `SystemT
 
 `SystemTextJsonSettings` builds reusable default options. `AddCarcassSystemTextJsonProvider` creates one singleton provider instance for both interfaces.
 
-## Dependency Store and Service Locator
+## Service Locator
 
-`DependencyStore<TDependency>` stores keyed dependencies with required and optional lookup. `DependencyResolver<TDependency>` resolves a dependency by name from the store. These types are used by infrastructure registrations and are available for application registries.
-
-`ServiceProviderLocator` is a compatibility fallback for frameworks that create objects outside DI.
+Use native .NET keyed dependency injection for named dependencies. `ServiceProviderLocator` is a compatibility fallback for frameworks that create objects outside DI.
 
 ```csharp
 using Carcass.Core.Locators;
@@ -186,28 +180,26 @@ Prefer constructor injection. Use `ServiceProviderLocator` only when a non-injec
 - `HashCodeHelper`: hash code composition.
 - `FileHelper`: file helpers.
 - `ExecutionHelper`: execution timing and exception helpers.
-- `AssemblyHelper`: assembly metadata helpers.
 - `Nothing`: value-free result placeholder.
-- `DependencyDescriptorAttribute`: dependency metadata attribute.
 - `NotNullException` and `NullException`: argument checks.
 
 ## Extensions
 
-`Carcass.Core.Extensions` contains 379 retained extension methods in 35 non-partial static classes. The repository audit in `docs/reference/extensions-audit.md` lists all 464 reviewed declarations, removed duplicates, and platform replacements.
+`Carcass.Core.Extensions` contains focused extension classes organized by concern, with one class per file. Methods that duplicate .NET 11 platform APIs or perform assembly scanning are not included.
 
 Categories:
 
-- **Strings:** casing, comparison, search, extraction, truncation, masking, validation, parsing, Base64, hashing, and character cleanup.
-- **Enumerables and collections:** filtering, partitioning, paging, slicing, shuffling, searching, aggregation, conversion, and range operations.
+- **Strings:** casing, comparison, search, extraction, truncation, masking, validation, parsing, Base64, and character cleanup.
+- **Enumerables and collections:** filtering, partitioning, paging, slicing, searching, aggregation, conversion, and range operations.
 - **Dictionaries:** required lookups, factories, counters, merging, comparison, inversion, and key removal.
 - **Dates and times:** day, week, month, quarter, year, business day, age, Unix time, overlap, and boundary helpers for `DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly`, and `TimeSpan`.
 - **Numbers and statistics:** parity, squares, rounding, file sizes, percentages, products, medians, variance, standard deviation, and percentiles.
-- **Objects and reflection:** null handling, delegate safety, attribute access, property access, assembly inspection, and type classification.
+- **Objects and reflection:** null handling, delegate safety, attribute access, property access, and type classification.
 - **Binary and text utilities:** byte arrays, streams, `StringBuilder`, `Char`, `Boolean`, `Guid`, URI, and query string helpers.
 - **Tasks and exceptions:** result tapping, mapping, binding, cancellation handling, task aggregation, exception chains, and log formatting.
 - **HTTP status codes:** status code classification helpers.
 
-Use platform APIs when a direct replacement exists in .NET 11 or referenced Microsoft.Extensions packages. The audit records every removal.
+Use platform APIs when a direct replacement exists in .NET 11 or referenced Microsoft.Extensions packages.
 
 ## Failure and Compatibility Notes
 

@@ -37,7 +37,8 @@ public static class CharExtensions
     /// <returns>A string representation of the ASCII equivalent of the character.</returns>
     public static string ToAscii(this char c)
     {
-        string s = c.ToString().ToLowerInvariant();
+        char normalized = char.ToLowerInvariant(c);
+        string s = normalized.ToString();
 
         if ("àåáâäãåą".Contains(s, StringComparison.Ordinal))
             return "a";
@@ -72,13 +73,13 @@ public static class CharExtensions
         if ("ğĝ".Contains(s, StringComparison.Ordinal))
             return "g";
 
-        return c switch
+        return normalized switch
         {
             'ř' => "r",
             'ł' => "l",
             'đ' => "d",
             'ß' => "ss",
-            'Þ' => "th",
+            'þ' => "th",
             'ĥ' => "h",
             'ĵ' => "j",
             _ => c.ToString()
