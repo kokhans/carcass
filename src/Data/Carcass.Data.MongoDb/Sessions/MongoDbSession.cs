@@ -137,9 +137,9 @@ public sealed class MongoDbSession : IMongoDbSession
         cancellationToken.ThrowIfCancellationRequested();
 
         IClientSessionHandle session = _clientSessionHandle
-                                        ?? throw new InvalidOperationException(
-                                            "The transaction could not be committed due to it is not started."
-                                        );
+                                       ?? throw new InvalidOperationException(
+                                           "The transaction could not be committed due to it is not started."
+                                       );
 
         try
         {
@@ -175,9 +175,9 @@ public sealed class MongoDbSession : IMongoDbSession
         cancellationToken.ThrowIfCancellationRequested();
 
         IClientSessionHandle session = _clientSessionHandle
-                                        ?? throw new InvalidOperationException(
-                                            "The transaction could not be rollback due to it is not started."
-                                        );
+                                       ?? throw new InvalidOperationException(
+                                           "The transaction could not be rollback due to it is not started."
+                                       );
 
         try
         {
@@ -192,13 +192,14 @@ public sealed class MongoDbSession : IMongoDbSession
     private async Task<IAsyncCursor<TDocument>> FindAsync<TDocument>(
         IMongoCollection<TDocument> collection,
         FilterDefinition<TDocument> filter,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        FindOptions<TDocument, TDocument>? options = null
     ) where TDocument : class, IIdentifiableDocument
     {
         if (_clientSessionHandle is not null)
-            return await collection.FindAsync(_clientSessionHandle, filter, cancellationToken: cancellationToken);
+            return await collection.FindAsync(_clientSessionHandle, filter, options, cancellationToken);
 
-        return await collection.FindAsync(filter, cancellationToken: cancellationToken);
+        return await collection.FindAsync(filter, options, cancellationToken);
     }
 
     private async Task<long> CountDocumentsAsync<TDocument>(
@@ -331,6 +332,49 @@ public sealed class MongoDbSession : IMongoDbSession
         cancellationToken.ThrowIfCancellationRequested();
 
         return await QueryAsync(typeof(TDocument).Name, filter, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Executes a query with database-side ordering and limiting against the specified MongoDB collection.
+    /// </summary>
+    public async Task<IList<TDocument>> QueryOrderedAsync<TDocument>(
+        string collectionName,
+        Expression<Func<TDocument, bool>>? filter,
+        Expression<Func<TDocument, object>> orderBy,
+        bool descending = false,
+        int? limit = null,
+        CancellationToken cancellationToken = default
+    ) where TDocument : class, IIdentifiableDocument
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        ArgumentVerifier.NotNull(collectionName);
+        ArgumentVerifier.NotNull(orderBy);
+        if (limit is <= 0)
+            throw new ArgumentOutOfRangeException(nameof(limit), "The query limit must be positive.");
+
+        FilterDefinition<TDocument> filterDefinition = Builders<TDocument>.Filter.Empty;
+        if (IsSoftDeletable<TDocument>())
+            filterDefinition &= Builders<TDocument>.Filter.Eq(nameof(ISoftDeletableDocument.IsDeleted), false);
+        ApplyTenantFilter(ref filterDefinition, collectionName);
+        if (filter is not null)
+            filterDefinition &= filter;
+
+        SortDefinition<TDocument> sortDefinition = descending
+            ? Builders<TDocument>.Sort.Descending(orderBy)
+            : Builders<TDocument>.Sort.Ascending(orderBy);
+        FindOptions<TDocument, TDocument> options = new() {Sort = sortDefinition};
+        if (limit.HasValue)
+            options.Limit = limit.Value;
+
+        IMongoCollection<TDocument> collection =
+            _mongoDatabase.GetCollection<TDocument>(GetCollectionName(collectionName));
+        using IAsyncCursor<TDocument> cursor = await FindAsync(
+            collection,
+            filterDefinition,
+            cancellationToken,
+            options
+        );
+        return await cursor.ToListAsync(cancellationToken);
     }
 
     /// <summary>
@@ -509,6 +553,34 @@ public sealed class MongoDbSession : IMongoDbSession
         ArgumentVerifier.NotNull(document);
 
         await UpdateAsync(typeof(TDocument).Name, document, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Replaces a document only when it matches the specified filter.
+    /// </summary>
+    public async Task<bool> TryReplaceAsync<TDocument>(
+        string collectionName,
+        Expression<Func<TDocument, bool>> filter,
+        TDocument document,
+        CancellationToken cancellationToken = default
+    ) where TDocument : class, IIdentifiableDocument
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        ArgumentVerifier.NotNull(collectionName);
+        ArgumentVerifier.NotNull(filter);
+        ArgumentVerifier.NotNull(document);
+
+        PrepareUpdate(document);
+        IMongoCollection<TDocument> collection =
+            _mongoDatabase.GetCollection<TDocument>(GetCollectionName(collectionName));
+        FilterDefinition<TDocument> filterDefinition = Builders<TDocument>.Filter.Empty;
+        if (IsSoftDeletable<TDocument>())
+            filterDefinition &= Builders<TDocument>.Filter.Eq(nameof(ISoftDeletableDocument.IsDeleted), false);
+        ApplyTenantFilter(ref filterDefinition, collectionName);
+        filterDefinition &= filter;
+        ReplaceOneResult result = await ReplaceOneAsync(collection, filterDefinition, document, cancellationToken);
+        return result.MatchedCount > 0;
     }
 
     /// <summary>

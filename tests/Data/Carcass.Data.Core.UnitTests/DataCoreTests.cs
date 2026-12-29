@@ -98,6 +98,96 @@ public sealed class DataCoreTests
     }
 
     [Fact]
+    public async Task GivenInMemoryOutbox_WhenClaiming_ThenShouldLeaseOnceAndReclaimAfterExpiry()
+    {
+        // Arrange
+        InMemoryOutboxStore outbox = new();
+        DateTime occurredAt = new(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        OutboxMessage message = new() { Type = "test", Payload = "payload", OccurredAt = occurredAt };
+        await outbox.AddAsync(message);
+
+        // Act
+        IReadOnlyList<OutboxMessage> first = await outbox.ClaimPendingAsync(
+            10,
+            occurredAt,
+            "worker-1",
+            TimeSpan.FromMinutes(1),
+            5
+        );
+        IReadOnlyList<OutboxMessage> concurrent = await outbox.ClaimPendingAsync(
+            10,
+            occurredAt,
+            "worker-2",
+            TimeSpan.FromMinutes(1),
+            5
+        );
+        IReadOnlyList<OutboxMessage> reclaimed = await outbox.ClaimPendingAsync(
+            10,
+            occurredAt.AddMinutes(2),
+            "worker-2",
+            TimeSpan.FromMinutes(1),
+            5
+        );
+
+        // Assert
+        first.ShouldHaveSingleItem().LockOwner.ShouldBe("worker-1");
+        concurrent.ShouldBeEmpty();
+        reclaimed.ShouldHaveSingleItem().LockOwner.ShouldBe("worker-2");
+    }
+
+    [Fact]
+    public async Task GivenOutboxProcessor_WhenAttemptsAreExhausted_ThenShouldDeadLetterMessage()
+    {
+        // Arrange
+        InMemoryOutboxStore outbox = new();
+        Testing.FixedTestTimeProvider timeProvider = new(new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero));
+        OutboxProcessingOptions options = new()
+        {
+            MaxAttempts = 2,
+            LockDuration = TimeSpan.FromMinutes(1),
+            RetryDelay = TimeSpan.FromMinutes(1)
+        };
+        OutboxProcessor processor = new(outbox, timeProvider, options);
+        OutboxMessage message = new()
+        {
+            Type = "test",
+            Payload = "fail",
+            OccurredAt = timeProvider.UtcNow.UtcDateTime
+        };
+        await outbox.AddAsync(message);
+        int attempts = 0;
+        Task Handler(OutboxMessage _, CancellationToken __)
+        {
+            attempts++;
+            throw new InvalidOperationException("boom");
+        }
+
+        // Act
+        int firstProcessed = await processor.ProcessBatchAsync(10, Handler);
+        timeProvider.UtcNow = timeProvider.UtcNow.AddMinutes(1);
+        int secondProcessed = await processor.ProcessBatchAsync(10, Handler);
+        timeProvider.UtcNow = timeProvider.UtcNow.AddHours(1);
+        int thirdProcessed = await processor.ProcessBatchAsync(10, Handler);
+
+        // Assert
+        firstProcessed.ShouldBe(0);
+        secondProcessed.ShouldBe(0);
+        thirdProcessed.ShouldBe(0);
+        attempts.ShouldBe(2);
+        message.Attempts.ShouldBe(2);
+        message.DeadLetteredAt.ShouldNotBeNull();
+        message.NextAttemptAt.ShouldBeNull();
+        (await outbox.GetPendingAsync(10, timeProvider.UtcNow.UtcDateTime)).ShouldBeEmpty();
+        (await outbox.ClaimPendingAsync(
+            10,
+            timeProvider.UtcNow.UtcDateTime,
+            "worker",
+            TimeSpan.FromMinutes(1),
+            2
+        )).ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task GivenInMemoryInbox_WhenProcessingDuplicateAndFailedMessages_ThenShouldBeIdempotent()
     {
         // Arrange

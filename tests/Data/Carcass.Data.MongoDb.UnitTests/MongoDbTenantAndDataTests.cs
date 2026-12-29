@@ -275,6 +275,15 @@ public sealed class MongoDbTenantAndDataTests
                 Arg.Any<CancellationToken>()
             )
             .Returns(Task.CompletedTask);
+        session.QueryOrderedAsync<OutboxDocument>(
+                Arg.Any<string>(),
+                Arg.Any<Expression<Func<OutboxDocument, bool>>>(),
+                Arg.Any<Expression<Func<OutboxDocument, object>>>(),
+                Arg.Any<bool>(),
+                Arg.Any<int?>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(_ => Task.FromResult<IList<OutboxDocument>>(documents.ToList()));
         session.QueryAsync<OutboxDocument>(
                 Arg.Any<string>(),
                 Arg.Any<Expression<Func<OutboxDocument, bool>>>(),
@@ -349,6 +358,129 @@ public sealed class MongoDbTenantAndDataTests
         // Assert
         firstAttempt.ShouldBeTrue();
         duplicateAttempt.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task GivenMongoOutboxStore_WhenGettingPending_ThenShouldOrderAndLimitInDatabase()
+    {
+        // Arrange
+        Expression<Func<OutboxDocument, object>>? capturedOrderBy = null;
+        bool capturedDescending = true;
+        int? capturedLimit = null;
+        IMongoDbSession session = Substitute.For<IMongoDbSession>();
+        OutboxDocument document = new()
+        {
+            Id = ObjectId.GenerateNewId(),
+            MessageId = Guid.NewGuid(),
+            Type = "test",
+            Payload = "payload",
+            OccurredAt = new DateTime(2026, 3, 4, 5, 6, 7, DateTimeKind.Utc)
+        };
+        session.QueryOrderedAsync<OutboxDocument>(
+                "carcass_outbox",
+                Arg.Any<Expression<Func<OutboxDocument, bool>>>(),
+                Arg.Do<Expression<Func<OutboxDocument, object>>>(orderBy => capturedOrderBy = orderBy),
+                Arg.Do<bool>(descending => capturedDescending = descending),
+                Arg.Do<int?>(limit => capturedLimit = limit),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Task.FromResult<IList<OutboxDocument>>([document]));
+        MongoDbOutboxStore store = new(session);
+
+        // Act
+        IReadOnlyList<OutboxMessage> pending = await store.GetPendingAsync(5, document.OccurredAt);
+
+        // Assert
+        pending.ShouldHaveSingleItem().Id.ShouldBe(document.MessageId);
+        capturedLimit.ShouldBe(5);
+        capturedDescending.ShouldBeFalse();
+        capturedOrderBy.ShouldNotBeNull();
+        capturedOrderBy.ToString().ShouldContain("OccurredAt");
+    }
+
+    [Fact]
+    public async Task GivenMongoOutboxStore_WhenClaiming_ThenShouldLeaseOnceAndAllowExpiredReclaim()
+    {
+        // Arrange
+        InMemoryMongoSession session = new();
+        MongoDbOutboxStore store = new(session);
+        DateTime occurredAt = new(2026, 3, 4, 5, 6, 7, DateTimeKind.Utc);
+        await store.AddAsync(new OutboxMessage { Type = "test", Payload = "payload", OccurredAt = occurredAt });
+
+        // Act
+        IReadOnlyList<OutboxMessage> first = await store.ClaimPendingAsync(
+            10,
+            occurredAt,
+            "worker-a",
+            TimeSpan.FromMinutes(1),
+            5
+        );
+        IReadOnlyList<OutboxMessage> concurrent = await store.ClaimPendingAsync(
+            10,
+            occurredAt,
+            "worker-b",
+            TimeSpan.FromMinutes(1),
+            5
+        );
+        IReadOnlyList<OutboxMessage> reclaimed = await store.ClaimPendingAsync(
+            10,
+            occurredAt.AddMinutes(2),
+            "worker-b",
+            TimeSpan.FromMinutes(1),
+            5
+        );
+
+        // Assert
+        first.ShouldHaveSingleItem().LockOwner.ShouldBe("worker-a");
+        concurrent.ShouldBeEmpty();
+        reclaimed.ShouldHaveSingleItem().LockOwner.ShouldBe("worker-b");
+    }
+
+    [Fact]
+    public async Task GivenMongoInboxStore_WhenPreviousClaimExpires_ThenShouldReclaimUnprocessedMessage()
+    {
+        // Arrange
+        InMemoryMongoSession session = new();
+        Testing.FixedTestTimeProvider timeProvider = new(new DateTimeOffset(2026, 3, 4, 5, 6, 7, TimeSpan.Zero));
+        MongoDbInboxStore store = new(session, timeProvider, TimeSpan.FromMinutes(1));
+        (await store.TryBeginProcessingAsync("message-crash", "tenant-a")).ShouldBeTrue();
+        (await store.TryBeginProcessingAsync("message-crash", "tenant-a")).ShouldBeFalse();
+
+        // Act
+        timeProvider.UtcNow = timeProvider.UtcNow.AddMinutes(2);
+        MongoDbInboxStore restarted = new(session, timeProvider, TimeSpan.FromMinutes(1));
+        bool reclaimed = await restarted.TryBeginProcessingAsync("message-crash", "tenant-a");
+        await restarted.MarkProcessedAsync("message-crash");
+        bool duplicate = await restarted.TryBeginProcessingAsync("message-crash", "tenant-a");
+
+        // Assert
+        reclaimed.ShouldBeTrue();
+        duplicate.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task GivenMongoInboxStore_WhenWriteFails_ThenShouldPropagate()
+    {
+        // Arrange
+        IMongoDbSession session = Substitute.For<IMongoDbSession>();
+        session.QueryAsync<InboxDocument>(
+                Arg.Any<string>(),
+                Arg.Any<Expression<Func<InboxDocument, bool>>>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Task.FromResult<IList<InboxDocument>>([]));
+        session.CreateAsync(
+                Arg.Any<string>(),
+                Arg.Any<InboxDocument>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Task.FromException(new InvalidOperationException("write failed")));
+        MongoDbInboxStore store = new(session);
+
+        // Act & Assert
+        await Should.ThrowAsync<InvalidOperationException>(() =>
+            store.TryBeginProcessingAsync("message-write", "tenant-a")
+        );
     }
 
     public sealed class TenantDocument : IIdentifiableDocument, ITenantifiableDocument, IMongoDbAuditableDocument,

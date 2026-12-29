@@ -191,7 +191,7 @@ services.AddCarcassInMemoryOutboxStore();
 services.AddCarcassInMemoryInboxStore();
 ```
 
-`Carcass.Data.Core` owns optional DDD primitives (`Entity<TId>`, `AggregateRoot<TId>`, `ValueObject`, `IDomainEvent`), provider-neutral session contracts, tenant data options, audit redaction, explicit event registration, event upgraders, snapshot policies, checkpoints, outbox and inbox, `OutboxHealthCheck`, telemetry definitions, and query specifications. Snapshots default to `SnapshotPolicy.Disabled`.
+`Carcass.Data.Core` owns optional DDD primitives (`Entity<TId>`, `AggregateRoot<TId>`, `ValueObject`, `IDomainEvent`), provider-neutral session contracts, tenant data options, audit redaction, explicit event registration, event upgraders, snapshot policies, checkpoints, leased outbox and inbox processing, dead-letter transitions, `OutboxHealthCheck`, telemetry definitions, and query specifications. Snapshots default to `SnapshotPolicy.Disabled`.
 
 ### Entity Framework Core
 
@@ -211,7 +211,7 @@ DbContextOptionsBuilder<MyDbContext> builder = new DbContextOptionsBuilder<MyDbC
 builder.UseCarcassAudit(useAuditEntry: true, JsonColumnType.Jsonb);
 ```
 
-`EntityFrameworkCoreDbContext<TDbContext>` applies tenant filters, tenant assignment, protected tenant updates, soft delete, audit v2 metadata, and support entities. Configure tenant isolation with `UseCarcassTenantDataOptions` or `AddCarcassEntityFrameworkCoreTenantDbContextFactory<TDbContext>`. `ApplyCarcassDataModel` configures the event stream primary key `(AggregateType, AggregateId, Version)`, unique `EventId` indexes, and outbox processing indexes; standard aggregate history reads use the stream key. Register `EntityFrameworkCoreStorageHealthCheck<TDbContext>` with `AddHealthChecks` for readiness checks.
+`EntityFrameworkCoreDbContext<TDbContext>` applies tenant filters, tenant assignment, cross-tenant update and delete protection, soft delete, audit v2 metadata, and support entities. Configure tenant isolation with `UseCarcassTenantDataOptions` or `AddCarcassEntityFrameworkCoreTenantDbContextFactory<TDbContext>`. `ApplyCarcassDataModel` configures the event stream primary key `(AggregateType, AggregateId, Version)`, unique `EventId` indexes, and outbox and inbox lease indexes; standard aggregate history reads use the tenant-scoped stream key. Register `EntityFrameworkCoreStorageHealthCheck<TDbContext>` with `AddHealthChecks` for readiness checks.
 
 ### MongoDB
 
@@ -228,7 +228,7 @@ services.AddCarcassMongoDbInboxStore();
 services.AddCarcassMongoDbTenantSessionFactory();
 ```
 
-`MongoDbSession` defaults to scoped lifetime, passes active transactions to every operation, applies soft-delete and tenant filters, and supports both `string` and `ObjectId` identifiers. Configure the connection string and database name in the `Carcass:MongoDb` configuration section. Call `MongoDbEventStore.EnsureIndexesAsync` during startup or deployment to create the unique stream version index and unique event identifier index. Register `MongoDbStorageHealthCheck` with `AddHealthChecks` for readiness checks.
+`MongoDbSession` defaults to scoped lifetime, passes active transactions to every operation, applies soft-delete and tenant filters, supports ordered queries and conditional replacement for claims, and supports both `string` and `ObjectId` identifiers. Configure the connection string and database name in the `Carcass:MongoDb` configuration section. Call `MongoDbEventStore.EnsureIndexesAsync` during startup or deployment to create the unique stream version index and unique event identifier index. Register `MongoDbStorageHealthCheck` with `AddHealthChecks` for readiness checks.
 
 ### SignalR
 

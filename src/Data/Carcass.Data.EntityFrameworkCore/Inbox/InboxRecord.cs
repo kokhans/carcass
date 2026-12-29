@@ -41,4 +41,9 @@ public sealed class InboxRecord
     ///     Gets or sets the UTC processed timestamp.
     /// </summary>
     public DateTime? ProcessedAt { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the UTC timestamp when the current processing lease expires.
+    /// </summary>
+    public DateTime? LockedUntil { get; set; }
 }

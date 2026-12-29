@@ -54,8 +54,8 @@ services.AddCarcassMongoDbTenantSessionFactory();
 
 `IMongoDbSession` combines:
 
-- `IMongoDbReadSession`: get by identifier, query, count.
-- `IMongoDbWriteSession`: create, update, delete, `EnsureIndexAsync`.
+- `IMongoDbReadSession`: get by identifier, query, ordered query with database-side sort and limit, and count.
+- `IMongoDbWriteSession`: create, update, conditional replacement through `TryReplaceAsync`, delete, and `EnsureIndexAsync`.
 - `IMongoDbTransactionSession`: transaction lifecycle and disposal.
 
 `MongoDbSession`:
@@ -132,7 +132,7 @@ Use one session for the aggregate repository and outbox store inside the transac
 - Occurred timestamp
 - Tenant, user, and correlation identifiers
 
-Conflicts throw `EventStreamConcurrencyException` with expected and actual version details.
+Event queries filter by the active tenant, events assigned to another tenant are rejected on append, and conflicts throw `EventStreamConcurrencyException` with expected and actual version details.
 
 Call index creation during startup or deployment:
 
@@ -150,7 +150,7 @@ Indexes:
 - `ux_carcass_events_stream_version` on `(AggregateType, AggregateId, Version)`, unique.
 - `ux_carcass_events_event_id` on `EventId`, unique.
 
-The provider does not create these indexes automatically. Standard event history reads query by aggregate type and aggregate identifier, filter by minimum version, and order by version.
+The provider does not create these indexes automatically. Standard event history reads query by the active tenant, aggregate type, and aggregate identifier, filter by minimum version, and order by version.
 
 ## Snapshots and Checkpoints
 
@@ -165,10 +165,10 @@ The provider does not create these indexes automatically. Standard event history
 - `Id`, `Type`, `Payload`
 - Tenant, user, correlation
 - Idempotency key
-- Occurrence, processed, next attempt timestamps
-- Attempts and last error
+- Occurrence, processed, next attempt, locked until, and dead-lettered timestamps
+- Lease owner, attempts, and last error
 
-`MongoDbInboxStore` persists `InboxDocument` and emits duplicate and processed metrics.
+Pending reads use database-side ordering and limiting through `QueryOrderedAsync`; claims use conditional replacement through `TryReplaceAsync` so concurrent workers cannot claim the same lease. `MongoDbInboxStore` persists `InboxDocument` with a processing lease, emits duplicate and processed metrics, reclaims expired unprocessed claims after a crash, and propagates non-duplicate write failures.
 
 Collections:
 

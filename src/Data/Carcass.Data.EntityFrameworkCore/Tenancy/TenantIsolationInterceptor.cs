@@ -88,6 +88,12 @@ public sealed class TenantIsolationInterceptor(Func<string?> currentTenantIdProv
                     string? originalValue = tenantIdProperty.OriginalValue as string;
                     if (!string.Equals(originalValue, currentValue, StringComparison.Ordinal))
                         throw new InvalidOperationException("Tenant identifier cannot be changed.");
+                    if (!string.IsNullOrWhiteSpace(currentTenantId) &&
+                        (!string.Equals(originalValue, currentTenantId, StringComparison.Ordinal) ||
+                         !string.Equals(currentValue, currentTenantId, StringComparison.Ordinal)))
+                        throw new InvalidOperationException(
+                            $"Cannot update entity for tenant '{currentValue}' while tenant '{currentTenantId}' is active."
+                        );
                     break;
                 case EntityState.Deleted:
                     string? deletedTenantId = tenantIdProperty.OriginalValue as string;

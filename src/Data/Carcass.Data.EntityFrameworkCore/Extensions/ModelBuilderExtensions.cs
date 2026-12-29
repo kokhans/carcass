@@ -290,8 +290,10 @@ public static class ModelBuilderExtensions
             builder.Property(record => record.UserId).HasMaxLength(128);
             builder.Property(record => record.CorrelationId).HasMaxLength(128);
             builder.Property(record => record.IdempotencyKey).HasMaxLength(256);
+            builder.Property(record => record.LockOwner).HasMaxLength(128);
             builder.HasIndex(record => record.IdempotencyKey).IsUnique();
-            builder.HasIndex(record => new { record.ProcessedAt, record.NextAttemptAt });
+            builder.HasIndex(record => new { record.ProcessedAt, record.DeadLetteredAt, record.NextAttemptAt });
+            builder.HasIndex(record => record.LockedUntil);
         });
 
         modelBuilder.Entity<InboxRecord>(builder =>
@@ -300,6 +302,7 @@ public static class ModelBuilderExtensions
             builder.HasKey(record => record.MessageId);
             builder.Property(record => record.MessageId).HasMaxLength(256).IsRequired();
             builder.Property(record => record.TenantId).HasMaxLength(128);
+            builder.HasIndex(record => record.LockedUntil);
         });
 
         return modelBuilder;

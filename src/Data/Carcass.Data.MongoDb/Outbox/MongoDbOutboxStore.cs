@@ -95,7 +95,10 @@ public sealed class MongoDbOutboxStore : IOutboxStore
                 ProcessedAt = message.ProcessedAt,
                 Attempts = message.Attempts,
                 LastError = message.LastError,
-                NextAttemptAt = message.NextAttemptAt
+                NextAttemptAt = message.NextAttemptAt,
+                LockedUntil = message.LockedUntil,
+                LockOwner = message.LockOwner,
+                DeadLetteredAt = message.DeadLetteredAt
             },
             cancellationToken
         );
@@ -117,31 +120,79 @@ public sealed class MongoDbOutboxStore : IOutboxStore
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchSize);
 
-        IList<OutboxDocument> documents = await _mongoDbSession.QueryAsync<OutboxDocument>(
+        IList<OutboxDocument> documents = await _mongoDbSession.QueryOrderedAsync<OutboxDocument>(
             CollectionName,
             document => document.ProcessedAt == null &&
+                        document.DeadLetteredAt == null &&
                         (document.NextAttemptAt == null || document.NextAttemptAt <= utcNow),
-            cancellationToken
+            document => document.OccurredAt,
+            descending: false,
+            limit: batchSize,
+            cancellationToken: cancellationToken
         );
-        return documents
-            .OrderBy(document => document.OccurredAt)
-            .Take(batchSize)
-            .Select(document => new OutboxMessage
-            {
-                Id = document.MessageId,
-                Type = document.Type,
-                Payload = document.Payload,
-                TenantId = document.TenantId,
-                UserId = document.UserId,
-                CorrelationId = document.CorrelationId,
-                IdempotencyKey = document.IdempotencyKey,
-                OccurredAt = document.OccurredAt,
-                ProcessedAt = document.ProcessedAt,
-                Attempts = document.Attempts,
-                LastError = document.LastError,
-                NextAttemptAt = document.NextAttemptAt
-            })
-            .ToArray();
+        return documents.Select(ToMessage).ToArray();
+    }
+
+    /// <summary>
+    ///     Atomically claims pending messages for processing and leases them to the caller.
+    /// </summary>
+    /// <param name="batchSize">The maximum batch size.</param>
+    /// <param name="utcNow">The current UTC time.</param>
+    /// <param name="lockOwner">The unique processor identifier that receives the leases.</param>
+    /// <param name="lockDuration">How long each claimed message remains leased.</param>
+    /// <param name="maxAttempts">The maximum delivery attempts allowed before dead-lettering.</param>
+    /// <param name="cancellationToken">A cancellation token.</param>
+    /// <returns>The claimed messages.</returns>
+    public async Task<IReadOnlyList<OutboxMessage>> ClaimPendingAsync(
+        int batchSize,
+        DateTime utcNow,
+        string lockOwner,
+        TimeSpan lockDuration,
+        int maxAttempts,
+        CancellationToken cancellationToken = default
+    )
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchSize);
+        if (string.IsNullOrWhiteSpace(lockOwner))
+            throw new ArgumentException("Outbox lock owner cannot be empty.", nameof(lockOwner));
+        if (lockDuration <= TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(lockDuration), "Lock duration must be positive.");
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxAttempts);
+
+        IList<OutboxDocument> candidates = await _mongoDbSession.QueryOrderedAsync<OutboxDocument>(
+            CollectionName,
+            document => document.ProcessedAt == null &&
+                        document.DeadLetteredAt == null &&
+                        document.Attempts < maxAttempts &&
+                        (document.NextAttemptAt == null || document.NextAttemptAt <= utcNow) &&
+                        (document.LockedUntil == null || document.LockedUntil <= utcNow),
+            document => document.OccurredAt,
+            descending: false,
+            limit: batchSize,
+            cancellationToken: cancellationToken
+        );
+        DateTime lockedUntil = utcNow.Add(lockDuration);
+        List<OutboxMessage> claimed = [];
+        foreach (OutboxDocument candidate in candidates)
+        {
+            OutboxDocument locked = CloneForClaim(candidate, lockOwner, lockedUntil);
+            bool replaced = await _mongoDbSession.TryReplaceAsync(
+                CollectionName,
+                document => document.Id == candidate.Id &&
+                            document.ProcessedAt == null &&
+                            document.DeadLetteredAt == null &&
+                            document.Attempts < maxAttempts &&
+                            (document.NextAttemptAt == null || document.NextAttemptAt <= utcNow) &&
+                            (document.LockedUntil == null || document.LockedUntil <= utcNow),
+                locked,
+                cancellationToken
+            );
+            if (replaced)
+                claimed.Add(ToMessage(locked));
+        }
+
+        return claimed;
     }
 
     /// <summary>
@@ -158,6 +209,8 @@ public sealed class MongoDbOutboxStore : IOutboxStore
             {
                 document.ProcessedAt = processedAt;
                 document.LastError = null;
+                document.LockedUntil = null;
+                document.LockOwner = null;
             },
             cancellationToken
         );
@@ -182,9 +235,77 @@ public sealed class MongoDbOutboxStore : IOutboxStore
             document.Attempts++;
             document.LastError = error;
             document.NextAttemptAt = nextAttemptAt;
+            document.LockedUntil = null;
+            document.LockOwner = null;
         },
         cancellationToken
     );
+
+    /// <summary>
+    ///     Marks a message as dead-lettered after exhausting its delivery attempts.
+    /// </summary>
+    /// <param name="id">The message identifier.</param>
+    /// <param name="error">The error message.</param>
+    /// <param name="deadLetteredAt">The UTC dead-letter timestamp.</param>
+    /// <param name="cancellationToken">A cancellation token.</param>
+    /// <returns>A task representing the operation.</returns>
+    public async Task MarkDeadLetteredAsync(
+        Guid id,
+        string error,
+        DateTime deadLetteredAt,
+        CancellationToken cancellationToken = default
+    ) => await UpdateMessageAsync(
+        id,
+        document =>
+        {
+            document.Attempts++;
+            document.LastError = error;
+            document.NextAttemptAt = null;
+            document.DeadLetteredAt = deadLetteredAt;
+            document.LockedUntil = null;
+            document.LockOwner = null;
+        },
+        cancellationToken
+    );
+
+    private static OutboxDocument CloneForClaim(OutboxDocument document, string lockOwner, DateTime lockedUntil) => new()
+    {
+        Id = document.Id,
+        MessageId = document.MessageId,
+        Type = document.Type,
+        Payload = document.Payload,
+        TenantId = document.TenantId,
+        UserId = document.UserId,
+        CorrelationId = document.CorrelationId,
+        IdempotencyKey = document.IdempotencyKey,
+        OccurredAt = document.OccurredAt,
+        ProcessedAt = document.ProcessedAt,
+        Attempts = document.Attempts,
+        LastError = document.LastError,
+        NextAttemptAt = document.NextAttemptAt,
+        LockedUntil = lockedUntil,
+        LockOwner = lockOwner,
+        DeadLetteredAt = document.DeadLetteredAt
+    };
+
+    private static OutboxMessage ToMessage(OutboxDocument document) => new()
+    {
+        Id = document.MessageId,
+        Type = document.Type,
+        Payload = document.Payload,
+        TenantId = document.TenantId,
+        UserId = document.UserId,
+        CorrelationId = document.CorrelationId,
+        IdempotencyKey = document.IdempotencyKey,
+        OccurredAt = document.OccurredAt,
+        ProcessedAt = document.ProcessedAt,
+        Attempts = document.Attempts,
+        LastError = document.LastError,
+        NextAttemptAt = document.NextAttemptAt,
+        LockedUntil = document.LockedUntil,
+        LockOwner = document.LockOwner,
+        DeadLetteredAt = document.DeadLetteredAt
+    };
 
     private async Task UpdateMessageAsync(
         Guid id,

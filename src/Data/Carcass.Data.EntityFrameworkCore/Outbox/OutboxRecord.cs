@@ -83,7 +83,22 @@ public sealed class OutboxRecord
     public string? LastError { get; set; }
 
     /// <summary>
-    ///     Gets or sets the next retry timestamp.
+    ///     Gets or sets the UTC timestamp when the next retry is allowed.
     /// </summary>
     public DateTime? NextAttemptAt { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the UTC timestamp when the current processing lease expires.
+    /// </summary>
+    public DateTime? LockedUntil { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the identifier of the processor that owns the current lease.
+    /// </summary>
+    public string? LockOwner { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the UTC timestamp when the message was dead-lettered.
+    /// </summary>
+    public DateTime? DeadLetteredAt { get; set; }
 }

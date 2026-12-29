@@ -79,6 +79,25 @@ public interface IMongoDbReadSession
     ) where TDocument : class, IIdentifiableDocument;
 
     /// <summary>
+    ///     Queries documents from the specified collection with database-side ordering and limiting.
+    /// </summary>
+    /// <param name="collectionName">The collection name.</param>
+    /// <param name="filter">The optional document filter.</param>
+    /// <param name="orderBy">The document property used for ordering.</param>
+    /// <param name="descending">Whether to order descending.</param>
+    /// <param name="limit">The optional maximum number of documents.</param>
+    /// <param name="cancellationToken">A cancellation token.</param>
+    /// <returns>The matching documents.</returns>
+    Task<IList<TDocument>> QueryOrderedAsync<TDocument>(
+        string collectionName,
+        Expression<Func<TDocument, bool>>? filter,
+        Expression<Func<TDocument, object>> orderBy,
+        bool descending = false,
+        int? limit = null,
+        CancellationToken cancellationToken = default
+    ) where TDocument : class, IIdentifiableDocument;
+
+    /// <summary>
     ///     Counts documents in the specified collection matching the filter.
     /// </summary>
     Task<long> CountAsync<TDocument>(

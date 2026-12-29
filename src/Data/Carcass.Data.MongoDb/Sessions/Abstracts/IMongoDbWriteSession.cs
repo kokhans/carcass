@@ -20,6 +20,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Linq.Expressions;
 using Carcass.Data.MongoDb.Entities.Abstracts;
 using MongoDB.Bson;
 using MongoDB.Driver;
@@ -60,6 +61,21 @@ public interface IMongoDbWriteSession
     /// </summary>
     Task UpdateAsync<TDocument>(TDocument document, CancellationToken cancellationToken = default)
         where TDocument : class, IIdentifiableDocument;
+
+    /// <summary>
+    ///     Replaces a document only when it matches the specified filter.
+    /// </summary>
+    /// <param name="collectionName">The collection name.</param>
+    /// <param name="filter">The conditional filter that must match.</param>
+    /// <param name="document">The replacement document.</param>
+    /// <param name="cancellationToken">A cancellation token.</param>
+    /// <returns><c>true</c> when a matching document was replaced; otherwise, false.</returns>
+    Task<bool> TryReplaceAsync<TDocument>(
+        string collectionName,
+        Expression<Func<TDocument, bool>> filter,
+        TDocument document,
+        CancellationToken cancellationToken = default
+    ) where TDocument : class, IIdentifiableDocument;
 
     /// <summary>
     ///     Deletes a document from the specified collection using its string identifier.

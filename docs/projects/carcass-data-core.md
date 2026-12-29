@@ -155,17 +155,19 @@ services.AddCarcassTenantDataOptionsProvider(tenantId => TenantDataOptions.Creat
 - `Id`, `Type`, `Payload`
 - `TenantId`, `UserId`, `CorrelationId`
 - `IdempotencyKey`
-- `OccurredAt`, `ProcessedAt`
+- `OccurredAt`, `ProcessedAt`, `LockedUntil`, `LockOwner`, `DeadLetteredAt`
 - `Attempts`, `LastError`, `NextAttemptAt`
 
 `IOutboxStore`:
 
 - `AddAsync`
 - `GetPendingAsync`
+- `ClaimPendingAsync`
 - `MarkProcessedAsync`
 - `MarkFailedAsync`
+- `MarkDeadLetteredAsync`
 
-`OutboxProcessor.ProcessBatchAsync` reads pending messages, invokes a handler, marks success, schedules retry on failure, emits metrics, and records activity statuses.
+`OutboxProcessingOptions` configures `MaxAttempts`, `LockDuration`, and `RetryDelay`. `OutboxProcessor.ProcessBatchAsync` claims pending messages with a unique lease owner, invokes a handler, marks success, schedules retry on failure, dead-letters messages that exhaust `MaxAttempts`, emits metrics, and records activity statuses.
 
 `InMemoryOutboxStore` and `InMemoryInboxStore` are thread-safe and process-local.
 

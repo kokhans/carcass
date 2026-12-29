@@ -139,6 +139,29 @@ internal sealed class InMemoryMongoSession : IMongoDbSession
     ) where TDocument : class, IIdentifiableDocument =>
         QueryAsync(typeof(TDocument).Name, filter, cancellationToken);
 
+    public Task<IList<TDocument>> QueryOrderedAsync<TDocument>(
+        string collectionName,
+        Expression<Func<TDocument, bool>>? filter,
+        Expression<Func<TDocument, object>> orderBy,
+        bool descending = false,
+        int? limit = null,
+        CancellationToken cancellationToken = default
+    ) where TDocument : class, IIdentifiableDocument
+    {
+        IEnumerable<TDocument> query = GetObjects<TDocument>(collectionName).Cast<TDocument>();
+        if (filter is not null)
+            query = query.Where(filter.Compile());
+
+        Func<TDocument, object> selector = orderBy.Compile();
+        IEnumerable<TDocument> ordered = descending
+            ? query.OrderByDescending(selector, Comparer<object>.Default)
+            : query.OrderBy(selector, Comparer<object>.Default);
+        if (limit.HasValue)
+            ordered = ordered.Take(limit.Value);
+
+        return Task.FromResult<IList<TDocument>>(ordered.ToList());
+    }
+
     public Task<long> CountAsync<TDocument>(
         string collectionName,
         Expression<Func<TDocument, bool>>? filter = null,
@@ -191,6 +214,23 @@ internal sealed class InMemoryMongoSession : IMongoDbSession
         CancellationToken cancellationToken = default
     ) where TDocument : class, IIdentifiableDocument =>
         UpdateAsync(typeof(TDocument).Name, document, cancellationToken);
+
+    public Task<bool> TryReplaceAsync<TDocument>(
+        string collectionName,
+        Expression<Func<TDocument, bool>> filter,
+        TDocument document,
+        CancellationToken cancellationToken = default
+    ) where TDocument : class, IIdentifiableDocument
+    {
+        List<object> list = GetObjects<TDocument>(collectionName);
+        Func<TDocument, bool> predicate = filter.Compile();
+        int index = list.FindIndex(item => item is TDocument existing && predicate(existing));
+        if (index < 0)
+            return Task.FromResult(false);
+
+        list[index] = document;
+        return Task.FromResult(true);
+    }
 
     public Task DeleteAsync<TDocument>(
         string collectionName,

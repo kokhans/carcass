@@ -28,18 +28,20 @@ using Carcass.Data.Core.Outbox.Abstracts;
 namespace Carcass.Data.Core.Outbox;
 
 /// <summary>
-///     Processes pending outbox messages with retry scheduling.
+///     Processes pending outbox messages with leasing, retry scheduling, and attempt limits.
 /// </summary>
 public sealed class OutboxProcessor(
     IOutboxStore outboxStore,
-    TimeProvider? timeProvider = null
+    TimeProvider? timeProvider = null,
+    OutboxProcessingOptions? options = null
 )
 {
     private readonly IOutboxStore _outboxStore = outboxStore ?? throw new ArgumentNullException(nameof(outboxStore));
     private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
+    private readonly OutboxProcessingOptions _options = options ?? new OutboxProcessingOptions();
 
     /// <summary>
-    ///     Processes a pending batch.
+    ///     Processes a claimed batch.
     /// </summary>
     /// <param name="batchSize">The maximum batch size.</param>
     /// <param name="handler">The message handler.</param>
@@ -56,12 +58,17 @@ public sealed class OutboxProcessor(
     {
         ArgumentVerifier.NotNull(handler);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchSize);
+        ValidateOptions();
 
         DateTime utcNow = _timeProvider.GetUtcNow().UtcDateTime;
+        string lockOwner = Guid.NewGuid().ToString("N");
         using Activity? batchActivity = CarcassDataTelemetry.ActivitySource.StartActivity("outbox.process-batch");
-        IReadOnlyList<OutboxMessage> messages = await _outboxStore.GetPendingAsync(
+        IReadOnlyList<OutboxMessage> messages = await _outboxStore.ClaimPendingAsync(
             batchSize,
             utcNow,
+            lockOwner,
+            _options.LockDuration,
+            _options.MaxAttempts,
             cancellationToken
         );
         CarcassDataTelemetry.OutboxBacklog.Record(messages.Count);
@@ -84,26 +91,35 @@ public sealed class OutboxProcessor(
             try
             {
                 await handler(message, cancellationToken);
-                await _outboxStore.MarkProcessedAsync(
-                    message.Id,
-                    _timeProvider.GetUtcNow().UtcDateTime,
-                    cancellationToken
-                );
-                CarcassDataTelemetry.OutboxProcessed.Add(1, tags);
-                messageActivity?.SetStatus(ActivityStatusCode.Ok);
-                processed++;
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 CarcassDataTelemetry.OutboxFailed.Add(1, tags);
-                CarcassDataTelemetry.OutboxRetryScheduled.Add(1, tags);
-                messageActivity?.SetStatus(ActivityStatusCode.Error, exception.Message);
-                await _outboxStore.MarkFailedAsync(
-                    message.Id,
-                    exception.Message,
-                    _timeProvider.GetUtcNow().UtcDateTime + (retryDelay ?? TimeSpan.FromSeconds(30)),
-                    cancellationToken
-                );
+                DateTime failedAt = _timeProvider.GetUtcNow().UtcDateTime;
+                if (message.Attempts + 1 >= _options.MaxAttempts)
+                {
+                    CarcassDataTelemetry.OutboxDeadLettered.Add(1, tags);
+                    messageActivity?.SetStatus(ActivityStatusCode.Error, exception.Message);
+                    await _outboxStore.MarkDeadLetteredAsync(
+                        message.Id,
+                        exception.Message,
+                        failedAt,
+                        cancellationToken
+                    );
+                }
+                else
+                {
+                    CarcassDataTelemetry.OutboxRetryScheduled.Add(1, tags);
+                    messageActivity?.SetStatus(ActivityStatusCode.Error, exception.Message);
+                    await _outboxStore.MarkFailedAsync(
+                        message.Id,
+                        exception.Message,
+                        failedAt + (retryDelay ?? _options.RetryDelay),
+                        cancellationToken
+                    );
+                }
+
+                continue;
             }
             finally
             {
@@ -112,8 +128,39 @@ public sealed class OutboxProcessor(
                     tags
                 );
             }
+
+            await _outboxStore.MarkProcessedAsync(
+                message.Id,
+                _timeProvider.GetUtcNow().UtcDateTime,
+                cancellationToken
+            );
+            CarcassDataTelemetry.OutboxProcessed.Add(1, tags);
+            messageActivity?.SetStatus(ActivityStatusCode.Ok);
+            processed++;
         }
 
         return processed;
+    }
+
+    private void ValidateOptions()
+    {
+        if (_options.MaxAttempts <= 0)
+            throw new ArgumentOutOfRangeException(
+                nameof(_options.MaxAttempts),
+                _options.MaxAttempts,
+                "The maximum attempt count must be positive."
+            );
+        if (_options.LockDuration <= TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(
+                nameof(_options.LockDuration),
+                _options.LockDuration,
+                "The lock duration must be positive."
+            );
+        if (_options.RetryDelay < TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(
+                nameof(_options.RetryDelay),
+                _options.RetryDelay,
+                "The retry delay cannot be negative."
+            );
     }
 }

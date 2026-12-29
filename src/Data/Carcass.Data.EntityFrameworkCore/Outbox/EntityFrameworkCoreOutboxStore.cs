@@ -76,12 +76,7 @@ public sealed class EntityFrameworkCoreOutboxStore<TDbContext> : IOutboxStore wh
         ArgumentVerifier.NotNull(message);
 
         DbSet<OutboxRecord> records = _dbContext.Set<OutboxRecord>();
-        bool duplicate = await records.AsNoTracking().AnyAsync(
-            record => record.Id == message.Id ||
-                      (message.IdempotencyKey != null && record.IdempotencyKey == message.IdempotencyKey),
-            cancellationToken
-        );
-        if (duplicate)
+        if (await HasDuplicateAsync(message, cancellationToken))
             return;
 
         message.TenantId ??= _tenantIdAccessor?.TryGetTenantId();
@@ -94,7 +89,22 @@ public sealed class EntityFrameworkCoreOutboxStore<TDbContext> : IOutboxStore wh
         }
         catch (DbUpdateException)
         {
-            _dbContext.Entry(records.Local.Single(record => record.Id == message.Id)).State = EntityState.Detached;
+            OutboxRecord? local = records.Local.FirstOrDefault(record => record.Id == message.Id);
+            if (local is not null)
+                _dbContext.Entry(local).State = EntityState.Detached;
+
+            bool duplicate = false;
+            try
+            {
+                duplicate = await HasDuplicateAsync(message, cancellationToken);
+            }
+            catch
+            {
+                // Preserve the original write failure when the duplicate check cannot run.
+            }
+
+            if (!duplicate)
+                throw;
         }
     }
 
@@ -114,29 +124,84 @@ public sealed class EntityFrameworkCoreOutboxStore<TDbContext> : IOutboxStore wh
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchSize);
 
-        return await _dbContext.Set<OutboxRecord>()
+        List<OutboxRecord> records = await _dbContext.Set<OutboxRecord>()
             .AsNoTracking()
             .Where(record => record.ProcessedAt == null &&
+                             record.DeadLetteredAt == null &&
                              (record.NextAttemptAt == null || record.NextAttemptAt <= utcNow))
             .OrderBy(record => record.OccurredAt)
             .Take(batchSize)
-            .Select(record => new OutboxMessage
-            {
-                Id = record.Id,
-                Type = record.Type,
-                Payload = record.Payload,
-                TenantId = record.TenantId,
-                UserId = record.UserId,
-                CorrelationId = record.CorrelationId,
-                IdempotencyKey = record.IdempotencyKey,
-                OccurredAt = record.OccurredAt,
-                ProcessedAt = record.ProcessedAt,
-                Attempts = record.Attempts,
-                LastError = record.LastError,
-                NextAttemptAt = record.NextAttemptAt
-            }
-            )
             .ToListAsync(cancellationToken);
+        return records.Select(ToMessage).ToArray();
+    }
+
+    /// <summary>
+    ///     Atomically claims pending messages for processing and leases them to the caller.
+    /// </summary>
+    /// <param name="batchSize">The maximum batch size.</param>
+    /// <param name="utcNow">The current UTC time.</param>
+    /// <param name="lockOwner">The unique processor identifier that receives the leases.</param>
+    /// <param name="lockDuration">How long each claimed message remains leased.</param>
+    /// <param name="maxAttempts">The maximum delivery attempts allowed before dead-lettering.</param>
+    /// <param name="cancellationToken">A cancellation token.</param>
+    /// <returns>The claimed messages.</returns>
+    public async Task<IReadOnlyList<OutboxMessage>> ClaimPendingAsync(
+        int batchSize,
+        DateTime utcNow,
+        string lockOwner,
+        TimeSpan lockDuration,
+        int maxAttempts,
+        CancellationToken cancellationToken = default
+    )
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchSize);
+        if (string.IsNullOrWhiteSpace(lockOwner))
+            throw new ArgumentException("Outbox lock owner cannot be empty.", nameof(lockOwner));
+        if (lockDuration <= TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(lockDuration), "Lock duration must be positive.");
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxAttempts);
+
+        DbSet<OutboxRecord> records = _dbContext.Set<OutboxRecord>();
+        List<OutboxRecord> candidates = await records
+            .AsNoTracking()
+            .Where(record => record.ProcessedAt == null &&
+                             record.DeadLetteredAt == null &&
+                             record.Attempts < maxAttempts &&
+                             (record.NextAttemptAt == null || record.NextAttemptAt <= utcNow) &&
+                             (record.LockedUntil == null || record.LockedUntil <= utcNow))
+            .OrderBy(record => record.OccurredAt)
+            .Take(batchSize)
+            .ToListAsync(cancellationToken);
+        if (candidates.Count == 0)
+            return [];
+
+        Guid[] candidateIds = candidates.Select(record => record.Id).ToArray();
+        DateTime lockedUntil = utcNow.Add(lockDuration);
+        int updated = await records
+            .Where(record => candidateIds.Contains(record.Id) &&
+                             record.ProcessedAt == null &&
+                             record.DeadLetteredAt == null &&
+                             record.Attempts < maxAttempts &&
+                             (record.NextAttemptAt == null || record.NextAttemptAt <= utcNow) &&
+                             (record.LockedUntil == null || record.LockedUntil <= utcNow))
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(record => record.LockedUntil, lockedUntil)
+                    .SetProperty(record => record.LockOwner, lockOwner),
+                cancellationToken
+            );
+        if (updated == 0)
+            return [];
+
+        List<OutboxRecord> claimed = await records
+            .AsNoTracking()
+            .Where(record => candidateIds.Contains(record.Id) &&
+                             record.LockOwner == lockOwner &&
+                             record.LockedUntil == lockedUntil)
+            .OrderBy(record => record.OccurredAt)
+            .ToListAsync(cancellationToken);
+        return claimed.Select(ToMessage).ToArray();
     }
 
     /// <summary>
@@ -149,13 +214,16 @@ public sealed class EntityFrameworkCoreOutboxStore<TDbContext> : IOutboxStore wh
     public async Task MarkProcessedAsync(Guid id, DateTime processedAt, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        OutboxRecord? record = await _dbContext.Set<OutboxRecord>().FindAsync([id], cancellationToken);
-        if (record is null)
-            return;
-
-        record.ProcessedAt = processedAt;
-        record.LastError = null;
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await _dbContext.Set<OutboxRecord>()
+            .Where(record => record.Id == id)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(record => record.ProcessedAt, processedAt)
+                    .SetProperty(record => record.LastError, (string?) null)
+                    .SetProperty(record => record.LockedUntil, (DateTime?) null)
+                    .SetProperty(record => record.LockOwner, (string?) null),
+                cancellationToken
+            );
     }
 
     /// <summary>
@@ -174,15 +242,74 @@ public sealed class EntityFrameworkCoreOutboxStore<TDbContext> : IOutboxStore wh
     )
     {
         cancellationToken.ThrowIfCancellationRequested();
-        OutboxRecord? record = await _dbContext.Set<OutboxRecord>().FindAsync([id], cancellationToken);
-        if (record is null)
-            return;
-
-        record.Attempts++;
-        record.LastError = error;
-        record.NextAttemptAt = nextAttemptAt;
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await _dbContext.Set<OutboxRecord>()
+            .Where(record => record.Id == id)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(record => record.Attempts, record => record.Attempts + 1)
+                    .SetProperty(record => record.LastError, error)
+                    .SetProperty(record => record.NextAttemptAt, nextAttemptAt)
+                    .SetProperty(record => record.LockedUntil, (DateTime?) null)
+                    .SetProperty(record => record.LockOwner, (string?) null),
+                cancellationToken
+            );
     }
+
+    /// <summary>
+    ///     Marks a message as dead-lettered after exhausting its delivery attempts.
+    /// </summary>
+    /// <param name="id">The message identifier.</param>
+    /// <param name="error">The error message.</param>
+    /// <param name="deadLetteredAt">The UTC dead-letter timestamp.</param>
+    /// <param name="cancellationToken">A cancellation token.</param>
+    /// <returns>A task representing the operation.</returns>
+    public async Task MarkDeadLetteredAsync(
+        Guid id,
+        string error,
+        DateTime deadLetteredAt,
+        CancellationToken cancellationToken = default
+    )
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        await _dbContext.Set<OutboxRecord>()
+            .Where(record => record.Id == id)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(record => record.Attempts, record => record.Attempts + 1)
+                    .SetProperty(record => record.LastError, error)
+                    .SetProperty(record => record.NextAttemptAt, (DateTime?) null)
+                    .SetProperty(record => record.DeadLetteredAt, deadLetteredAt)
+                    .SetProperty(record => record.LockedUntil, (DateTime?) null)
+                    .SetProperty(record => record.LockOwner, (string?) null),
+                cancellationToken
+            );
+    }
+
+    private Task<bool> HasDuplicateAsync(OutboxMessage message, CancellationToken cancellationToken) =>
+        _dbContext.Set<OutboxRecord>().AsNoTracking().AnyAsync(
+            record => record.Id == message.Id ||
+                      (message.IdempotencyKey != null && record.IdempotencyKey == message.IdempotencyKey),
+            cancellationToken
+        );
+
+    private static OutboxMessage ToMessage(OutboxRecord record) => new()
+    {
+        Id = record.Id,
+        Type = record.Type,
+        Payload = record.Payload,
+        TenantId = record.TenantId,
+        UserId = record.UserId,
+        CorrelationId = record.CorrelationId,
+        IdempotencyKey = record.IdempotencyKey,
+        OccurredAt = record.OccurredAt,
+        ProcessedAt = record.ProcessedAt,
+        Attempts = record.Attempts,
+        LastError = record.LastError,
+        NextAttemptAt = record.NextAttemptAt,
+        LockedUntil = record.LockedUntil,
+        LockOwner = record.LockOwner,
+        DeadLetteredAt = record.DeadLetteredAt
+    };
 
     private static OutboxRecord ToRecord(OutboxMessage message) => new()
     {
@@ -197,6 +324,9 @@ public sealed class EntityFrameworkCoreOutboxStore<TDbContext> : IOutboxStore wh
         ProcessedAt = message.ProcessedAt,
         Attempts = message.Attempts,
         LastError = message.LastError,
-        NextAttemptAt = message.NextAttemptAt
+        NextAttemptAt = message.NextAttemptAt,
+        LockedUntil = message.LockedUntil,
+        LockOwner = message.LockOwner,
+        DeadLetteredAt = message.DeadLetteredAt
     };
 }

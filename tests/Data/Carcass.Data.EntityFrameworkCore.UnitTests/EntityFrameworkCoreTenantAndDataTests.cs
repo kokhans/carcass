@@ -157,6 +157,50 @@ public sealed class EntityFrameworkCoreTenantAndDataTests
     }
 
     [Fact]
+    public void GivenTenantContext_WhenUpdatingDetachedEntity_ThenShouldBlockCrossTenantAndAllowOwnTenant()
+    {
+        // Arrange
+        using SqliteConnection connection = CreateConnection();
+        using TenantTestDbContext tenantA = CreateTenantContext(connection, "tenant-a");
+        tenantA.Database.EnsureCreated();
+        TenantItem item = new() { Id = Guid.NewGuid(), Name = "original" };
+        tenantA.Items.Add(item);
+        tenantA.SaveChanges();
+        Guid itemId = item.Id;
+
+        // Act & Assert
+        using (TenantTestDbContext tenantB = CreateTenantContext(connection, "tenant-b"))
+        {
+            TenantItem detached = new()
+            {
+                Id = itemId,
+                Name = "hijacked",
+                TenantId = "tenant-a"
+            };
+            tenantB.Items.Update(detached);
+            Should.Throw<InvalidOperationException>(() => tenantB.SaveChanges());
+        }
+
+        using (TenantTestDbContext tenantAUpdate = CreateTenantContext(connection, "tenant-a"))
+        {
+            TenantItem detached = new()
+            {
+                Id = itemId,
+                Name = "updated",
+                TenantId = "tenant-a"
+            };
+            tenantAUpdate.Items.Update(detached);
+            tenantAUpdate.SaveChanges();
+        }
+
+        using (TenantTestDbContext verify = CreateTenantContext(connection, "tenant-a"))
+        {
+            TenantItem loaded = verify.Items.AsNoTracking().Single(entity => entity.Id == itemId);
+            loaded.Name.ShouldBe("updated");
+        }
+    }
+
+    [Fact]
     public void GivenAuditedTenantContext_WhenSavingSensitiveEntity_ThenShouldSetMetadataAndRedact()
     {
         // Arrange
@@ -350,6 +394,53 @@ public sealed class EntityFrameworkCoreTenantAndDataTests
     }
 
     [Fact]
+    public async Task GivenEventStore_WhenAccessingAcrossTenants_ThenShouldFilterStreamsAndRejectForeignEvents()
+    {
+        // Arrange
+        using SqliteConnection connection = CreateConnection();
+        using TenantTestDbContext contextA = CreateTenantContext(connection, "tenant-a");
+        contextA.Database.EnsureCreated();
+        EntityFrameworkCoreEventStore<TenantTestDbContext> storeA = new(
+            contextA,
+            new Testing.StaticTenantIdAccessor("tenant-a")
+        );
+        Guid aggregateId = Guid.NewGuid();
+        DateTime occurredAt = new(2026, 2, 3, 4, 5, 6, DateTimeKind.Utc);
+        await storeA.AppendEventsAsync(
+            "Order",
+            aggregateId,
+            -1,
+            [new StoredEvent { EventType = "orders.event", Payload = "payload", OccurredAt = occurredAt }]
+        );
+
+        using TenantTestDbContext contextB = CreateTenantContext(connection, "tenant-b");
+        EntityFrameworkCoreEventStore<TenantTestDbContext> storeB = new(contextB);
+
+        // Act
+        IReadOnlyList<StoredEvent> loaded = await storeB.LoadEventsAsync("Order", aggregateId);
+        InvalidOperationException exception = await Should.ThrowAsync<InvalidOperationException>(() =>
+            storeB.AppendEventsAsync(
+                "Order",
+                Guid.NewGuid(),
+                -1,
+                [
+                    new StoredEvent
+                    {
+                        TenantId = "tenant-a",
+                        EventType = "orders.event",
+                        Payload = "payload",
+                        OccurredAt = occurredAt
+                    }
+                ]
+            )
+        );
+
+        // Assert
+        loaded.ShouldBeEmpty();
+        exception.Message.ShouldContain("tenant-a");
+    }
+
+    [Fact]
     public async Task GivenEventStoreAndOutboxStore_WhenTransactionCommitsOrRollsBack_ThenShouldPersistAtomically()
     {
         // Arrange
@@ -523,6 +614,197 @@ public sealed class EntityFrameworkCoreTenantAndDataTests
         await session.RollbackTransactionAsync();
         context.ChangeTracker.Clear();
         context.Items.Count().ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task GivenOutboxStore_WhenNonDuplicateWriteFails_ThenShouldPropagate()
+    {
+        // Arrange
+        using SqliteConnection connection = CreateConnection();
+        using TenantTestDbContext context = CreateTenantContext(connection, "tenant-a");
+        context.Database.EnsureCreated();
+        await context.Database.ExecuteSqlRawAsync(
+            "CREATE TRIGGER fail_outbox_insert BEFORE INSERT ON carcass_outbox " +
+            "WHEN NEW.Payload = 'boom' BEGIN SELECT RAISE(ABORT, 'forced'); END;"
+        );
+        EntityFrameworkCoreOutboxStore<TenantTestDbContext> store = new(context);
+        OutboxMessage message = new()
+        {
+            Type = "test",
+            Payload = "boom",
+            OccurredAt = new DateTime(2026, 2, 3, 4, 5, 6, DateTimeKind.Utc)
+        };
+
+        // Act & Assert
+        await Should.ThrowAsync<DbUpdateException>(() => store.AddAsync(message));
+        (await store.GetPendingAsync(10, message.OccurredAt)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task GivenOutboxStore_WhenClaiming_ThenShouldLeaseOnceAndAllowExpiredReclaim()
+    {
+        // Arrange
+        using SqliteConnection connection = CreateConnection();
+        using TenantTestDbContext contextA = CreateTenantContext(connection, "tenant-a");
+        contextA.Database.EnsureCreated();
+        EntityFrameworkCoreOutboxStore<TenantTestDbContext> storeA = new(contextA);
+        DateTime occurredAt = new(2026, 2, 3, 4, 5, 6, DateTimeKind.Utc);
+        await storeA.AddAsync(new OutboxMessage { Type = "test", Payload = "payload", OccurredAt = occurredAt });
+        contextA.ChangeTracker.Clear();
+
+        // Act
+        IReadOnlyList<OutboxMessage> first = await storeA.ClaimPendingAsync(
+            10,
+            occurredAt,
+            "worker-a",
+            TimeSpan.FromMinutes(1),
+            5
+        );
+        using TenantTestDbContext contextB = CreateTenantContext(connection, "tenant-a");
+        EntityFrameworkCoreOutboxStore<TenantTestDbContext> storeB = new(contextB);
+        IReadOnlyList<OutboxMessage> concurrent = await storeB.ClaimPendingAsync(
+            10,
+            occurredAt,
+            "worker-b",
+            TimeSpan.FromMinutes(1),
+            5
+        );
+        IReadOnlyList<OutboxMessage> reclaimed = await storeB.ClaimPendingAsync(
+            10,
+            occurredAt.AddMinutes(2),
+            "worker-b",
+            TimeSpan.FromMinutes(1),
+            5
+        );
+
+        // Assert
+        first.ShouldHaveSingleItem().LockOwner.ShouldBe("worker-a");
+        concurrent.ShouldBeEmpty();
+        reclaimed.ShouldHaveSingleItem().LockOwner.ShouldBe("worker-b");
+    }
+
+    [Fact]
+    public async Task GivenOutboxStore_WhenClaimAndCompleteUseSameContext_ThenShouldClearLeaseFields()
+    {
+        // Arrange
+        using SqliteConnection connection = CreateConnection();
+        using TenantTestDbContext context = CreateTenantContext(connection, "tenant-a");
+        context.Database.EnsureCreated();
+        EntityFrameworkCoreOutboxStore<TenantTestDbContext> store = new(context);
+        DateTime occurredAt = new(2026, 2, 3, 4, 5, 6, DateTimeKind.Utc);
+        OutboxMessage message = new() { Type = "test", Payload = "payload", OccurredAt = occurredAt };
+        await store.AddAsync(message);
+
+        // Act
+        IReadOnlyList<OutboxMessage> claimed = await store.ClaimPendingAsync(
+            10,
+            occurredAt,
+            "worker-a",
+            TimeSpan.FromMinutes(1),
+            5
+        );
+        await store.MarkProcessedAsync(message.Id, occurredAt.AddMinutes(1));
+        context.ChangeTracker.Clear();
+        OutboxRecord record = context.Set<OutboxRecord>().AsNoTracking().Single();
+
+        // Assert
+        claimed.ShouldHaveSingleItem().LockOwner.ShouldBe("worker-a");
+        record.ProcessedAt.ShouldBe(occurredAt.AddMinutes(1));
+        record.LockedUntil.ShouldBeNull();
+        record.LockOwner.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task GivenOutboxProcessor_WhenAttemptsAreExhausted_ThenShouldDeadLetterMessage()
+    {
+        // Arrange
+        using SqliteConnection connection = CreateConnection();
+        using TenantTestDbContext context = CreateTenantContext(connection, "tenant-a");
+        context.Database.EnsureCreated();
+        EntityFrameworkCoreOutboxStore<TenantTestDbContext> store = new(context);
+        Testing.FixedTestTimeProvider timeProvider = new(new DateTimeOffset(2026, 2, 3, 4, 5, 6, TimeSpan.Zero));
+        await store.AddAsync(new OutboxMessage
+        {
+            Type = "test",
+            Payload = "fail",
+            OccurredAt = timeProvider.UtcNow.UtcDateTime
+        });
+        context.ChangeTracker.Clear();
+        OutboxProcessor processor = new(
+            store,
+            timeProvider,
+            new OutboxProcessingOptions { MaxAttempts = 1, LockDuration = TimeSpan.FromMinutes(1) }
+        );
+
+        // Act
+        int processed = await processor.ProcessBatchAsync(
+            10,
+            (_, _) => throw new InvalidOperationException("boom")
+        );
+        context.ChangeTracker.Clear();
+        OutboxRecord record = context.Set<OutboxRecord>().AsNoTracking().Single();
+
+        // Assert
+        processed.ShouldBe(0);
+        record.Attempts.ShouldBe(1);
+        record.DeadLetteredAt.ShouldNotBeNull();
+        record.ProcessedAt.ShouldBeNull();
+        record.LockedUntil.ShouldBeNull();
+        record.LockOwner.ShouldBeNull();
+        (await store.GetPendingAsync(10, timeProvider.UtcNow.UtcDateTime)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task GivenInboxStore_WhenNonDuplicateWriteFails_ThenShouldPropagate()
+    {
+        // Arrange
+        using SqliteConnection connection = CreateConnection();
+        using TenantTestDbContext context = CreateTenantContext(connection, "tenant-a");
+        context.Database.EnsureCreated();
+        await context.Database.ExecuteSqlRawAsync(
+            "CREATE TRIGGER fail_inbox_insert BEFORE INSERT ON carcass_inbox " +
+            "WHEN NEW.MessageId = 'fail-write' BEGIN SELECT RAISE(ABORT, 'forced'); END;"
+        );
+        EntityFrameworkCoreInboxStore<TenantTestDbContext> store = new(context);
+
+        // Act & Assert
+        await Should.ThrowAsync<DbUpdateException>(() =>
+            store.TryBeginProcessingAsync("fail-write", "tenant-a")
+        );
+    }
+
+    [Fact]
+    public async Task GivenInboxStore_WhenPreviousClaimExpires_ThenShouldReclaimUnprocessedMessage()
+    {
+        // Arrange
+        using SqliteConnection connection = CreateConnection();
+        using TenantTestDbContext contextA = CreateTenantContext(connection, "tenant-a");
+        contextA.Database.EnsureCreated();
+        Testing.FixedTestTimeProvider timeProvider = new(new DateTimeOffset(2026, 2, 3, 4, 5, 6, TimeSpan.Zero));
+        EntityFrameworkCoreInboxStore<TenantTestDbContext> storeA = new(
+            contextA,
+            timeProvider,
+            TimeSpan.FromMinutes(1)
+        );
+        (await storeA.TryBeginProcessingAsync("message-crash", "tenant-a")).ShouldBeTrue();
+        (await storeA.TryBeginProcessingAsync("message-crash", "tenant-a")).ShouldBeFalse();
+        contextA.ChangeTracker.Clear();
+
+        // Act
+        timeProvider.UtcNow = timeProvider.UtcNow.AddMinutes(2);
+        using TenantTestDbContext contextB = CreateTenantContext(connection, "tenant-a", timeProvider);
+        EntityFrameworkCoreInboxStore<TenantTestDbContext> storeB = new(
+            contextB,
+            timeProvider,
+            TimeSpan.FromMinutes(1)
+        );
+        bool reclaimed = await storeB.TryBeginProcessingAsync("message-crash", "tenant-a");
+        await storeB.MarkProcessedAsync("message-crash");
+        bool duplicate = await storeB.TryBeginProcessingAsync("message-crash", "tenant-a");
+
+        // Assert
+        reclaimed.ShouldBeTrue();
+        duplicate.ShouldBeFalse();
     }
 
     [Fact]

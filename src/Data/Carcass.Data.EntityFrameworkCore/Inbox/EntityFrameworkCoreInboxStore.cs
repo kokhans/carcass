@@ -33,20 +33,31 @@ namespace Carcass.Data.EntityFrameworkCore.Inbox;
 /// <typeparam name="TDbContext">The DbContext type.</typeparam>
 public sealed class EntityFrameworkCoreInboxStore<TDbContext> : IInboxStore where TDbContext : DbContext
 {
+    private static readonly TimeSpan DefaultClaimDuration = TimeSpan.FromMinutes(5);
     private readonly TDbContext _dbContext;
     private readonly TimeProvider _timeProvider;
+    private readonly TimeSpan _claimDuration;
 
     /// <summary>
     ///     Creates an Entity Framework Core inbox store.
     /// </summary>
     /// <param name="dbContext">The DbContext.</param>
     /// <param name="timeProvider">The optional time provider.</param>
-    public EntityFrameworkCoreInboxStore(TDbContext dbContext, TimeProvider? timeProvider = null)
+    /// <param name="claimDuration">The optional processing claim duration.</param>
+    public EntityFrameworkCoreInboxStore(
+        TDbContext dbContext,
+        TimeProvider? timeProvider = null,
+        TimeSpan? claimDuration = null
+    )
     {
         ArgumentVerifier.NotNull(dbContext);
+        TimeSpan resolvedClaimDuration = claimDuration ?? DefaultClaimDuration;
+        if (resolvedClaimDuration <= TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(claimDuration), "Claim duration must be positive.");
 
         _dbContext = dbContext;
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _claimDuration = resolvedClaimDuration;
     }
 
     /// <summary>
@@ -66,14 +77,47 @@ public sealed class EntityFrameworkCoreInboxStore<TDbContext> : IInboxStore wher
         if (string.IsNullOrWhiteSpace(messageId))
             throw new ArgumentException("Message identifier cannot be empty.", nameof(messageId));
 
+        DateTime utcNow = _timeProvider.GetUtcNow().UtcDateTime;
+        DateTime lockedUntil = utcNow.Add(_claimDuration);
         DbSet<InboxRecord> records = _dbContext.Set<InboxRecord>();
-        if (await records.AsNoTracking().AnyAsync(record => record.MessageId == messageId, cancellationToken))
+        InboxRecord? existing = await records
+            .AsNoTracking()
+            .SingleOrDefaultAsync(record => record.MessageId == messageId, cancellationToken);
+        if (existing is not null)
         {
-            CarcassDataTelemetry.InboxDuplicates.Add(1);
-            return false;
+            if (existing.ProcessedAt is not null || (existing.LockedUntil is not null && existing.LockedUntil > utcNow))
+            {
+                CarcassDataTelemetry.InboxDuplicates.Add(1);
+                return false;
+            }
+
+            int updated = await records
+                .Where(record => record.MessageId == messageId &&
+                                 record.ProcessedAt == null &&
+                                 (record.LockedUntil == null || record.LockedUntil <= utcNow))
+                .ExecuteUpdateAsync(
+                    setters => setters
+                        .SetProperty(record => record.TenantId, tenantId)
+                        .SetProperty(record => record.LockedUntil, lockedUntil),
+                    cancellationToken
+                );
+            if (updated == 0)
+            {
+                CarcassDataTelemetry.InboxDuplicates.Add(1);
+                return false;
+            }
+
+            return true;
         }
 
-        records.Add(new InboxRecord { MessageId = messageId, TenantId = tenantId });
+        records.Add(
+            new InboxRecord
+            {
+                MessageId = messageId,
+                TenantId = tenantId,
+                LockedUntil = lockedUntil
+            }
+        );
         try
         {
             await _dbContext.SaveChangesAsync(cancellationToken);
@@ -81,7 +125,26 @@ public sealed class EntityFrameworkCoreInboxStore<TDbContext> : IInboxStore wher
         }
         catch (DbUpdateException)
         {
-            _dbContext.Entry(records.Local.Single(record => record.MessageId == messageId)).State = EntityState.Detached;
+            InboxRecord? local = records.Local.FirstOrDefault(record => record.MessageId == messageId);
+            if (local is not null)
+                _dbContext.Entry(local).State = EntityState.Detached;
+
+            bool duplicate = false;
+            try
+            {
+                duplicate = await records.AsNoTracking().AnyAsync(
+                    record => record.MessageId == messageId,
+                    cancellationToken
+                );
+            }
+            catch
+            {
+                // Preserve the original write failure when the duplicate check cannot run.
+            }
+
+            if (!duplicate)
+                throw;
+
             CarcassDataTelemetry.InboxDuplicates.Add(1);
             return false;
         }
@@ -101,6 +164,7 @@ public sealed class EntityFrameworkCoreInboxStore<TDbContext> : IInboxStore wher
             return;
 
         record.ProcessedAt = _timeProvider.GetUtcNow().UtcDateTime;
+        record.LockedUntil = null;
         await _dbContext.SaveChangesAsync(cancellationToken);
         CarcassDataTelemetry.InboxProcessed.Add(1);
     }

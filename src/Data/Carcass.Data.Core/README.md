@@ -112,7 +112,8 @@ services.AddCarcassEventSourcedAggregateRepository();
 - `DomainEventUpgraderDispatcher` resolves upgraders from the current scope, applies multi-step chains, preserves event identity, and rejects cycles, chains longer than 64 steps, null results, and upgrader failures.
 - `IEventStore` provides optimistic concurrency through an expected stream version. `EventStreamConcurrencyException` exposes aggregate type, aggregate identifier, expected version, actual version, and an optional provider exception.
 - `EventSourcedAggregateRepository` saves aggregate events with complete metadata, loads events and optional snapshots, validates snapshot compatibility, and applies the configured `SnapshotPolicy`.
-- `OutboxProcessor` processes pending outbox messages in batches and schedules retry delays for failures with `OutboxMessage` metadata including tenant, user, correlation, idempotency key, attempts, last error, and next attempt time.
+- `OutboxProcessor` claims pending outbox messages with leases, schedules retry delays for failures, and dead-letters messages that exhaust `OutboxProcessingOptions.MaxAttempts`. `OutboxMessage` includes tenant, user, correlation, idempotency key, attempts, last error, next attempt time, lease, and dead-letter metadata.
+- `IOutboxStore` exposes read-only pending inspection through `GetPendingAsync`, atomic lease claiming through `ClaimPendingAsync`, and explicit dead-letter transitions through `MarkDeadLetteredAsync`.
 - `IInboxStore` provides idempotent message processing with `TryBeginProcessingAsync`, `MarkProcessedAsync`, and `MarkFailedAsync`.
 - `ISpecification<T>` and `Specification<T>` support filtering, includes, ordering, and pagination.
 
@@ -120,7 +121,7 @@ services.AddCarcassEventSourcedAggregateRepository();
 
 `OutboxHealthCheck` reports `Healthy`, `Degraded`, or `Unhealthy` from outbox reachability and backlog thresholds. The defaults are 100 pending messages for degraded and 1000 pending messages for unhealthy.
 
-`CarcassDataTelemetry` defines the shared `Carcass.Data` activity source and meter. Activities are `event-store.append`, `outbox.process-batch`, and `outbox.handle`. Metrics cover event append duration, event count, append failures, outbox handler duration, processed, failed, retries, backlog, inbox processed, and inbox duplicates. Tags are `carcass.aggregate_type`, `carcass.event_type`, `carcass.outbox_type`, `carcass.outcome`, `carcass.tenant_id`, and `carcass.correlation_id`.
+`CarcassDataTelemetry` defines the shared `Carcass.Data` activity source and meter. Activities are `event-store.append`, `outbox.process-batch`, and `outbox.handle`. Metrics cover event append duration, event count, append failures, outbox handler duration, processed, failed, retries, dead-lettered, backlog, inbox processed, and inbox duplicates. Tags are `carcass.aggregate_type`, `carcass.event_type`, `carcass.outbox_type`, `carcass.outcome`, `carcass.tenant_id`, and `carcass.correlation_id`.
 
 ## Limitations
 

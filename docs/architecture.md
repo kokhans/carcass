@@ -113,7 +113,7 @@ When validation or a handler fails, `ExceptionHandlingMiddleware` and `CarcassPr
 5. The repository serializes registered domain events and appends them to the event stream.
 6. The outbox store writes an integration message in the same transaction.
 7. The transaction commits or rolls back as one unit.
-8. `OutboxProcessor` delivers pending messages and records retries.
+8. `OutboxProcessor` claims pending messages with leases, records retries, and dead-letters messages that exhaust attempts.
 
 ## Read Flow
 

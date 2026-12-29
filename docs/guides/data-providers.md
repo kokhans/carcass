@@ -65,7 +65,7 @@ services.AddCarcassEntityFrameworkCoreInboxStore<OrdersDbContext>();
 - **Database per tenant:** `TenantDataOptions` selects the connection and database.
 - **Schema per tenant:** `TenantDataOptions.SchemaName` changes the default schema; migrations must run for each schema.
 
-`TenantIsolationInterceptor` assigns the current tenant on inserts, protects tenant values on updates, and blocks cross-tenant deletes. `TenantModelCacheKeyFactory` includes tenant options so schema-specific models are cached separately.
+`TenantIsolationInterceptor` assigns the current tenant on inserts, blocks tenant identifier changes, and rejects updates and deletes for entities outside the active tenant, including detached entities attached with `Update`. `TenantModelCacheKeyFactory` includes tenant options so schema-specific models are cached separately.
 
 ### Audit and Soft Delete
 
@@ -99,9 +99,9 @@ await session.ExecuteInTransactionAsync(
 - Primary key `(AggregateType, AggregateId, Version)` on `carcass_events`.
 - Unique index on `EventId`.
 - Unique index on `OutboxRecord.IdempotencyKey`.
-- Index on `(ProcessedAt, NextAttemptAt)` for pending outbox scans.
+- Index on `(ProcessedAt, DeadLetteredAt, NextAttemptAt)` and `LockedUntil` for pending outbox claims, plus `LockedUntil` on `carcass_inbox` for lease recovery.
 
-Standard history reads filter by aggregate type, aggregate identifier, and version, then order by version. They use the stream primary key and do not require a full table scan.
+Standard history reads filter by tenant, aggregate type, aggregate identifier, and version, then order by version. They use the stream primary key and do not require a full table scan.
 
 ### Health Checks
 
@@ -136,8 +136,8 @@ services.AddCarcassMongoDbTenantSessionFactory();
 
 `IMongoDbSession` combines:
 
-- `IMongoDbReadSession`: get by identifier, query, and count.
-- `IMongoDbWriteSession`: create, update, delete, and `EnsureIndexAsync`.
+- `IMongoDbReadSession`: get by identifier, query, ordered query with database-side sort and limit, and count.
+- `IMongoDbWriteSession`: create, update, conditional replacement through `TryReplaceAsync`, delete, and `EnsureIndexAsync`.
 - `IMongoDbTransactionSession`: transaction lifecycle and disposal.
 
 `MongoDbSession` is scoped by default. It forwards the active transaction handle to every operation, prepares audit fields on create and update, protects tenant identifiers, and applies document soft-delete and tenant filters.
@@ -153,7 +153,7 @@ Do not share a session across concurrent tenants or requests.
 
 ### Event Store and Indexes
 
-`MongoDbEventStore` persists complete event metadata and throws `EventStreamConcurrencyException` with aggregate type, aggregate identifier, expected version, and actual version.
+`MongoDbEventStore` persists complete event metadata, filters event queries by the active tenant, rejects events assigned to another tenant, and throws `EventStreamConcurrencyException` with aggregate type, aggregate identifier, expected version, and actual version.
 
 Create required indexes before relying on history reads:
 
@@ -175,7 +175,7 @@ The provider does not create these indexes automatically. Deploy them during sta
 
 ### Transactions
 
-MongoDB multi-document transactions require a replica set or sharded cluster. Use one `IMongoDbSession` for the aggregate repository and outbox store inside `ExecuteInTransactionAsync`. `MongoDbEventStore` and `MongoDbOutboxStore` use the same session and transaction handle.
+MongoDB multi-document transactions require a replica set or sharded cluster. Use one `IMongoDbSession` for the aggregate repository and outbox store inside `ExecuteInTransactionAsync`. `MongoDbEventStore` and `MongoDbOutboxStore` use the same session and transaction handle. Outbox pending queries sort and limit in MongoDB, outbox claims use conditional replacement leases, and inbox claims reclaim expired unprocessed records after a crash.
 
 ### Health Checks
 

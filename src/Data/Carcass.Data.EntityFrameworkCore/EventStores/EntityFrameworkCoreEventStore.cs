@@ -27,6 +27,7 @@ using Carcass.Core.Accessors.UserId.Abstracts;
 using Carcass.Data.Core.EventSourcing.EventStores;
 using Carcass.Data.Core.EventSourcing.EventStores.Abstracts;
 using Carcass.Data.Core.EventSourcing.Events;
+using Carcass.Data.EntityFrameworkCore.Tenancy;
 using Microsoft.EntityFrameworkCore;
 
 namespace Carcass.Data.EntityFrameworkCore.EventStores;
@@ -94,10 +95,17 @@ public sealed class EntityFrameworkCoreEventStore<TDbContext> : IEventStore wher
         if (events.Count == 0)
             return expectedVersion;
 
+        (bool isTenantScoped, string? tenantId) = GetTenantScope();
         DbSet<EventRecord> eventRecords = _dbContext.Set<EventRecord>();
-        long? currentVersion = await eventRecords
-            .Where(record => record.AggregateType == aggregateType && record.AggregateId == aggregateId)
-            .MaxAsync(record => (long?) record.Version, cancellationToken);
+        IQueryable<EventRecord> streamRecords = ApplyTenantFilter(
+            eventRecords.Where(record => record.AggregateType == aggregateType && record.AggregateId == aggregateId),
+            isTenantScoped,
+            tenantId
+        );
+        long? currentVersion = await streamRecords.MaxAsync(
+            record => (long?) record.Version,
+            cancellationToken
+        );
         if ((currentVersion ?? -1) != expectedVersion)
             throw new EventStreamConcurrencyException(
                 aggregateType,
@@ -106,7 +114,6 @@ public sealed class EntityFrameworkCoreEventStore<TDbContext> : IEventStore wher
                 currentVersion ?? -1
             );
 
-        string? tenantId = _tenantIdAccessor?.TryGetTenantId();
         string? userId = _userIdAccessor?.TryGetUserId();
         string? correlationId = _correlationIdAccessor?.TryGetCorrelationId();
         long version = expectedVersion;
@@ -116,7 +123,16 @@ public sealed class EntityFrameworkCoreEventStore<TDbContext> : IEventStore wher
             storedEvent.AggregateType = aggregateType;
             storedEvent.AggregateId = aggregateId;
             storedEvent.Version = version;
-            storedEvent.TenantId ??= tenantId;
+            if (isTenantScoped)
+            {
+                if (storedEvent.TenantId is not null &&
+                    !string.Equals(storedEvent.TenantId, tenantId, StringComparison.Ordinal))
+                    throw new InvalidOperationException(
+                        $"Cannot append event for tenant '{storedEvent.TenantId}' while tenant '{tenantId}' is active."
+                    );
+                storedEvent.TenantId = tenantId;
+            }
+
             storedEvent.UserId ??= userId;
             storedEvent.CorrelationId ??= correlationId;
             if (storedEvent.OccurredAt == default)
@@ -147,10 +163,17 @@ public sealed class EntityFrameworkCoreEventStore<TDbContext> : IEventStore wher
             long? actualVersion = null;
             try
             {
-                actualVersion = await eventRecords
-                    .AsNoTracking()
-                    .Where(record => record.AggregateType == aggregateType && record.AggregateId == aggregateId)
-                    .MaxAsync(record => (long?) record.Version, cancellationToken);
+                IQueryable<EventRecord> conflictRecords = ApplyTenantFilter(
+                    eventRecords
+                        .AsNoTracking()
+                        .Where(record => record.AggregateType == aggregateType && record.AggregateId == aggregateId),
+                    isTenantScoped,
+                    tenantId
+                );
+                actualVersion = await conflictRecords.MaxAsync(
+                    record => (long?) record.Version,
+                    cancellationToken
+                );
             }
             catch
             {
@@ -186,13 +209,17 @@ public sealed class EntityFrameworkCoreEventStore<TDbContext> : IEventStore wher
     {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentVerifier.NotNull(aggregateType);
-        ArgumentVerifier.NotDefault(aggregateId);
-
-        return await _dbContext.Set<EventRecord>()
-            .AsNoTracking()
-            .Where(record => record.AggregateType == aggregateType &&
-                             record.AggregateId == aggregateId &&
-                             record.Version >= fromVersion)
+        (bool isTenantScoped, string? tenantId) = GetTenantScope();
+        IQueryable<EventRecord> query = ApplyTenantFilter(
+            _dbContext.Set<EventRecord>()
+                .AsNoTracking()
+                .Where(record => record.AggregateType == aggregateType &&
+                                 record.AggregateId == aggregateId &&
+                                 record.Version >= fromVersion),
+            isTenantScoped,
+            tenantId
+        );
+        return await query
             .OrderBy(record => record.Version)
             .Select(record => new StoredEvent
             {
@@ -210,4 +237,20 @@ public sealed class EntityFrameworkCoreEventStore<TDbContext> : IEventStore wher
             )
             .ToListAsync(cancellationToken);
     }
+
+    private (bool IsScoped, string? TenantId) GetTenantScope()
+    {
+        if (_tenantIdAccessor is not null)
+            return (true, _tenantIdAccessor.TryGetTenantId());
+        if (_dbContext is ITenantDbContext tenantDbContext &&
+            !string.IsNullOrWhiteSpace(tenantDbContext.CurrentTenantId))
+            return (true, tenantDbContext.CurrentTenantId);
+        return (false, null);
+    }
+
+    private static IQueryable<EventRecord> ApplyTenantFilter(
+        IQueryable<EventRecord> query,
+        bool isTenantScoped,
+        string? tenantId
+    ) => isTenantScoped ? query.Where(record => record.TenantId == tenantId) : query;
 }

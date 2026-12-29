@@ -198,6 +198,46 @@ public sealed class MongoDbEventSourcingTests
     }
 
     [Fact]
+    public async Task GivenMongoEventStore_WhenAccessingAcrossTenants_ThenShouldFilterStreamsAndRejectForeignEvents()
+    {
+        // Arrange
+        InMemoryMongoSession session = new();
+        MongoDbEventStore storeA = new(session, new Testing.StaticTenantIdAccessor("tenant-a"));
+        Guid aggregateId = Guid.NewGuid();
+        DateTime occurredAt = new(2026, 4, 5, 6, 7, 8, DateTimeKind.Utc);
+        await storeA.AppendEventsAsync(
+            "Order",
+            aggregateId,
+            -1,
+            [new StoredEvent { EventType = "orders.event", Payload = "payload", OccurredAt = occurredAt }]
+        );
+        MongoDbEventStore storeB = new(session, new Testing.StaticTenantIdAccessor("tenant-b"));
+
+        // Act
+        IReadOnlyList<StoredEvent> loaded = await storeB.LoadEventsAsync("Order", aggregateId);
+        InvalidOperationException exception = await Should.ThrowAsync<InvalidOperationException>(() =>
+            storeB.AppendEventsAsync(
+                "Order",
+                Guid.NewGuid(),
+                -1,
+                [
+                    new StoredEvent
+                    {
+                        TenantId = "tenant-a",
+                        EventType = "orders.event",
+                        Payload = "payload",
+                        OccurredAt = occurredAt
+                    }
+                ]
+            )
+        );
+
+        // Assert
+        loaded.ShouldBeEmpty();
+        exception.Message.ShouldContain("tenant-a");
+    }
+
+    [Fact]
     public async Task GivenMongoDbStorage_WhenHealthChecked_ThenShouldReportReachableOrUnhealthy()
     {
         IMongoDatabase database = Substitute.For<IMongoDatabase>();

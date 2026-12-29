@@ -25,6 +25,7 @@ using Carcass.Data.Core.Entities.Abstracts;
 using Carcass.Data.MongoDb.Entities.Abstracts;
 using Carcass.Data.MongoDb.Sessions;
 using MongoDB.Bson;
+using MongoDB.Bson.Serialization;
 using MongoDB.Driver;
 using NSubstitute;
 using Shouldly;
@@ -121,6 +122,87 @@ public sealed class MongoDbSessionBehaviorTests
             Arg.Any<FindOptions<TestDocument, TestDocument>>(),
             Arg.Any<CancellationToken>()
         );
+    }
+
+    [Fact]
+    public async Task GivenOrderedQuery_WhenExecuting_ThenShouldPassSortAndLimitToDatabase()
+    {
+        // Arrange
+        FindOptions<TestDocument, TestDocument>? capturedOptions = null;
+        IAsyncCursor<TestDocument> cursor = Substitute.For<IAsyncCursor<TestDocument>>();
+        int moveNextCalls = 0;
+        cursor.MoveNextAsync(Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult(Interlocked.Increment(ref moveNextCalls) == 1));
+        cursor.Current.Returns([new TestDocument { Id = ObjectId.GenerateNewId(), Name = "alpha" }]);
+
+        IMongoCollection<TestDocument> collection = Substitute.For<IMongoCollection<TestDocument>>();
+        collection.FindAsync(
+                Arg.Any<FilterDefinition<TestDocument>>(),
+                Arg.Do<FindOptions<TestDocument, TestDocument>>(options => capturedOptions = options),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Task.FromResult(cursor));
+        IMongoDatabase database = CreateDatabase(collection);
+        using MongoDbSession session = CreateSession(database);
+
+        // Act
+        IList<TestDocument> documents = await session.QueryOrderedAsync<TestDocument>(
+            "tests",
+            document => document.Name != null,
+            document => document.Name!,
+            descending: true,
+            limit: 7
+        );
+
+        // Assert
+        documents.Count.ShouldBe(1);
+        capturedOptions.ShouldNotBeNull();
+        capturedOptions.Limit.ShouldBe(7);
+        capturedOptions.Sort.ShouldNotBeNull();
+        BsonDocument sort = capturedOptions.Sort.Render(
+            new RenderArgs<TestDocument>(
+                BsonSerializer.SerializerRegistry.GetSerializer<TestDocument>(),
+                BsonSerializer.SerializerRegistry
+            )
+        );
+        sort.ToString().ShouldContain("Name");
+        sort.ToString().ShouldContain("-1");
+    }
+
+    [Fact]
+    public async Task GivenConditionalReplace_WhenNoDocumentMatches_ThenShouldReturnFalse()
+    {
+        // Arrange
+        FilterDefinition<TestDocument>? capturedFilter = null;
+        IMongoCollection<TestDocument> collection = Substitute.For<IMongoCollection<TestDocument>>();
+        collection.ReplaceOneAsync(
+                Arg.Do<FilterDefinition<TestDocument>>(filter => capturedFilter = filter),
+                Arg.Any<TestDocument>(),
+                Arg.Any<ReplaceOptions>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Task.FromResult<ReplaceOneResult>(new ReplaceOneResult.Acknowledged(0, 0, null)));
+        IMongoDatabase database = CreateDatabase(collection);
+        using MongoDbSession session = CreateSession(database);
+        ObjectId id = ObjectId.GenerateNewId();
+
+        // Act
+        bool replaced = await session.TryReplaceAsync<TestDocument>(
+            "tests",
+            document => document.Id == id && document.Name == "match",
+            new TestDocument { Id = id, Name = "next" }
+        );
+
+        // Assert
+        replaced.ShouldBeFalse();
+        capturedFilter.ShouldNotBeNull();
+        BsonDocument filter = capturedFilter.Render(
+            new RenderArgs<TestDocument>(
+                BsonSerializer.SerializerRegistry.GetSerializer<TestDocument>(),
+                BsonSerializer.SerializerRegistry
+            )
+        );
+        filter.ToString().ShouldContain("Name");
     }
 
     [Fact]

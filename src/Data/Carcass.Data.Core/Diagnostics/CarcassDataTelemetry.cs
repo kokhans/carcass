@@ -144,6 +144,15 @@ public static class CarcassDataTelemetry
     );
 
     /// <summary>
+    ///     Gets the dead-lettered outbox message counter.
+    /// </summary>
+    public static Counter<long> OutboxDeadLettered { get; } = Meter.CreateCounter<long>(
+        "carcass.data.outbox.dead_lettered",
+        "messages",
+        "Number of outbox messages dead-lettered after exhausting attempts."
+    );
+
+    /// <summary>
     ///     Gets the outbox pending batch size histogram.
     /// </summary>
     public static Histogram<int> OutboxBacklog { get; } = Meter.CreateHistogram<int>(

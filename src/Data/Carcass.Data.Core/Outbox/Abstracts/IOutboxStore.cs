@@ -49,6 +49,25 @@ public interface IOutboxStore
     );
 
     /// <summary>
+    ///     Atomically claims pending messages for processing and leases them to the caller.
+    /// </summary>
+    /// <param name="batchSize">The maximum batch size.</param>
+    /// <param name="utcNow">The current UTC time.</param>
+    /// <param name="lockOwner">The unique processor identifier that receives the leases.</param>
+    /// <param name="lockDuration">How long each claimed message remains leased.</param>
+    /// <param name="maxAttempts">The maximum delivery attempts allowed before dead-lettering.</param>
+    /// <param name="cancellationToken">A cancellation token.</param>
+    /// <returns>The claimed messages.</returns>
+    Task<IReadOnlyList<OutboxMessage>> ClaimPendingAsync(
+        int batchSize,
+        DateTime utcNow,
+        string lockOwner,
+        TimeSpan lockDuration,
+        int maxAttempts,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
     ///     Marks a message as processed.
     /// </summary>
     /// <param name="id">The message identifier.</param>
@@ -69,6 +88,21 @@ public interface IOutboxStore
         Guid id,
         string error,
         DateTime nextAttemptAt,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    ///     Marks a message as dead-lettered after exhausting its delivery attempts.
+    /// </summary>
+    /// <param name="id">The message identifier.</param>
+    /// <param name="error">The error message.</param>
+    /// <param name="deadLetteredAt">The UTC dead-letter timestamp.</param>
+    /// <param name="cancellationToken">A cancellation token.</param>
+    /// <returns>A task representing the operation.</returns>
+    Task MarkDeadLetteredAsync(
+        Guid id,
+        string error,
+        DateTime deadLetteredAt,
         CancellationToken cancellationToken = default
     );
 }

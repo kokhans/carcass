@@ -137,10 +137,10 @@ Loading restores the snapshot state, validates its aggregate key, schema version
 
 Use one scoped session when an event append and an outbox enqueue must commit or roll back together.
 
-- Entity Framework Core stores events and outbox records in the same `DbContext`; `EntityFrameworkCoreSession` wraps the shared connection transaction. `ApplyCarcassDataModel` configures the event stream primary key `(AggregateType, AggregateId, Version)`, a unique `EventId` index, and outbox indexes for `IdempotencyKey` and `(ProcessedAt, NextAttemptAt)`. Standard aggregate history reads use the event stream key and require no full scan.
+- Entity Framework Core stores events and outbox records in the same `DbContext`; `EntityFrameworkCoreSession` wraps the shared connection transaction. `ApplyCarcassDataModel` configures the event stream primary key `(AggregateType, AggregateId, Version)`, a unique `EventId` index, and outbox indexes for `IdempotencyKey`, `(ProcessedAt, DeadLetteredAt, NextAttemptAt)`, and `LockedUntil`. Standard aggregate history reads use the event stream key and require no full scan.
 - MongoDB uses a client session transaction and requires a replica set or sharded cluster. `MongoDbEventStore.EnsureIndexesAsync` creates the unique `(AggregateType, AggregateId, Version)` index `ux_carcass_events_stream_version` and the unique `EventId` index `ux_carcass_events_event_id`. Call `EnsureIndexesAsync` during application startup or deployment before enabling event history traffic; the provider does not create indexes automatically.
-- Standard history reads query by aggregate type, aggregate identifier, and minimum version ordered by version in both providers.
-- MongoDB stores an additional tenant filter in event queries when a tenant accessor is active.
+- Standard history reads query by tenant, aggregate type, aggregate identifier, and minimum version ordered by version in both providers.
+- Both providers filter event queries by the active tenant and reject events assigned to another tenant on append. Entity Framework Core uses the tenant accessor or context `CurrentTenantId`; MongoDB uses the tenant accessor.
 
 ## AOT and Trimming
 

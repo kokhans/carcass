@@ -121,7 +121,16 @@ public sealed class MongoDbEventStore : IEventStore
             foreach (StoredEvent storedEvent in events.OrderBy(item => item.Version))
             {
                 version++;
-                storedEvent.TenantId ??= tenantId;
+                if (_tenantIdAccessor is not null)
+                {
+                    if (storedEvent.TenantId is not null &&
+                        !string.Equals(storedEvent.TenantId, tenantId, StringComparison.Ordinal))
+                        throw new InvalidOperationException(
+                            $"Cannot append event for tenant '{storedEvent.TenantId}' while tenant '{tenantId}' is active."
+                        );
+                    storedEvent.TenantId = tenantId;
+                }
+
                 storedEvent.UserId ??= userId;
                 storedEvent.CorrelationId ??= correlationId;
                 if (storedEvent.OccurredAt == default)

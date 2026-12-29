@@ -78,7 +78,7 @@ services.AddCarcassEntityFrameworkCoreInboxStore<OrdersDbContext>();
 - Migrations and deployment run for each tenant schema.
 - `TenantModelCacheKeyFactory` keeps model caches separate per tenant options.
 
-`TenantIsolationInterceptor` assigns the current tenant on inserts, protects tenant identifiers on updates, and blocks cross-tenant deletes.
+`TenantIsolationInterceptor` assigns the current tenant on inserts, blocks tenant identifier changes, and rejects updates and deletes for entities outside the active tenant, including detached entities attached with `Update`.
 
 ## Audit and Soft Delete
 
@@ -126,11 +126,11 @@ await session.ExecuteInTransactionAsync(
 
 `EntityFrameworkCoreEventStore<TDbContext>`:
 
-- Reads the current maximum version for the aggregate stream.
+- Reads the current maximum version for the tenant-scoped aggregate stream.
 - Throws `EventStreamConcurrencyException` with aggregate type, aggregate identifier, expected version, actual version, and provider exception.
-- Enriches event metadata from accessors and `TimeProvider`.
+- Enriches event metadata from accessors and `TimeProvider`, rejects events assigned to another tenant, and applies tenant filters using the accessor or context `CurrentTenantId`.
 - Persists `EventRecord` rows with `EventId`, aggregate metadata, event name, payload, timestamp, tenant, user, and correlation.
-- Loads events by aggregate type, aggregate identifier, and minimum version ordered by version.
+- Loads tenant-scoped events by aggregate type, aggregate identifier, and minimum version ordered by version.
 
 `ApplyCarcassDataModel` configures:
 
@@ -152,18 +152,18 @@ Standard history reads use the primary key and do not require a full table scan.
 
 `EntityFrameworkCoreOutboxStore<TDbContext>`:
 
-- Stores `OutboxRecord` with payload, types, tenant, user, correlation, idempotency key, timestamps, attempts, last error, and next attempt.
-- Treats duplicate identifiers and idempotency keys idempotently.
-- Reads pending messages ordered by occurrence time.
-- Marks processed or failed messages and saves changes.
+- Stores `OutboxRecord` with payload, types, tenant, user, correlation, idempotency key, timestamps, attempts, last error, next attempt, lease, and dead-letter state.
+- Treats duplicate identifiers and idempotency keys idempotently only when the duplicate row exists after a failed write; other write failures propagate.
+- Claims pending messages atomically with leases ordered by occurrence time.
+- Reads pending messages for backlog inspection and marks processed, failed, or dead-lettered messages and saves changes.
 
-`EntityFrameworkCoreInboxStore<TDbContext>` stores processed message identifiers and duplicate detection state.
+`EntityFrameworkCoreInboxStore<TDbContext>` stores processed message identifiers, duplicate detection state, and processing leases. Expired unprocessed claims can be reclaimed after a crash, while non-duplicate write failures propagate.
 
 `ApplyCarcassDataModel` configures:
 
 - `carcass_outbox` with unique idempotency key index.
-- `carcass_outbox` processing index on `(ProcessedAt, NextAttemptAt)`.
-- `carcass_inbox` keyed by message identifier.
+- `carcass_outbox` processing index on `(ProcessedAt, DeadLetteredAt, NextAttemptAt)` and a `LockedUntil` index.
+- `carcass_inbox` keyed by message identifier with a `LockedUntil` index.
 
 ## Model Builder Extensions
 
@@ -188,11 +188,11 @@ services.AddHealthChecks()
 
 ## Testing
 
-The repository uses SQLite in-memory connections with `Microsoft.EntityFrameworkCore.Sqlite`. The EF Core InMemory provider is not referenced. Tests cover tenant filters, audit redaction, soft delete, event metadata, snapshots, concurrency conflicts, outbox retries, inbox duplicates, health checks, and model indexes.
+The repository uses SQLite in-memory connections with `Microsoft.EntityFrameworkCore.Sqlite`. The EF Core InMemory provider is not referenced. Tests cover tenant filters, detached cross-tenant updates, event metadata and tenant isolation, snapshots, concurrency conflicts, outbox retries, leases, dead-lettering, non-duplicate write failures, inbox duplicates, expired claim recovery, health checks, and model indexes.
 
 ## Limits and Checklist
 
-- Applications own migrations and model configuration.
+- Applications own migrations and model configuration, including outbox lease and dead-letter fields and inbox lease fields.
 - Production database providers must be configured by the application.
 - Do not use the same tenant-scoped context for cross-tenant administrative work.
 - Add tenant-aware indexes for application tables.

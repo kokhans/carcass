@@ -59,6 +59,7 @@ Metrics:
 - `carcass.data.outbox.processed`
 - `carcass.data.outbox.failed`
 - `carcass.data.outbox.retries`
+- `carcass.data.outbox.dead_lettered`
 - `carcass.data.outbox.backlog`
 - `carcass.data.inbox.processed`
 - `carcass.data.inbox.duplicates`

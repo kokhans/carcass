@@ -25,6 +25,7 @@ using Carcass.Data.Core.Diagnostics;
 using Carcass.Data.Core.Inbox.Abstracts;
 using Carcass.Data.MongoDb.Sessions.Abstracts;
 using MongoDB.Bson;
+using MongoDB.Driver;
 
 namespace Carcass.Data.MongoDb.Inbox;
 
@@ -34,20 +35,31 @@ namespace Carcass.Data.MongoDb.Inbox;
 public sealed class MongoDbInboxStore : IInboxStore
 {
     private const string CollectionName = "carcass_inbox";
+    private static readonly TimeSpan DefaultClaimDuration = TimeSpan.FromMinutes(5);
     private readonly IMongoDbSession _mongoDbSession;
     private readonly TimeProvider _timeProvider;
+    private readonly TimeSpan _claimDuration;
 
     /// <summary>
     ///     Creates a MongoDB inbox store.
     /// </summary>
     /// <param name="mongoDbSession">The MongoDB session.</param>
     /// <param name="timeProvider">The optional time provider.</param>
-    public MongoDbInboxStore(IMongoDbSession mongoDbSession, TimeProvider? timeProvider = null)
+    /// <param name="claimDuration">The optional processing claim duration.</param>
+    public MongoDbInboxStore(
+        IMongoDbSession mongoDbSession,
+        TimeProvider? timeProvider = null,
+        TimeSpan? claimDuration = null
+    )
     {
         ArgumentVerifier.NotNull(mongoDbSession);
+        TimeSpan resolvedClaimDuration = claimDuration ?? DefaultClaimDuration;
+        if (resolvedClaimDuration <= TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(claimDuration), "Claim duration must be positive.");
 
         _mongoDbSession = mongoDbSession;
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _claimDuration = resolvedClaimDuration;
     }
 
     /// <summary>
@@ -67,24 +79,60 @@ public sealed class MongoDbInboxStore : IInboxStore
         if (string.IsNullOrWhiteSpace(messageId))
             throw new ArgumentException("Message identifier cannot be empty.", nameof(messageId));
 
+        DateTime utcNow = _timeProvider.GetUtcNow().UtcDateTime;
+        DateTime lockedUntil = utcNow.Add(_claimDuration);
         IList<InboxDocument> existing = await QueryMessageAsync(messageId, cancellationToken);
         if (existing.Count > 0)
         {
+            if (existing.Any(document => document.ProcessedAt is not null) ||
+                existing.Any(document => document.LockedUntil is not null && document.LockedUntil > utcNow))
+            {
+                CarcassDataTelemetry.InboxDuplicates.Add(1);
+                return false;
+            }
+
+            InboxDocument document = existing[0];
+            InboxDocument claimed = CloneForClaim(document, tenantId, lockedUntil);
+            bool replaced = await _mongoDbSession.TryReplaceAsync(
+                CollectionName,
+                candidate => candidate.Id == document.Id &&
+                             candidate.ProcessedAt == null &&
+                             (candidate.LockedUntil == null || candidate.LockedUntil <= utcNow),
+                claimed,
+                cancellationToken
+            );
+            if (!replaced)
+            {
+                CarcassDataTelemetry.InboxDuplicates.Add(1);
+                return false;
+            }
+
+            return true;
+        }
+
+        try
+        {
+            await _mongoDbSession.CreateAsync(
+                CollectionName,
+                new InboxDocument
+                {
+                    Id = ObjectId.GenerateNewId(),
+                    MessageId = messageId,
+                    TenantId = tenantId,
+                    LockedUntil = lockedUntil
+                },
+                cancellationToken
+            );
+            return true;
+        }
+        catch (MongoWriteException exception) when (exception.WriteError?.Category == ServerErrorCategory.DuplicateKey)
+        {
+            IList<InboxDocument> concurrent = await QueryMessageAsync(messageId, cancellationToken);
+            if (concurrent.Count == 0)
+                throw;
             CarcassDataTelemetry.InboxDuplicates.Add(1);
             return false;
         }
-
-        await _mongoDbSession.CreateAsync(
-            CollectionName,
-            new InboxDocument
-            {
-                Id = ObjectId.GenerateNewId(),
-                MessageId = messageId,
-                TenantId = tenantId
-            },
-            cancellationToken
-        );
-        return true;
     }
 
     /// <summary>
@@ -102,6 +150,7 @@ public sealed class MongoDbInboxStore : IInboxStore
             return;
 
         document.ProcessedAt = _timeProvider.GetUtcNow().UtcDateTime;
+        document.LockedUntil = null;
         await _mongoDbSession.UpdateAsync(CollectionName, document, cancellationToken);
         CarcassDataTelemetry.InboxProcessed.Add(1);
     }
@@ -119,6 +168,15 @@ public sealed class MongoDbInboxStore : IInboxStore
         foreach (InboxDocument document in documents)
             await _mongoDbSession.DeleteAsync<InboxDocument>(CollectionName, document.Id, cancellationToken);
     }
+
+    private static InboxDocument CloneForClaim(InboxDocument document, string? tenantId, DateTime lockedUntil) => new()
+    {
+        Id = document.Id,
+        MessageId = document.MessageId,
+        TenantId = tenantId,
+        ProcessedAt = document.ProcessedAt,
+        LockedUntil = lockedUntil
+    };
 
     private Task<IList<InboxDocument>> QueryMessageAsync(string messageId, CancellationToken cancellationToken) =>
         _mongoDbSession.QueryAsync<InboxDocument>(

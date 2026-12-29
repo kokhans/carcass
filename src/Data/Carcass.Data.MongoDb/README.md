@@ -79,7 +79,7 @@ services.AddCarcassMongoDbTenantSessionFactory();
 ## Audit, Event Sourcing, Outbox, and Inbox
 
 - `MongoDbSessionOptions` carries `CollectionPrefix`, `TenantIdAccessor`, `UserIdAccessor`, and `TimeProvider`.
-- `MongoDbEventStore` stores event streams with optimistic concurrency, complete event metadata (`EventId`, aggregate type and identifier, version, timestamp, tenant, user, and correlation), and rich `EventStreamConcurrencyException` details.
+- `MongoDbEventStore` stores event streams with optimistic concurrency, filters event queries by the active tenant, rejects events assigned to another tenant, includes complete event metadata (`EventId`, aggregate type and identifier, version, timestamp, tenant, user, and correlation), and returns rich `EventStreamConcurrencyException` details.
 - `MongoDbEventStore.EnsureIndexesAsync` creates the unique `(AggregateType, AggregateId, Version)` index `ux_carcass_events_stream_version` and the unique `EventId` index `ux_carcass_events_event_id`. Call it during application startup or deployment before relying on event history reads.
 
 ```csharp
@@ -91,9 +91,9 @@ await eventStore.EnsureIndexesAsync(cancellationToken);
 ```
 
 - `MongoDbSnapshotRepository` and `MongoDbCheckpointRepository` store snapshots and checkpoints. The aggregate repository applies `SnapshotPolicy`, validates snapshot versions, and replays only the tail after a snapshot.
-- `MongoDbOutboxStore` persists outbox messages with tenant, user, correlation, idempotency, attempt, error, and next-attempt metadata.
-- `MongoDbInboxStore` provides idempotent message handling and duplicate metrics.
-- `IMongoDbSession` exposes `HasActiveTransaction`, `TransactionId`, `BeginTransactionAsync`, `CommitTransactionAsync`, `RollbackTransactionAsync`, and `EnsureIndexAsync` as the transaction and index boundary for MongoDB operations.
+- `MongoDbOutboxStore` persists outbox messages with tenant, user, correlation, idempotency, attempt, error, next-attempt, lease, and dead-letter metadata. Pending reads sort and limit in MongoDB, and claims use conditional replacement so concurrent workers cannot claim the same lease.
+- `MongoDbInboxStore` provides idempotent message handling, duplicate metrics, and processing leases that recover expired unprocessed claims after a crash while propagating non-duplicate write failures.
+- `IMongoDbSession` exposes `HasActiveTransaction`, `TransactionId`, `BeginTransactionAsync`, `CommitTransactionAsync`, `RollbackTransactionAsync`, `EnsureIndexAsync`, ordered queries through `QueryOrderedAsync`, and conditional replacement through `TryReplaceAsync` as the transaction and index boundary for MongoDB operations.
 - The MongoDB provider emits `Carcass.Data` activities and metrics through `CarcassDataTelemetry`.
 
 ## Health Checks
