@@ -20,11 +20,10 @@ dotnet add package Carcass.Multitenancy.Core
 dotnet add package Carcass.Multitenancy.AspNetCore
 dotnet add package Carcass.Data.Core
 dotnet add package Carcass.Data.EntityFrameworkCore
-dotnet add package Carcass.Data.MongoDb
 dotnet add package Carcass.SignalR
 ```
 
-Use [Package Selection](guides/package-selection.md) to choose the smallest set for an application shape. Do not install both data providers unless the application supports two persistence backends.
+Use [Package Selection](guides/package-selection.md) to choose the smallest set for an application shape.
 
 ## Minimal HTTP Application
 
@@ -144,21 +143,6 @@ builder.Services.AddCarcassEntityFrameworkCoreSnapshotRepository<OrdersDbContext
 builder.Services.AddCarcassEntityFrameworkCoreOutboxStore<OrdersDbContext>();
 builder.Services.AddCarcassEntityFrameworkCoreInboxStore<OrdersDbContext>();
 ```
-
-MongoDB:
-
-```csharp
-using Carcass.Data.MongoDb.Options;
-
-builder.Services.AddCarcassMongoDb(builder.Configuration);
-builder.Services.AddCarcassMongoDbSession();
-builder.Services.AddCarcassMongoDbEventStore();
-builder.Services.AddCarcassMongoDbSnapshotRepository();
-builder.Services.AddCarcassMongoDbOutboxStore();
-builder.Services.AddCarcassMongoDbInboxStore();
-```
-
-For MongoDB, call `MongoDbEventStore.EnsureIndexesAsync` during startup or deployment before relying on event history queries.
 
 ## Run the Samples
 

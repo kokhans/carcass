@@ -1,6 +1,6 @@
 ﻿# Testing
 
-Carcass tests use xUnit, Shouldly, and NSubstitute. Tests are deterministic, offline, and named with `Given..._When..._Then...` patterns. Provider integration tests use SQLite in-memory connections for EF Core and in-memory fakes for MongoDB.
+Carcass tests use xUnit, Shouldly, and NSubstitute. Tests are deterministic, offline, and named with `Given..._When..._Then...` patterns. Provider integration tests use SQLite in-memory connections for EF Core.
 
 ## Test Layers
 
@@ -9,7 +9,7 @@ Carcass tests use xUnit, Shouldly, and NSubstitute. Tests are deterministic, off
 | Domain        | Invariants, state transitions, equality, events        | Pure unit tests                                     |
 | Application   | Command and query handlers, validation, transactions   | Unit tests with fakes or provider integration tests |
 | Serialization | Event registry, source generation, upgraders           | Unit tests                                          |
-| Providers     | Event streams, snapshots, outbox, inbox, isolation     | Integration tests with SQLite or Mongo fakes        |
+| Providers     | Event streams, snapshots, outbox, inbox, isolation     | Integration tests with SQLite in-memory connections |
 | HTTP          | Validation, ProblemDetails, Result mapping, middleware | Request services tests or test host                 |
 | OpenAPI       | Document generation, schemas, failure responses        | Test server and document assertions                 |
 | Multitenancy  | Resolution strategies, scopes, options                 | Unit tests and middleware tests                     |
@@ -98,8 +98,6 @@ Provider tests cover:
 - Outbox retry and inbox duplicate handling.
 - Tenant isolation and soft delete behavior.
 - Query shapes and index-related behavior.
-
-MongoDB tests use in-memory fakes for the session and collection boundaries so tests remain offline. The fake session mutates backing lists so create, update, delete, and query behavior matches the session contract.
 
 ## HTTP Tests
 

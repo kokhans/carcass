@@ -8,7 +8,7 @@
 dotnet add package Carcass.Data.Core
 ```
 
-The package has no persistence provider dependency. Applications choose `Carcass.Data.EntityFrameworkCore` or `Carcass.Data.MongoDb`.
+The package has no persistence provider dependency. Applications use `Carcass.Data.EntityFrameworkCore` for Entity Framework Core persistence.
 
 ## Domain Primitives
 

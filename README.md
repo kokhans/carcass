@@ -6,14 +6,14 @@
 
 Carcass is a modular infrastructure framework for modern .NET applications. It provides reusable building blocks for domain modeling, event sourcing, persistence, HTTP APIs, multitenancy, observability, logging, metadata, and real-time messaging.
 
-Carcass targets .NET 11 and uses native .NET dependency injection, `System.Text.Json`, ASP.NET Core minimal APIs, Entity Framework Core, and MongoDB without adding a runtime framework or hidden dispatch layer.
+Carcass targets .NET 11 and uses native .NET dependency injection, `System.Text.Json`, ASP.NET Core minimal APIs, and Entity Framework Core without adding a runtime framework or hidden dispatch layer.
 
 ## Design Rules
 
 - **Building blocks only:** Packages solve one concern and compose through standard .NET hosting and dependency injection.
 - **No platform layer:** There is no module kernel, plugin loader, mediator, BDD runner, projection daemon, or stream identifier engine.
 - **Explicit behavior:** Handlers, transactions, event serialization, tenant resolution, and projection loops remain application code.
-- **Provider neutrality:** `Carcass.Data.Core` owns contracts; Entity Framework Core and MongoDB providers own storage details.
+- **Provider neutrality:** `Carcass.Data.Core` owns contracts; the Entity Framework Core provider owns storage details.
 - **Dependency discipline:** Core packages have no third-party runtime dependencies; provider packages keep SDK dependencies local.
 - **Final API surface:** Public members have XML documentation, duplicate extension methods are removed, and architecture guard tests enforce boundaries.
 
@@ -31,7 +31,6 @@ Carcass targets .NET 11 and uses native .NET dependency injection, `System.Text.
 | `Carcass.SignalR`                  | Typed hubs, publishers, envelopes, tenant targeting, connection tracking, validation, outbox dispatch, and metrics                                            |
 | `Carcass.Data.Core`                | Optional DDD primitives, sessions, tenant data options, audit, event sourcing, snapshots, outbox, inbox, specifications, health checks, and telemetry         |
 | `Carcass.Data.EntityFrameworkCore` | EF Core provider for tenant isolation, audit, soft delete, sessions, event sourcing, snapshots, checkpoints, outbox, inbox, indexes, and health checks        |
-| `Carcass.Data.MongoDb`             | MongoDB provider for tenancy, audit, soft delete, sessions, event sourcing, snapshots, checkpoints, outbox, inbox, indexes, and health checks                 |
 
 Detailed package documentation is in `docs/projects/`.
 

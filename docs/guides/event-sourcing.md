@@ -1,6 +1,6 @@
 ﻿# Event Sourcing Contracts and Operations
 
-Carcass event sourcing is provider-neutral and opt-in. `Carcass.Data.Core` defines aggregates, domain events, event stores, snapshots, checkpoints, upgraders, and the aggregate repository. `Carcass.Data.EntityFrameworkCore` and `Carcass.Data.MongoDb` implement persistence.
+Carcass event sourcing is provider-neutral and opt-in. `Carcass.Data.Core` defines aggregates, domain events, event stores, snapshots, checkpoints, upgraders, and the aggregate repository. `Carcass.Data.EntityFrameworkCore` implements persistence.
 
 ## Aggregate Events
 
@@ -131,16 +131,15 @@ Loading restores the snapshot state, validates its aggregate key, schema version
 
 ## Optimistic Concurrency
 
-`IEventStore.AppendEventsAsync` receives the expected stream version. A version conflict throws `EventStreamConcurrencyException` with `AggregateType`, `AggregateId`, `ExpectedVersion`, `ActualVersion`, and an optional provider exception. Both providers report deterministic conflict details.
+`IEventStore.AppendEventsAsync` receives the expected stream version. A version conflict throws `EventStreamConcurrencyException` with `AggregateType`, `AggregateId`, `ExpectedVersion`, `ActualVersion`, and an optional provider exception. The provider reports deterministic conflict details.
 
 ## Provider Transactions and Indexes
 
 Use one scoped session when an event append and an outbox enqueue must commit or roll back together.
 
 - Entity Framework Core stores events and outbox records in the same `DbContext`; `EntityFrameworkCoreSession` wraps the shared connection transaction. `ApplyCarcassDataModel` configures the event stream primary key `(AggregateType, AggregateId, Version)`, a unique `EventId` index, and outbox indexes for `IdempotencyKey`, `(ProcessedAt, DeadLetteredAt, NextAttemptAt)`, and `LockedUntil`. Standard aggregate history reads use the event stream key and require no full scan.
-- MongoDB uses a client session transaction and requires a replica set or sharded cluster. `MongoDbEventStore.EnsureIndexesAsync` creates the unique `(AggregateType, AggregateId, Version)` index `ux_carcass_events_stream_version` and the unique `EventId` index `ux_carcass_events_event_id`. Call `EnsureIndexesAsync` during application startup or deployment before enabling event history traffic; the provider does not create indexes automatically.
-- Standard history reads query by tenant, aggregate type, aggregate identifier, and minimum version ordered by version in both providers.
-- Both providers filter event queries by the active tenant and reject events assigned to another tenant on append. Entity Framework Core uses the tenant accessor or context `CurrentTenantId`; MongoDB uses the tenant accessor.
+- Standard history reads query by tenant, aggregate type, aggregate identifier, and minimum version ordered by version.
+- Entity Framework Core filters event queries by the active tenant and rejects events assigned to another tenant on append using the tenant accessor or context `CurrentTenantId`.
 
 ## AOT and Trimming
 
@@ -302,7 +301,7 @@ Supported history patterns:
 - Inspect stored event metadata for audit and integration diagnostics.
 - Build read models from application-owned projections.
 
-Entity Framework Core queries the `carcass_events` table by the `(AggregateType, AggregateId, Version)` primary key and orders by `Version`. MongoDB queries `carcass_events` by aggregate type and aggregate identifier, orders by `Version`, and uses the unique stream version index. Run `MongoDbEventStore.EnsureIndexesAsync` during deployment before production history reads.
+Entity Framework Core queries the `carcass_events` table by tenant, `(AggregateType, AggregateId, Version)` primary key, and orders by `Version`.
 
 The event store contract does not provide global event ordering, subscription cursors, or cross-stream queries. Applications that need those capabilities design a read model or use a separate integration mechanism.
 

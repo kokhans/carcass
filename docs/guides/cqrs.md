@@ -196,11 +196,11 @@ Query handlers should:
 
 Pick one owner for each transaction boundary:
 
-- **Handler-owned:** the handler injects `IEntityFrameworkCoreSession` or `IMongoDbSession` and wraps aggregate and outbox operations in `ExecuteInTransactionAsync`.
+- **Handler-owned:** the handler injects `IEntityFrameworkCoreSession` and wraps aggregate and outbox operations in `ExecuteInTransactionAsync`.
 - **Endpoint-owned:** the endpoint opens a transaction and calls an application service that performs all writes.
 - **Provider-neutral handler:** depend on `IAggregateRepository` and `IOutboxStore` and let a composition-root service supply the transaction session.
 
-Do not open nested transactions. Do not resolve a second `DbContext` or MongoDB session inside one transaction scope.
+Do not open nested transactions. Do not resolve a second `DbContext` inside one transaction scope.
 
 Example handler-owned transaction:
 
@@ -253,7 +253,7 @@ Do not wrap every command or query in `Result<T>`. Do not convert unexpected inf
 
 ## Read Models and Projections
 
-CQRS does not require event sourcing. A read handler can query a relational table, a MongoDB collection, or an in-memory model directly.
+CQRS does not require event sourcing. A read handler can query a relational table or an in-memory model directly.
 
 When using event sourcing:
 

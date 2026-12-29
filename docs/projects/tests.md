@@ -1,6 +1,6 @@
 ﻿# Tests
 
-The repository uses xUnit, Shouldly, and NSubstitute. Test projects mirror the source layout and run offline. Provider integration tests use SQLite in-memory connections or in-memory MongoDB fakes.
+The repository uses xUnit, Shouldly, and NSubstitute. Test projects mirror the source layout and run offline. Provider integration tests use SQLite in-memory connections.
 
 ## Test Projects
 
@@ -16,7 +16,6 @@ The repository uses xUnit, Shouldly, and NSubstitute. Test projects mirror the s
 | `tests/Carcass.Multitenancy.AspNetCore.UnitTests`  | Resolution strategies, middleware, strictness, request feature                                                       |
 | `tests/Carcass.Data.Core.UnitTests`                | Domain primitives, event sourcing registry/upgraders/snapshots/repository, outbox/inbox, telemetry, health, sessions |
 | `tests/Carcass.Data.EntityFrameworkCore.UnitTests` | Tenant isolation, audit, soft delete, event sourcing, outbox, inbox, health, model indexes, atomic transactions      |
-| `tests/Carcass.Data.MongoDb.UnitTests`             | Session behavior, tenant isolation, audit, event sourcing, snapshots, outbox, inbox, indexes, health                 |
 | `tests/Carcass.Sample.Orders.UnitTests`            | Domain behavior and SQLite end-to-end order flow                                                                     |
 | `tests/Carcass.Testing`                            | Shared test accessors and fakes, not packed                                                                          |
 
@@ -26,7 +25,6 @@ The repository uses xUnit, Shouldly, and NSubstitute. Test projects mirror the s
 
 - Allowed package prefixes only.
 - `Carcass.Core` has no Carcass project references.
-- EF Core and MongoDB providers do not reference each other.
 - HTTP, logging, and metadata do not reference `Carcass.Data.Core`.
 - Every source project has a sibling `README.md`.
 - Event sourcing source contains no `Type.GetType` or `AssemblyQualifiedName`.
@@ -53,8 +51,6 @@ public async Task GivenRepository_WhenStoreReportsConflict_ThenExceptionShouldEx
 ## Provider Integration Tests
 
 EF Core tests create a `SqliteConnection` with `Data Source=:memory:`, open it, register a `DbContext` with `UseSqlite(connection)`, call `EnsureCreatedAsync`, and execute the scenario. The connection stays open for the test lifetime.
-
-MongoDB tests use `InMemoryMongoSession` and fake collection/cursor behavior. The fake session shares backing lists so mutations and predicates behave like the real session for test scenarios.
 
 ## Test Rules
 

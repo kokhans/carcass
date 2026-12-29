@@ -14,7 +14,6 @@ Carcass packages are designed to be composed through `Microsoft.Extensions.Depen
 | `Carcass.Multitenancy.AspNetCore`  | ASP.NET Core strategies, middleware, request feature, and HTTP extensions                                                                       | `AddCarcassMultitenancyAspNetCore<TTenant>`, `UseCarcassMultitenancy<TTenant>`                                                                                                                                                                                                          |
 | `Carcass.Data.Core`                | Domain primitives, sessions, tenant data options, audit, event sourcing, snapshots, outbox, inbox, health checks, telemetry, and specifications | `AddCarcassTenantDataOptionsProvider`, `AddCarcassDomainEvent<TEvent>`, `AddCarcassEventSourcingDomainEvents`, `AddCarcassEventSourcedAggregateRepository`, `AddCarcassInMemoryOutboxStore`, `AddCarcassInMemoryInboxStore`                                                             |
 | `Carcass.Data.EntityFrameworkCore` | Entity Framework Core provider with tenant isolation, audit, event sourcing, snapshots, checkpoints, outbox, inbox, indexes, and health checks  | `AddCarcassEntityFrameworkCoreSession<TDbContext>`, `AddCarcassEntityFrameworkCoreEventStore<TDbContext>`, `AddCarcassEntityFrameworkCoreSnapshotRepository<TDbContext>`, `AddCarcassEntityFrameworkCoreOutboxStore<TDbContext>`, `AddCarcassEntityFrameworkCoreInboxStore<TDbContext>` |
-| `Carcass.Data.MongoDb`             | MongoDB provider with tenant isolation, audit, event sourcing, snapshots, checkpoints, outbox, inbox, index helpers, and health checks          | `AddCarcassMongoDb`, `AddCarcassMongoDbSession`, `AddCarcassMongoDbEventStore`, `AddCarcassMongoDbSnapshotRepository`, `AddCarcassMongoDbOutboxStore`, `AddCarcassMongoDbInboxStore`, `AddCarcassMongoDbTenantSessionFactory`                                                           |
 | `Carcass.OpenApi`                  | ASP.NET Core OpenAPI 3.2 documents, schemas, failure responses, transformers, and UI index                                                      | `AddCarcassOpenApi`, `UseCarcassOpenApi`, `UseCarcassOpenApiUi`                                                                                                                                                                                                                         |
 | `Carcass.SignalR`                  | Typed hubs, publishers, envelopes, tenant targeting, outbox dispatch, and metrics                                                               | `AddCarcassSignalR`, `AddCarcassSignalRTenant<TTenant>`, `AddCarcassSignalRPublisher<THub>`                                                                                                                                                                                             |
 
@@ -213,23 +212,6 @@ builder.UseCarcassAudit(useAuditEntry: true, JsonColumnType.Jsonb);
 
 `EntityFrameworkCoreDbContext<TDbContext>` applies tenant filters, tenant assignment, cross-tenant update and delete protection, soft delete, audit v2 metadata, and support entities. Configure tenant isolation with `UseCarcassTenantDataOptions` or `AddCarcassEntityFrameworkCoreTenantDbContextFactory<TDbContext>`. `ApplyCarcassDataModel` configures the event stream primary key `(AggregateType, AggregateId, Version)`, unique `EventId` indexes, and outbox and inbox lease indexes; standard aggregate history reads use the tenant-scoped stream key. Register `EntityFrameworkCoreStorageHealthCheck<TDbContext>` with `AddHealthChecks` for readiness checks.
 
-### MongoDB
-
-```csharp
-using Microsoft.Extensions.DependencyInjection;
-
-services.AddCarcassMongoDb(configuration);
-services.AddCarcassMongoDbSession();
-services.AddCarcassMongoDbEventStore();
-services.AddCarcassMongoDbSnapshotRepository();
-services.AddCarcassMongoDbCheckpointRepository();
-services.AddCarcassMongoDbOutboxStore();
-services.AddCarcassMongoDbInboxStore();
-services.AddCarcassMongoDbTenantSessionFactory();
-```
-
-`MongoDbSession` defaults to scoped lifetime, passes active transactions to every operation, applies soft-delete and tenant filters, supports ordered queries and conditional replacement for claims, and supports both `string` and `ObjectId` identifiers. Configure the connection string and database name in the `Carcass:MongoDb` configuration section. Call `MongoDbEventStore.EnsureIndexesAsync` during startup or deployment to create the unique stream version index and unique event identifier index. Register `MongoDbStorageHealthCheck` with `AddHealthChecks` for readiness checks.
-
 ### SignalR
 
 ```csharp
@@ -255,6 +237,5 @@ services.AddCarcassSignalRPublisher<OrdersHub>();
 - [Carcass.Multitenancy.AspNetCore](projects/carcass-multitenancy-aspnetcore.md)
 - [Carcass.Data.Core](projects/carcass-data-core.md)
 - [Carcass.Data.EntityFrameworkCore](projects/carcass-data-entityframeworkcore.md)
-- [Carcass.Data.MongoDb](projects/carcass-data-mongodb.md)
 - [Samples](projects/samples.md)
 - [Tests](projects/tests.md)

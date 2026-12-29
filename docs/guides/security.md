@@ -19,7 +19,7 @@ Do not treat claim helpers as an authorization policy engine. Enforce endpoint a
 
 - Validate every HTTP request model with `ValidateAsync` before invoking a handler.
 - Keep DataAnnotations on request models and validate domain invariants in domain methods.
-- Do not concatenate untrusted input into SQL, MongoDB filters, shell commands, markup, or URLs.
+- Do not concatenate untrusted input into SQL, shell commands, markup, or URLs.
 - Use parameterized queries and provider APIs.
 - Reject invalid tenant identifiers, correlation identifiers, and message metadata.
 - Keep request body size limits and JSON depth limits appropriate for the API.
@@ -30,7 +30,7 @@ Do not treat claim helpers as an authorization policy engine. Enforce endpoint a
 - Reject conflicting tenant sources when more than one strategy is active.
 - Validate that the tenant exists and is active.
 - Do not accept a tenant identifier from a command body when it can be derived from context.
-- Do not share a tenant-scoped `DbContext` or MongoDB session across tenant requests.
+- Do not share a tenant-scoped `DbContext` across tenant requests.
 - Use a separate administrative context and identity path for cross-tenant work.
 - Include tenant filters and indexes in query and schema reviews.
 

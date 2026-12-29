@@ -8,7 +8,7 @@
 dotnet add package Carcass.Core
 ```
 
-The package has no reference to ASP.NET Core, Entity Framework Core, MongoDB, or another Carcass package.
+The package has no reference to ASP.NET Core, Entity Framework Core, or another Carcass package.
 
 ## Registration
 

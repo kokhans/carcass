@@ -89,7 +89,7 @@ Carcass event stores provide append and load by aggregate type, aggregate identi
 - History reads return events for one stream in version order and support a minimum version for snapshot tail replay.
 - Projections and integrations use the transactional outbox and provider-specific application queries rather than a Carcass subscription engine.
 - Applications that need global streams or a broker own that design and its ordering guarantees outside Carcass event stores.
-- MongoDB transactions and indexes are deployment responsibilities beyond the Carcass core contract.
+- Provider-specific transactions, migrations, and indexes are deployment responsibilities beyond the Carcass core contract.
 
 ## Application Modules
 
@@ -106,7 +106,7 @@ Modules remain ordinary application projects or libraries. Carcass packages do n
 
 ## Persistence, Validation, and UI
 
-- Applications own EF Core migrations, MongoDB index deployment, connection strings, tenant data options, and schema changes.
+- Applications own EF Core migrations, connection strings, tenant data options, and schema changes.
 - `Carcass.Http` validates requests through .NET 11 validation services and DataAnnotations; applications may use another validation library in their own code.
 - `Carcass.OpenApi` generates documents and a document index UI. It does not bundle an interactive API explorer.
 - `Carcass.Metadata` and `Carcass.SignalR` do not provide durable metadata storage, connection backplanes, or hosted outbox bridges.

@@ -18,7 +18,6 @@
     <Project Path="src/Data/Carcass.Data.Core/Carcass.Data.Core.csproj" />
     <Project
       Path="src/Data/Carcass.Data.EntityFrameworkCore/Carcass.Data.EntityFrameworkCore.csproj" />
-    <Project Path="src/Data/Carcass.Data.MongoDb/Carcass.Data.MongoDb.csproj" />
   </Folder>
   <Folder Name="/src/Multitenancy/">
     <Project
@@ -39,7 +38,6 @@
     <Project Path="tests/Data/Carcass.Data.Core.UnitTests/Carcass.Data.Core.UnitTests.csproj" />
     <Project
       Path="tests/Data/Carcass.Data.EntityFrameworkCore.UnitTests/Carcass.Data.EntityFrameworkCore.UnitTests.csproj" />
-    <Project Path="tests/Data/Carcass.Data.MongoDb.UnitTests/Carcass.Data.MongoDb.UnitTests.csproj" />
   </Folder>
   <Folder Name="/tests/Multitenancy/">
     <Project

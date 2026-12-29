@@ -141,6 +141,6 @@ public sealed class NotifyCustomerHandler : INotificationHandler<OrderShipped>
 
 ## Limitations
 
-- `Carcass.Core` has no ASP.NET Core, Entity Framework Core, or MongoDB dependency.
+- `Carcass.Core` has no ASP.NET Core or Entity Framework Core dependency.
 - Prefer constructor injection. `ServiceProviderLocator` is an optional fallback for non-injectable framework scenarios and is not recommended as the primary resolution mechanism.
 - Only System.Text.Json is implemented in this package.

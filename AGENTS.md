@@ -6,7 +6,7 @@ Open-source, modular infrastructure framework for modern .NET applications.
 
 - Purpose: Provides reusable infrastructure building blocks for .NET applications, including data access, multitenancy, metadata, serialization, HTTP, real-time messaging, and API documentation. Consumers install only the packages they need.
 - Owner: Serhii Kokhan ([@kokhans](https://github.com/kokhans))
-- Stack: C# on .NET 11 (`net11.0`), xUnit, Shouldly, NSubstitute, Entity Framework Core 11, MongoDB.Driver, ASP.NET Core, native OpenAPI (`Microsoft.AspNetCore.OpenApi`), and System.Text.Json.
+- Stack: C# on .NET 11 (`net11.0`), xUnit, Shouldly, NSubstitute, Entity Framework Core 11, ASP.NET Core, native OpenAPI (`Microsoft.AspNetCore.OpenApi`), and System.Text.Json.
 
 ## Project Structure
 
@@ -18,7 +18,7 @@ src/
   Carcass.Metadata/           Tenant-aware metadata store and ad-hoc metadata accessors.
   Carcass.OpenApi/            Native .NET 11 OpenAPI options, schema conventions, transformers, and UI index.
   Carcass.SignalR/            Typed SignalR hubs, publishers, envelopes, tenant targeting, outbox dispatch, and metrics.
-  Data/                       Data.Core contracts plus Entity Framework Core and MongoDB providers with tenant isolation, event sourcing, and outbox support.
+  Data/                       Data.Core contracts plus the Entity Framework Core provider with tenant isolation, event sourcing, and outbox support.
   Multitenancy/               Framework-agnostic tenant core plus ASP.NET Core resolution middleware, strategies, and stores.
 tests/
   Carcass.Core.UnitTests/     xUnit tests for Carcass.Core.

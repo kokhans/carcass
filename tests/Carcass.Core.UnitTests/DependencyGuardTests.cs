@@ -33,7 +33,6 @@ public sealed class DependencyGuardTests
         "Microsoft.AspNetCore.",
         "Microsoft.EntityFrameworkCore",
         "Microsoft.Extensions.",
-        "MongoDB.Driver",
         "IdentityModel"
     ];
 
@@ -66,10 +65,6 @@ public sealed class DependencyGuardTests
                 .ToArray();
             if (projectName == "Carcass.Core")
                 projectReferences.ShouldBeEmpty();
-            if (projectName == "Carcass.Data.EntityFrameworkCore")
-                projectReferences.ShouldNotContain("Carcass.Data.MongoDb");
-            if (projectName == "Carcass.Data.MongoDb")
-                projectReferences.ShouldNotContain("Carcass.Data.EntityFrameworkCore");
             if (projectName == "Carcass.Http" || projectName == "Carcass.Logging" || projectName == "Carcass.Metadata")
                 projectReferences.ShouldNotContain("Carcass.Data.Core");
             File.Exists(Path.Combine(Path.GetDirectoryName(projectFile)!, "README.md")).ShouldBeTrue();
@@ -105,6 +100,7 @@ public sealed class DependencyGuardTests
         props.ShouldNotContain("Newtonsoft.Json");
         props.ShouldNotContain("Dapper");
         props.ShouldNotContain("Serilog");
+        props.ShouldNotContain("MongoDB.Driver");
     }
 
     private static string FindRepositoryRoot()

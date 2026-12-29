@@ -16,7 +16,7 @@ Carcass is a modular infrastructure framework for .NET applications. The guides 
 - [CQRS and Explicit Handlers](guides/cqrs.md): write and read responsibilities, direct handler calls, transaction boundaries, and projection ownership.
 - [Event Sourcing](guides/event-sourcing.md): aggregate replay, explicit event registration, upcasters, snapshots, metadata, concurrency, and provider storage.
 - [Sessions, Transactions, Outbox, and Inbox](guides/sessions-outbox-inbox.md): explicit transactions, atomic event and outbox writes, retries, idempotency, and hosting.
-- [Data Providers](guides/data-providers.md): Entity Framework Core and MongoDB isolation modes, schema behavior, indexes, transactions, and query patterns.
+- [Data Providers](guides/data-providers.md): Entity Framework Core isolation modes, schema behavior, indexes, transactions, and query patterns.
 - [Multitenancy](guides/multitenancy.md): tenant models, ambient context, scopes, resolution strategies, options, and cross-flow metadata.
 - [Result Usage](guides/result-usage.md): when to return `Result<T>`, when to return values, and when to throw or map failures.
 - [No-Framework Boundaries](guides/no-framework-boundaries.md): why Carcass does not provide a BDD runner, dispatcher, projection daemon, or stream engine.
@@ -48,7 +48,6 @@ Carcass is a modular infrastructure framework for .NET applications. The guides 
 - [Carcass.Multitenancy.AspNetCore](projects/carcass-multitenancy-aspnetcore.md)
 - [Carcass.Data.Core](projects/carcass-data-core.md)
 - [Carcass.Data.EntityFrameworkCore](projects/carcass-data-entityframeworkcore.md)
-- [Carcass.Data.MongoDb](projects/carcass-data-mongodb.md)
 - [Samples](projects/samples.md)
 - [Tests](projects/tests.md)
 

@@ -24,7 +24,6 @@ flowchart TD
     OpenApi[Carcass.OpenApi]
     Data[Data.Core]
     EF[Data.EntityFrameworkCore]
-    Mongo[Data.MongoDb]
     SignalR[Carcass.SignalR]
 
     Logging --> Core
@@ -37,13 +36,12 @@ flowchart TD
     Data --> Core
     EF --> Core
     EF --> Data
-    Mongo --> Data
     SignalR --> Core
     SignalR --> Data
     SignalR --> MT
 ```
 
-`Carcass.Core` has no Carcass project reference. Provider packages depend on `Carcass.Data.Core`, and Entity Framework Core and MongoDB never depend on each other.
+`Carcass.Core` has no Carcass project reference. `Carcass.Data.EntityFrameworkCore` depends on `Carcass.Data.Core`.
 
 ## Application Composition
 
@@ -52,7 +50,7 @@ A typical application composes four layers:
 1. **Domain layer:** Plain classes, records, optional DDD primitives, and domain events.
 2. **Application layer:** Explicit command and query handlers, validation, transactions, and outbox records.
 3. **API layer:** Minimal API endpoints, validation helpers, ProblemDetails mapping, OpenAPI metadata, authentication, and tenant resolution.
-4. **Infrastructure layer:** Provider packages for Entity Framework Core or MongoDB, logging adapters, telemetry, health checks, and background workers.
+4. **Infrastructure layer:** The Entity Framework Core provider package, logging adapters, telemetry, health checks, and background workers.
 
 The composition root registers only the packages the application uses.
 
@@ -128,17 +126,17 @@ Background workers use a fresh DI scope per unit of work. The scope resolves the
 
 ## Storage Model
 
-| Concern      | Entity Framework Core                               | MongoDB                                           |
-| ------------ | --------------------------------------------------- | ------------------------------------------------- |
-| Sessions     | `IEntityFrameworkCoreSession`                       | `IMongoDbSession`                                 |
-| Transactions | `DbContext.Database.BeginTransactionAsync`          | `IClientSessionHandle` transaction                |
-| Events       | `carcass_events` with composite stream key          | `carcass_events` with unique stream/version index |
-| Outbox       | `carcass_outbox` with idempotency key index         | `carcass_outbox` documents                        |
-| Inbox        | `carcass_inbox` table                               | `carcass_inbox` collection                        |
-| Snapshots    | `carcass_snapshots`                                 | snapshot collection                               |
-| Checkpoints  | `carcass_checkpoints`                               | checkpoint collection                             |
-| Audit        | `AuditEntry` table                                  | auditable documents                               |
-| Health       | `EntityFrameworkCoreStorageHealthCheck<TDbContext>` | `MongoDbStorageHealthCheck`                       |
+| Concern      | Entity Framework Core                               |
+| ------------ | --------------------------------------------------- |
+| Sessions     | `IEntityFrameworkCoreSession`                       |
+| Transactions | `DbContext.Database.BeginTransactionAsync`          |
+| Events       | `carcass_events` with composite stream key          |
+| Outbox       | `carcass_outbox` with idempotency key index         |
+| Inbox        | `carcass_inbox` table                               |
+| Snapshots    | `carcass_snapshots`                                 |
+| Checkpoints  | `carcass_checkpoints`                               |
+| Audit        | `AuditEntry` table                                  |
+| Health       | `EntityFrameworkCoreStorageHealthCheck<TDbContext>` |
 
 ## Error and Observability Boundaries
 

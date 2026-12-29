@@ -20,11 +20,11 @@ await session.ExecuteInTransactionAsync(
 );
 ```
 
-`IEntityFrameworkCoreSession` extends the relational session contract with `SaveChangesAsync` and entity operations. `IMongoDbSession` exposes document operations and forwards the active MongoDB transaction to every operation.
+`IEntityFrameworkCoreSession` extends the relational session contract with `SaveChangesAsync` and entity operations.
 
 ## Atomic Event and Outbox Writes
 
-Use one scoped `DbContext` or MongoDB session for both stores. The Entity Framework Core provider writes event records and outbox records through the same `DbContext` and transaction. The MongoDB provider requires a replica set or sharded cluster for multi-document transactions.
+Use one scoped `DbContext` for both stores. The Entity Framework Core provider writes event records and outbox records through the same `DbContext` and transaction.
 
 Success path:
 
@@ -122,9 +122,8 @@ The failure path releases the in-progress marker so a later delivery can retry. 
 ## Provider Behavior
 
 - Entity Framework Core stores outbox and inbox records in `carcass_outbox` and `carcass_inbox` tables configured by `ApplyCarcassDataModel`. The outbox table has a unique idempotency key index, a processing index for `(ProcessedAt, DeadLetteredAt, NextAttemptAt)`, and a `LockedUntil` index. The inbox table has a `LockedUntil` index for lease recovery.
-- MongoDB stores outbox and inbox documents in `carcass_outbox` and `carcass_inbox` collections. Pending outbox reads perform ordering and batch limiting in MongoDB, and claims use conditional replacement so only one worker wins a lease. Transactional outbox writes require a MongoDB session transaction.
 - In-memory outbox and inbox stores are thread-safe and process-local. They are intended for development, tests, and single-process scenarios and are not durable across restarts.
-- Entity Framework Core treats duplicate outbox message identifiers and idempotency keys idempotently only after confirming the duplicate row exists; other write failures propagate. MongoDB outbox writes insert documents and require deployment-time unique indexes if the application needs duplicate key rejection.
+- Entity Framework Core treats duplicate outbox message identifiers and idempotency keys idempotently only after confirming the duplicate row exists; other write failures propagate.
 
 ## Health Checks
 
@@ -139,7 +138,7 @@ services.AddHealthChecks()
     .AddCheck<EntityFrameworkCoreStorageHealthCheck<OrdersDbContext>>("storage");
 ```
 
-Entity Framework Core storage health checks call `CanConnectAsync`; MongoDB storage health checks ping the configured database.
+Entity Framework Core storage health checks call `CanConnectAsync`.
 
 ## Observability
 
@@ -316,8 +315,6 @@ Entity Framework Core tables configured by `ApplyCarcassDataModel`:
 - `carcass_checkpoints`: checkpoint records keyed by group and stream.
 - `carcass_outbox`: outbox messages with idempotency, `LockedUntil`, dead-letter, and processing indexes.
 - `carcass_inbox`: processed inbox message identifiers and processing leases.
-
-MongoDB uses collections `carcass_events`, `carcass_outbox`, and `carcass_inbox` plus snapshot and checkpoint collections. Outbox pending queries sort and limit in MongoDB, and outbox and inbox claims use conditional replacement. The MongoDB session carries the transaction handle to every operation. Multi-document transactions require a replica set or sharded cluster.
 
 ## Delivery Checklist
 

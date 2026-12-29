@@ -120,17 +120,14 @@ services.AddHealthChecks()
 
 ### Storage Health
 
-- `EntityFrameworkCoreStorageHealthCheck<TDbContext>` calls `CanConnectAsync`.
-- `MongoDbStorageHealthCheck` runs a MongoDB `ping` command.
-
-Both checks return `Healthy` or `Unhealthy` with cancellation support.
+`EntityFrameworkCoreStorageHealthCheck<TDbContext>` calls `CanConnectAsync` and returns `Healthy` or `Unhealthy` with cancellation support.
 
 ```csharp
-using Carcass.Data.MongoDb.HealthChecks;
+using Carcass.Data.EntityFrameworkCore.HealthChecks;
 using Microsoft.Extensions.DependencyInjection;
 
 services.AddHealthChecks()
-    .AddCheck<MongoDbStorageHealthCheck>("mongodb");
+    .AddCheck<EntityFrameworkCoreStorageHealthCheck<OrdersDbContext>>("storage");
 ```
 
 Map the health endpoint with `MapCarcassHealthChecks()` after `UseCarcassHttp()`.

@@ -222,7 +222,7 @@ public sealed class OrderEventSourcingTests
 }
 ```
 
-Provider tests repeat the same scenario with SQLite or MongoDB test doubles. The behavior and assertions stay the same while infrastructure changes.
+Provider tests repeat the same scenario with SQLite test doubles. The behavior and assertions stay the same while infrastructure changes.
 
 ## Handler Scenario
 

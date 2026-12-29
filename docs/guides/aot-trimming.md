@@ -95,7 +95,6 @@ Carcass core packages avoid reflection in routine domain, event registration, an
 
 - OpenAPI XML documentation scanning.
 - EF Core model building and migrations.
-- MongoDB driver reflection over document types.
 - DataAnnotations validation metadata.
 
 The AOT smoke proves the core registration, serialization, DI, and minimal API path. Expand AOT verification when an application adds other packages or custom serializers.

@@ -215,14 +215,13 @@ Missing or invalid sections throw `InvalidOperationException` with the tenant id
 
 `TenantDataOptions` describes tenant storage configuration:
 
-- `SharedDatabase` requires a connection string and uses tenant columns or collection prefixes.
+- `SharedDatabase` requires a connection string and uses tenant columns.
 - `DatabasePerTenant` requires a connection string and database name.
 - `SchemaPerTenant` requires a connection string and schema name for relational providers.
-- `CollectionPrefix` is used by MongoDB shared database isolation.
 
-Entity Framework Core applies tenant query filters, assigns the current tenant on inserts, protects tenant identifiers on updates, and blocks cross-tenant deletes. MongoDB applies tenant filters through `MongoDbSession`, assigns tenant metadata on create, and rejects schema-per-tenant mode with `NotSupportedException`.
+Entity Framework Core applies tenant query filters, assigns the current tenant on inserts, protects tenant identifiers on updates, and blocks cross-tenant deletes.
 
-Resolve tenant storage per request through `IEntityFrameworkCoreTenantDbContextFactory<TDbContext>` or `IMongoDbTenantSessionFactory`.
+Resolve tenant storage per request through `IEntityFrameworkCoreTenantDbContextFactory<TDbContext>`.
 
 ## Cross-Flow Metadata
 
@@ -230,7 +229,7 @@ When accessors are registered, the tenant identifier propagates through:
 
 - `StoredEvent.TenantId`.
 - `OutboxMessage.TenantId` and `InboxRecord.TenantId`.
-- Audit entries and MongoDB audit fields.
+- Audit entries.
 - `LoggingScopeEnricher` scope key `tenantId`.
 - `Carcass.Http` activity tag `carcass.tenant_id`.
 - `Carcass.Data` activity tag `carcass.tenant_id`.
@@ -243,7 +242,7 @@ For background processing, restore tenant context with `ITenantScopeFactory<TTen
 - Validate that the tenant is active before opening a tenant scope.
 - Reject conflicting resolution sources in multi-source applications.
 - Never accept a tenant identifier from a command or query body when it can be derived from the request context.
-- Do not reuse a tenant-scoped `DbContext` or MongoDB session across tenants.
+- Do not reuse a tenant-scoped `DbContext` across tenants.
 - Treat missing or invalid tenant context as a client error or configuration error, never as a reason to fall back to a global tenant.
 - Keep administrative cross-tenant operations in a separate context and identity path.
 

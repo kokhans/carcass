@@ -97,7 +97,7 @@ services.AddCarcassEventSourcedAggregateRepository();
 
 `ISession` marks a provider-neutral session. `ITransactionalSession<TTransactionId>` exposes `TransactionId`, `HasActiveTransaction`, `BeginTransactionAsync`, `CommitTransactionAsync`, and `RollbackTransactionAsync` for relational and NoSQL providers. `TransactionalSessionExtensions.ExecuteInTransactionAsync` begins a transaction, commits on success, rolls back on failure, and preserves the original failure when rollback also fails.
 
-`IRelationDatabaseTransactionalSession<TTransactionId>` adds an isolation-level overload for relational providers. Provider-specific session contracts add persistence operations, such as `IEntityFrameworkCoreSession.SaveChangesAsync` and `IMongoDbSession` document operations.
+`IRelationDatabaseTransactionalSession<TTransactionId>` adds an isolation-level overload for relational providers. Provider-specific session contracts add persistence operations, such as `IEntityFrameworkCoreSession.SaveChangesAsync` and entity operations.
 
 ## Audit
 
