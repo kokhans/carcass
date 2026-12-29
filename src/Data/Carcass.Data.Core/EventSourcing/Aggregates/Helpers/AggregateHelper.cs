@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -20,7 +20,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Carcass.Core.Helpers;
+using System.Reflection;
 using Carcass.Data.Core.EventSourcing.Aggregates.Abstracts;
 using Carcass.Data.Core.EventSourcing.Aggregates.Attributes;
 
@@ -47,7 +47,7 @@ public static class AggregateHelper
     public static AggregateVersionAttribute GetAggregateVersionAttribute<TAggregate>() where TAggregate : Aggregate
     {
         AggregateVersionAttribute? aggregateVersionAttribute =
-            typeof(TAggregate).GetAttribute<AggregateVersionAttribute>();
+            typeof(TAggregate).GetCustomAttribute<AggregateVersionAttribute>();
         if (aggregateVersionAttribute is null)
             throw new InvalidOperationException(
                 $"Aggregate {typeof(TAggregate).Name} has no attribute {nameof(AggregateVersionAttribute)}."

@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -20,7 +20,6 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Carcass.Core;
 using Carcass.Http.Accessors.UserId.Abstracts;
 using Carcass.Http.Providers.UserId.Abstracts;
 
@@ -37,23 +36,15 @@ public sealed class HttpUserIdAccessor : IHttpUserIdAccessor
     ///     Represents an instance of <see cref="IHttpUserIdentityProvider" /> used to retrieve user identity information in
     ///     the context of an HTTP request.
     /// </summary>
-    /// <remarks>
-    ///     This variable holds the provided implementation of <see cref="IHttpUserIdentityProvider" />, which is created using
-    ///     an <see cref="IHttpUserIdentityProviderFactory" />.
-    ///     It enables the retrieval of user-related data, such as user ID, in scenarios where HTTP context is applicable.
-    /// </remarks>
     private readonly IHttpUserIdentityProvider? _httpUserIdentityProvider;
 
     /// <summary>
     ///     Provides an implementation of the <see cref="IHttpUserIdAccessor" /> interface for
     ///     accessing the user ID from HTTP user identity providers.
     /// </summary>
-    public HttpUserIdAccessor(IHttpUserIdentityProviderFactory httpUserIdentityProviderFactory)
-    {
-        ArgumentVerifier.NotNull(httpUserIdentityProviderFactory, nameof(httpUserIdentityProviderFactory));
-
-        _httpUserIdentityProvider = httpUserIdentityProviderFactory.TryCreateHttpUserIdentityProvider();
-    }
+    /// <param name="httpUserIdentityProvider">The HTTP user identity provider, if registered.</param>
+    public HttpUserIdAccessor(IHttpUserIdentityProvider? httpUserIdentityProvider) =>
+        _httpUserIdentityProvider = httpUserIdentityProvider;
 
     /// <summary>
     ///     Attempts to retrieve the user ID from the HTTP user identity provider, if available.
@@ -61,8 +52,5 @@ public sealed class HttpUserIdAccessor : IHttpUserIdAccessor
     /// <returns>
     ///     The user ID as a string if it can be retrieved; otherwise, null.
     /// </returns>
-    /// <exception cref="InvalidOperationException">
-    ///     Thrown if the HTTP user identity provider cannot be created or accessed.
-    /// </exception>
     public string? TryGetUserId() => _httpUserIdentityProvider?.TryGetUserId();
 }

@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -21,8 +21,15 @@
 // SOFTWARE.
 
 using Carcass.Core;
+using Carcass.Core.Accessors.CorrelationId.Abstracts;
+using Carcass.Core.Accessors.TenantId.Abstracts;
+using Carcass.Core.Accessors.UserId.Abstracts;
 using Carcass.Logging.Adapters;
 using Carcass.Logging.Adapters.Abstracts;
+using Carcass.Logging.Enrichment;
+using Carcass.Logging.Options;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 // ReSharper disable CheckNamespace
 
@@ -38,12 +45,31 @@ public static class ServiceCollectionExtensions
     ///     Adds a Carcass logger adapter factory to the specified service collection.
     /// </summary>
     /// <param name="services">The service collection to which the logger adapter factory will be added.</param>
+    /// <param name="configure">An optional redaction options configuration callback.</param>
     /// <returns>The updated service collection with the logger adapter factory added.</returns>
-    /// <exception cref="ArgumentNullException">Thrown if the <paramref name="services" /> parameter is null.</exception>
-    public static IServiceCollection AddCarcassLoggerAdapterFactory(this IServiceCollection services)
+    /// <exception cref="ArgumentNullException">Thrown when the <paramref name="services" /> parameter is null.</exception>
+    public static IServiceCollection AddCarcassLoggerAdapterFactory(
+        this IServiceCollection services,
+        Action<LoggingRedactionOptions>? configure = null
+    )
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
-        return services.AddSingleton<ILoggerAdapterFactory, LoggerAdapterFactory>();
+        LoggingRedactionOptions options = new();
+        configure?.Invoke(options);
+        services.AddSingleton(options);
+        services.AddSingleton<ILoggerAdapterFactory>(serviceProvider => new LoggerAdapterFactory(
+                serviceProvider.GetRequiredService<ILoggerFactory>(),
+                options
+            )
+        );
+        services.TryAddScoped<LoggingScopeEnricher>(serviceProvider => new LoggingScopeEnricher(
+                serviceProvider.GetService<ICorrelationIdAccessor>(),
+                serviceProvider.GetService<ITenantIdAccessor>(),
+                serviceProvider.GetService<IUserIdAccessor>()
+            )
+        );
+
+        return services;
     }
 }

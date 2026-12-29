@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -44,6 +44,21 @@ public sealed class AuditEntry : IAuditEntry<Guid>, IIdentifiableEntity
     ///     Thrown if the ID is set to a null or invalid value.
     /// </exception>
     public Guid Id { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the tenant identifier associated with the audit entry.
+    /// </summary>
+    public string? TenantId { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the user identifier associated with the audit entry.
+    /// </summary>
+    public string? UserId { get; set; }
+
+    /// <summary>
+    ///     Gets or sets the correlation identifier associated with the audit entry.
+    /// </summary>
+    public string? CorrelationId { get; set; }
 
     /// <summary>
     ///     Gets or sets the name of the entity associated with the audit entry.

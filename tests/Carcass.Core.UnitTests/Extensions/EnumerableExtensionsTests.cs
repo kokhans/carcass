@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -51,7 +51,7 @@ public sealed class EnumerableExtensionsTests
         const string expectedKey = "key1";
         const int existingValue = 1;
         const int newValue = 2;
-        Dictionary<string, int> dictionary = new() {{expectedKey, existingValue}};
+        Dictionary<string, int> dictionary = new() { { expectedKey, existingValue } };
 
         // When
         int actual = dictionary.GetOrAdd(expectedKey, newValue);
@@ -68,7 +68,7 @@ public sealed class EnumerableExtensionsTests
         const string expectedKey = "key1";
         const int existingValue = 1;
         const int updatedValue = 2;
-        Dictionary<string, int> dictionary = new() {{expectedKey, existingValue}};
+        Dictionary<string, int> dictionary = new() { { expectedKey, existingValue } };
 
         // When
         bool actual = dictionary.TryUpdate(expectedKey, updatedValue);

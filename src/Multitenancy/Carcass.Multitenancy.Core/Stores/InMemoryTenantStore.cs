@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -38,21 +38,13 @@ public sealed class InMemoryTenantStore<TTenant> : ITenantStore<TTenant>
     where TTenant : class, ITenant
 {
     /// <summary>
-    ///     Represents an in-memory collection of tenant entities used by the <see cref="InMemoryTenantStore{TTenant}" />.
+    ///     Represents an in-memory dictionary of tenant entities keyed by tenant identifier.
     /// </summary>
-    /// <remarks>
-    ///     This collection is intended to store tenant instances in a concurrent and thread-safe manner using a
-    ///     <see cref="ConcurrentBag{T}" />.
-    /// </remarks>
-    /// <typeparam name="TTenant">
-    ///     The type of tenant being managed, which must implement the <see cref="ITenant" /> interface.
-    /// </typeparam>
-    private readonly ConcurrentBag<TTenant> _tenants = [];
+    private readonly ConcurrentDictionary<string, TTenant> _tenants = new(StringComparer.Ordinal);
 
     /// <summary>
     ///     Asynchronously loads a tenant by its identifier from the in-memory tenant store.
     /// </summary>
-    /// <typeparam name="TTenant">The type of the tenant implementing the <see cref="ITenant" /> interface.</typeparam>
     /// <param name="tenantId">The identifier of the tenant to load. Cannot be null.</param>
     /// <param name="cancellationToken">A cancellation token to observe while waiting for the task to complete.</param>
     /// <returns>A task representing the operation. The task result may contain the tenant or null if the tenant is not found.</returns>
@@ -65,20 +57,24 @@ public sealed class InMemoryTenantStore<TTenant> : ITenantStore<TTenant>
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        ArgumentVerifier.NotNull(tenantId, nameof(tenantId));
+        ArgumentVerifier.NotNull(tenantId);
+        if (string.IsNullOrWhiteSpace(tenantId))
+            throw new ArgumentException("Tenant identifier cannot be empty.", nameof(tenantId));
 
-        _tenants.TryPeek(out TTenant? tenant);
+        _tenants.TryGetValue(tenantId, out TTenant? tenant);
 
         return Task.FromResult(tenant);
     }
 
     /// <summary>
-    ///     Saves a tenant to the in-memory tenant store.
+    ///     Saves or updates a tenant in the in-memory tenant store using its identifier.
     /// </summary>
     /// <param name="tenant">The tenant instance to save. Cannot be null.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
     /// <returns>A task representing the asynchronous save operation.</returns>
-    /// <exception cref="ArgumentNullException">Thrown if the <paramref name="tenant" /> parameter is null.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     Thrown if <paramref name="tenant" /> is null or its identifier is null or whitespace.
+    /// </exception>
     /// <exception cref="OperationCanceledException">
     ///     Thrown if the operation is canceled via the
     ///     <paramref name="cancellationToken" />.
@@ -87,9 +83,12 @@ public sealed class InMemoryTenantStore<TTenant> : ITenantStore<TTenant>
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        ArgumentVerifier.NotNull(tenant, nameof(tenant));
+        ArgumentVerifier.NotNull(tenant);
+        ArgumentVerifier.NotNull(tenant.Id);
+        if (string.IsNullOrWhiteSpace(tenant.Id))
+            throw new ArgumentException("Tenant identifier cannot be empty.", nameof(tenant));
 
-        _tenants.Add(tenant);
+        _tenants[tenant.Id] = tenant;
 
         return Task.CompletedTask;
     }

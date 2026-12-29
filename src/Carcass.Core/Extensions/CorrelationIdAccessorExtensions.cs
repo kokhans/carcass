@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -43,7 +43,7 @@ public static class CorrelationIdAccessorExtensions
     /// </exception>
     public static string GetCorrelationId(this ICorrelationIdAccessor correlationIdAccessor)
     {
-        ArgumentVerifier.NotNull(correlationIdAccessor, nameof(correlationIdAccessor));
+        ArgumentVerifier.NotNull(correlationIdAccessor);
 
         string? correlationId = correlationIdAccessor.TryGetCorrelationId();
 

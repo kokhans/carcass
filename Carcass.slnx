@@ -1,0 +1,48 @@
+﻿<Solution>
+  <Folder Name="/samples/">
+    <Project Path="samples/Carcass.AotSmoke/Carcass.AotSmoke.csproj" />
+    <Project Path="samples/Carcass.Sample.Orders/Carcass.Sample.Orders.csproj" />
+  </Folder>
+  <Folder Name="/scripts/">
+    <File Path="scripts/NuGetPackAndPublish.ps1" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Carcass.Core/Carcass.Core.csproj" />
+    <Project Path="src/Carcass.Http/Carcass.Http.csproj" />
+    <Project Path="src/Carcass.Logging/Carcass.Logging.csproj" />
+    <Project Path="src/Carcass.Metadata/Carcass.Metadata.csproj" />
+    <Project Path="src/Carcass.OpenApi/Carcass.OpenApi.csproj" />
+    <Project Path="src/Carcass.SignalR/Carcass.SignalR.csproj" />
+  </Folder>
+  <Folder Name="/src/Data/">
+    <Project Path="src/Data/Carcass.Data.Core/Carcass.Data.Core.csproj" />
+    <Project
+      Path="src/Data/Carcass.Data.EntityFrameworkCore/Carcass.Data.EntityFrameworkCore.csproj" />
+  </Folder>
+  <Folder Name="/src/Multitenancy/">
+    <Project
+      Path="src/Multitenancy/Carcass.Multitenancy.AspNetCore/Carcass.Multitenancy.AspNetCore.csproj" />
+    <Project Path="src/Multitenancy/Carcass.Multitenancy.Core/Carcass.Multitenancy.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Carcass.Core.UnitTests/Carcass.Core.UnitTests.csproj" />
+    <Project Path="tests/Carcass.Http.UnitTests/Carcass.Http.UnitTests.csproj" />
+    <Project Path="tests/Carcass.Logging.UnitTests/Carcass.Logging.UnitTests.csproj" />
+    <Project Path="tests/Carcass.Metadata.UnitTests/Carcass.Metadata.UnitTests.csproj" />
+    <Project Path="tests/Carcass.OpenApi.UnitTests/Carcass.OpenApi.UnitTests.csproj" />
+    <Project Path="tests/Carcass.Sample.Orders.UnitTests/Carcass.Sample.Orders.UnitTests.csproj" />
+    <Project Path="tests/Carcass.SignalR.UnitTests/Carcass.SignalR.UnitTests.csproj" />
+    <Project Path="tests/Carcass.Testing/Carcass.Testing.csproj" />
+  </Folder>
+  <Folder Name="/tests/Data/">
+    <Project Path="tests/Data/Carcass.Data.Core.UnitTests/Carcass.Data.Core.UnitTests.csproj" />
+    <Project
+      Path="tests/Data/Carcass.Data.EntityFrameworkCore.UnitTests/Carcass.Data.EntityFrameworkCore.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Multitenancy/">
+    <Project
+      Path="tests/Multitenancy/Carcass.Multitenancy.AspNetCore.UnitTests/Carcass.Multitenancy.AspNetCore.UnitTests.csproj" />
+    <Project
+      Path="tests/Multitenancy/Carcass.Multitenancy.Core.UnitTests/Carcass.Multitenancy.Core.UnitTests.csproj" />
+  </Folder>
+</Solution>

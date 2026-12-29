@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -29,26 +29,86 @@ namespace Carcass.Core.UnitTests;
 public sealed class ResultTests
 {
     [Fact]
-    public void GivenResultNothing_WhenFail_ThenShouldThrowArgumentNullException()
+    public void GivenNoFailureDetails_WhenFail_ThenShouldThrowArgumentException()
     {
-        // Arrange
-
-        // Act
-
-        // Assert
-        Should.Throw<ArgumentException>((Action) (() => Result<Nothing>.Fail()));
+        // Act & Assert
+        Should.Throw<ArgumentException>(() => Result<Nothing>.Fail());
     }
 
     [Fact]
-    public void GivenSerializedResultNothing_WhenFail_ThenShouldBeDeserializedWithThrowException()
+    public void GivenWhitespaceFailureReason_WhenFail_ThenShouldThrowArgumentException()
+    {
+        // Act & Assert
+        Should.Throw<ArgumentException>(() => Result<Nothing>.Fail(failureReason: "   "));
+    }
+
+    [Fact]
+    public void GivenEmptyFailureReason_WhenFail_ThenShouldRemainFailed()
+    {
+        // Act
+        Result<string> result = Result<string>.Fail(failureException: new InvalidOperationException());
+
+        // Assert
+        result.IsSuccess.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void GivenExceptionWithoutMessage_WhenFail_ThenShouldRemainFailedWithTypeNameReason()
     {
         // Arrange
-        Result<Nothing> result = Result<Nothing>.Fail(new Exception("Some error."));
+        Exception exception = new InvalidOperationException(string.Empty);
+
+        // Act
+        Result<string> result = Result<string>.Fail(exception);
+
+        // Assert
+        result.IsSuccess.ShouldBeFalse();
+        result.FailureReason.ShouldBe(nameof(InvalidOperationException));
+        result.FailureException.ShouldBeSameAs(exception);
+    }
+
+    [Fact]
+    public void GivenPayload_WhenSuccess_ThenShouldBeSuccessful()
+    {
+        // Act
+        Result<string> result = Result<string>.Success("payload");
+
+        // Assert
+        result.IsSuccess.ShouldBeTrue();
+        result.Payload.ShouldBe("payload");
+        result.FailureReason.ShouldBeNull();
+        result.FailureException.ShouldBeNull();
+    }
+
+    [Fact]
+    public void GivenFailedResult_WhenSerializedAndDeserialized_ThenShouldPreserveState()
+    {
+        // Arrange
+        Result<Nothing> result = Result<Nothing>.Fail(new InvalidOperationException("Some error."));
         string resultJson = JsonSerializer.Serialize(result);
 
         // Act
+        Result<Nothing>? deserialized = JsonSerializer.Deserialize<Result<Nothing>>(resultJson);
 
         // Assert
-        Assert.NotNull(JsonSerializer.Deserialize<Result<Nothing>>(resultJson));
+        deserialized.ShouldNotBeNull();
+        deserialized.IsSuccess.ShouldBeFalse();
+        deserialized.FailureReason.ShouldBe("Some error.");
+    }
+
+    [Fact]
+    public void GivenSuccessfulResult_WhenSerializedAndDeserialized_ThenShouldPreserveState()
+    {
+        // Arrange
+        Result<string> result = Result<string>.Success("value");
+        string resultJson = JsonSerializer.Serialize(result);
+
+        // Act
+        Result<string>? deserialized = JsonSerializer.Deserialize<Result<string>>(resultJson);
+
+        // Assert
+        deserialized.ShouldNotBeNull();
+        deserialized.IsSuccess.ShouldBeTrue();
+        deserialized.Payload.ShouldBe("value");
     }
 }

@@ -1,0 +1,18 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <IsPackable>false</IsPackable>
+    <PublishAot>true</PublishAot>
+    <IsTrimmable>true</IsTrimmable>
+    <RuntimeIdentifiers>linux-x64;osx-arm64;win-x64</RuntimeIdentifiers>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Carcass.Core\Carcass.Core.csproj" />
+    <ProjectReference Include="..\..\src\Carcass.Http\Carcass.Http.csproj" />
+    <ProjectReference Include="..\..\src\Data\Carcass.Data.Core\Carcass.Data.Core.csproj" />
+  </ItemGroup>
+
+</Project>

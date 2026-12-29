@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -63,9 +63,9 @@ public class NotNullException : Exception
     /// </summary>
     public NotNullException(Dictionary<string, object?> metadata)
     {
-        ArgumentVerifier.NotNull(metadata, nameof(metadata));
+        ArgumentVerifier.NotNull(metadata);
 
-        Metadata = metadata.AsReadOnlyDictionary();
+        Metadata = metadata.AsReadOnly();
     }
 
     /// <summary>

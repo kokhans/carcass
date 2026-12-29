@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -42,13 +42,10 @@ public sealed class SlugHelper
     /// <exception cref="ArgumentNullException">Thrown if the provided GUID is null.</exception>
     public static string? GetSlug(Guid guid, IList<string>? source)
     {
-        if (source is null || !source.Any())
+        if (source is null || source.Count == 0)
             return null;
 
-        return source
-            .Concat([ShortGuid.Encode(guid)])
-            .ToList()
-            .ToCommaSeparated()
+        return string.Join(",", source.Concat([ShortGuid.Encode(guid)]))
             .ToSlug();
     }
 }

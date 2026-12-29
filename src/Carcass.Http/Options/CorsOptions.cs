@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -22,8 +22,6 @@
 
 using System.ComponentModel.DataAnnotations;
 
-#pragma warning disable CS8618
-
 namespace Carcass.Http.Options;
 
 // ReSharper disable once UnusedType.Global
@@ -32,17 +30,35 @@ namespace Carcass.Http.Options;
 /// </summary>
 public sealed class CorsOptions
 {
-    // ReSharper disable once UnusedMember.Global
     /// <summary>
-    ///     Gets or sets the list of allowed origins for cross-origin resource sharing (CORS).
+    ///     Gets or initializes the list of allowed origins for cross-origin resource sharing (CORS).
     /// </summary>
-    /// <remarks>
-    ///     This property specifies the origins that are permitted to access the application's resources.
-    /// </remarks>
     /// <value>An array of strings representing the allowed origins.</value>
-    /// <exception cref="System.ComponentModel.DataAnnotations.ValidationException">
-    ///     Thrown if the property is not set or contains invalid entries.
-    /// </exception>
     [Required]
-    public string[] AllowedOrigins { get; set; }
+    public string[] AllowedOrigins { get; init; } = [];
+
+    /// <summary>
+    ///     Gets or initializes the allowed request headers. Empty means any header is allowed.
+    /// </summary>
+    public string[] AllowedHeaders { get; init; } = [];
+
+    /// <summary>
+    ///     Gets or initializes the allowed HTTP methods. Empty means any method is allowed.
+    /// </summary>
+    public string[] AllowedMethods { get; init; } = [];
+
+    /// <summary>
+    ///     Gets or initializes the response headers exposed to browsers.
+    /// </summary>
+    public string[] ExposedHeaders { get; init; } = [];
+
+    /// <summary>
+    ///     Gets or initializes a value indicating whether credentials are allowed.
+    /// </summary>
+    public bool AllowCredentials { get; init; }
+
+    /// <summary>
+    ///     Gets or initializes the preflight cache duration in seconds.
+    /// </summary>
+    public int? PreflightMaxAgeSeconds { get; init; }
 }

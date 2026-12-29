@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -78,6 +78,18 @@ public interface IAggregateRepository
     ///     Thrown if the operation is canceled via the <paramref name="cancellationToken" />.
     /// </exception>
     Task SaveAggregateAsync<TAggregate>(
+        TAggregate aggregate,
+        CancellationToken cancellationToken = default
+    ) where TAggregate : Aggregate, new();
+
+    /// <summary>
+    ///     Writes an aggregate snapshot explicitly when snapshots are enabled.
+    /// </summary>
+    /// <typeparam name="TAggregate">The aggregate type.</typeparam>
+    /// <param name="aggregate">The aggregate to snapshot.</param>
+    /// <param name="cancellationToken">A cancellation token.</param>
+    /// <returns>A task representing the operation.</returns>
+    Task SaveSnapshotAsync<TAggregate>(
         TAggregate aggregate,
         CancellationToken cancellationToken = default
     ) where TAggregate : Aggregate, new();

@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -22,37 +22,49 @@
 
 using Carcass.Core;
 using Carcass.Logging.Adapters.Abstracts;
-using Microsoft.Extensions.DependencyInjection;
+using Carcass.Logging.Options;
+using Carcass.Logging.Redaction;
 using Microsoft.Extensions.Logging;
 
 namespace Carcass.Logging.Adapters;
 
 /// <summary>
-///     Provides functionality to create logger adapter instances by utilizing a service scope factory.
+///     Provides functionality to create logger adapter instances by utilizing a logger factory.
 /// </summary>
 public sealed class LoggerAdapterFactory : ILoggerAdapterFactory
 {
     /// <summary>
-    ///     A factory responsible for creating service scopes, used to provide scoped services.
+    ///     The logger factory used to create logger instances for adapter categories.
     /// </summary>
-    /// <remarks>
-    ///     The <c>IServiceScopeFactory</c> allows the creation of <c>IServiceScope</c> instances,
-    ///     which provide scoped access to service dependencies. This is useful for resolving services
-    ///     within controlled scopes.
-    /// </remarks>
     /// <exception cref="ArgumentNullException">
-    ///     Thrown if the <c>IServiceScopeFactory</c> instance is not provided during initialization.
+    ///     Thrown if the <c>ILoggerFactory</c> instance is not provided during initialization.
     /// </exception>
-    private readonly IServiceScopeFactory _serviceScopeFactory;
+    private readonly ILoggerFactory _loggerFactory;
+
+    /// <summary>
+    ///     Redacts sensitive values in log messages and structured fields.
+    /// </summary>
+    private readonly SensitiveDataRedactor _redactor;
 
     /// <summary>
     ///     Responsible for creating instances of logger adapters for specified category names.
     /// </summary>
-    public LoggerAdapterFactory(IServiceScopeFactory serviceScopeFactory)
+    public LoggerAdapterFactory(ILoggerFactory loggerFactory) : this(loggerFactory, new LoggingRedactionOptions())
     {
-        ArgumentVerifier.NotNull(serviceScopeFactory, nameof(serviceScopeFactory));
+    }
 
-        _serviceScopeFactory = serviceScopeFactory;
+    /// <summary>
+    ///     Responsible for creating instances of logger adapters with redaction options.
+    /// </summary>
+    /// <param name="loggerFactory">The logger factory.</param>
+    /// <param name="redactionOptions">The redaction options.</param>
+    public LoggerAdapterFactory(ILoggerFactory loggerFactory, LoggingRedactionOptions redactionOptions)
+    {
+        ArgumentVerifier.NotNull(loggerFactory);
+        ArgumentVerifier.NotNull(redactionOptions);
+
+        _loggerFactory = loggerFactory;
+        _redactor = new SensitiveDataRedactor(redactionOptions);
     }
 
     /// <summary>
@@ -60,17 +72,12 @@ public sealed class LoggerAdapterFactory : ILoggerAdapterFactory
     /// </summary>
     /// <typeparam name="TCategoryName">The type used to define the logging category.</typeparam>
     /// <returns>A logger adapter instance specific to the provided category type.</returns>
-    /// <exception cref="InvalidOperationException">
-    ///     Thrown if required services for the logger adapter creation are not available in the service provider.
-    /// </exception>
     public LoggerAdapter<TCategoryName> CreateLoggerAdapter<TCategoryName>()
     {
-        using IServiceScope serviceScope = _serviceScopeFactory.CreateScope();
-        ILoggerFactory loggerFactory = serviceScope.ServiceProvider.GetRequiredService<ILoggerFactory>();
+        ILogger<TCategoryName> logger = _loggerFactory.CreateLogger<TCategoryName>();
+        ILogger<TCategoryName> redactingLogger = new RedactingLogger<TCategoryName>(logger, _redactor);
 
-        ILogger<TCategoryName> logger = loggerFactory.CreateLogger<TCategoryName>();
-
-        return new LoggerAdapter<TCategoryName>(logger);
+        return new LoggerAdapter<TCategoryName>(redactingLogger);
     }
 
     /// <summary>
@@ -89,7 +96,7 @@ public sealed class LoggerAdapterFactory : ILoggerAdapterFactory
     {
         ArgumentNullException.ThrowIfNull(logger);
 
-        return new LoggerAdapter(logger);
+        return new LoggerAdapter(new RedactingLogger(logger, _redactor));
     }
 
     /// <summary>
@@ -108,9 +115,7 @@ public sealed class LoggerAdapterFactory : ILoggerAdapterFactory
     {
         ArgumentNullException.ThrowIfNull(categoryName);
 
-        using IServiceScope serviceScope = _serviceScopeFactory.CreateScope();
-        ILoggerFactory loggerFactory = serviceScope.ServiceProvider.GetRequiredService<ILoggerFactory>();
-
-        return new LoggerAdapter(loggerFactory, categoryName);
+        ILogger logger = _loggerFactory.CreateLogger(categoryName);
+        return new LoggerAdapter(new RedactingLogger(logger, _redactor));
     }
 }

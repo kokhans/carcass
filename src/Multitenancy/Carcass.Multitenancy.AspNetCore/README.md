@@ -1,0 +1,78 @@
+﻿# Carcass.Multitenancy.AspNetCore
+
+ASP.NET Core tenant resolution strategies, middleware, request feature, and `HttpContext` extensions built on `Carcass.Multitenancy.Core`.
+
+## Installation
+
+```bash
+dotnet add package Carcass.Multitenancy.AspNetCore
+```
+
+## Quickstart
+
+```csharp
+using Carcass.Multitenancy.AspNetCore.Extensions;
+using Carcass.Multitenancy.AspNetCore.ResolutionStrategies;
+using Carcass.Multitenancy.Core.Stores;
+using Microsoft.Extensions.DependencyInjection;
+
+services
+    .AddCarcassMultitenancyAspNetCore<MyTenant>()
+    .WithTenantResolutionStrategy<HeaderTenantResolutionStrategy>()
+    .WithTenantResolutionStrategy<PathTenantResolutionStrategy>()
+    .WithTenantStore<InMemoryTenantStore<MyTenant>>();
+
+app.UseAuthentication();
+app.UseCarcassMultitenancy<MyTenant>();
+```
+
+Register `UseCarcassMultitenancy<MyTenant>()` after authentication when any strategy reads claims, and before authorization and endpoint execution so the resolved tenant is available for the entire request.
+
+## Resolution Strategies
+
+- `HeaderTenantResolutionStrategy` reads the configured tenant header, `X-Tenant-Id` by default.
+- `PathTenantResolutionStrategy` reads the first segment after the configured path prefix.
+- `ClaimTenantResolutionStrategy` reads a configured tenant claim from the authenticated principal. Register it explicitly with its claim type because the constructor requires one.
+- `HostTenantResolutionStrategy` reads the request host.
+- `CompositeTenantResolutionStrategy` evaluates strategies in order and returns the first resolved value.
+
+## Middleware Behavior
+
+`TenantMiddleware<TTenant>` resolves the tenant through `ITenantProvider<TTenant>`, stores it in `TenantFeature<TTenant>`, opens an ambient tenant scope for the request, and restores the previous scope when the request completes.
+
+`TenantResolutionOptions` controls strict behavior:
+
+- `RequireTenant` rejects requests without a resolved active tenant with HTTP 400.
+- `RejectConflictingTenants` rejects strategies that resolve different tenant identifiers with HTTP 400.
+- Resolution failures are written as `application/problem+json` responses.
+
+## HTTP Extensions
+
+```csharp
+using Carcass.Multitenancy.AspNetCore.Extensions;
+
+MyTenant? tenant = httpContext.GetTenant<MyTenant>();
+```
+
+`GetTenant<TTenant>()` reads the tenant from `TenantFeature<TTenant>`.
+
+## Configuration
+
+```csharp
+services
+    .AddCarcassMultitenancyAspNetCore<MyTenant>()
+    .WithTenantResolutionStrategy<HeaderTenantResolutionStrategy>()
+    .WithTenantResolutionOptions(new TenantResolutionOptions
+    {
+        RequireTenant = true,
+        RejectConflictingTenants = true
+    });
+```
+
+The default header name is `X-Tenant-Id`. Customize strategy options through their constructors or application configuration.
+
+## Limitations
+
+- This package requires `Microsoft.AspNetCore.App`.
+- Resolution requires at least one registered strategy and a registered tenant store.
+- Use `Carcass.Multitenancy.Core` for non-HTTP hosts and background workers.

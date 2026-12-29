@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -32,6 +32,21 @@ namespace Carcass.Data.Core.Audit.Abstracts;
 /// <typeparam name="TId">The type of the unique identifier for the audit entry.</typeparam>
 public interface IAuditEntry<TId> : IIdentifiable<TId>
 {
+    /// <summary>
+    ///     Gets the tenant identifier associated with the audit entry.
+    /// </summary>
+    string? TenantId { get; }
+
+    /// <summary>
+    ///     Gets the user identifier associated with the audit entry.
+    /// </summary>
+    string? UserId { get; }
+
+    /// <summary>
+    ///     Gets the correlation identifier associated with the audit entry.
+    /// </summary>
+    string? CorrelationId { get; }
+
     /// <summary>
     ///     Gets or sets the name of the entity associated with the audit entry.
     /// </summary>

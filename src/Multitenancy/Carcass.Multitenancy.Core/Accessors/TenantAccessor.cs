@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -23,70 +23,60 @@
 using Carcass.Core;
 using Carcass.Multitenancy.Core.Accessors.Abstracts;
 using Carcass.Multitenancy.Core.Entities.Abstracts;
-using Carcass.Multitenancy.Core.Extensions;
-using Microsoft.AspNetCore.Http;
+using Carcass.Multitenancy.Core.Scopes.Abstracts;
 
 namespace Carcass.Multitenancy.Core.Accessors;
 
-// ReSharper disable once UnusedType.Global
 /// <summary>
-///     Provides mechanisms to access tenant-related information, such as the current tenant
-///     or tenant identifier, in multitenant applications.
+///     Stores the current tenant in an ambient asynchronous scope.
 /// </summary>
-/// <typeparam name="TTenant">
-///     The type representing the tenant, which must implement the <see cref="ITenant" /> interface.
-/// </typeparam>
-public sealed class TenantAccessor<TTenant> : ITenantAccessor<TTenant> where TTenant : class, ITenant
+/// <typeparam name="TTenant">The tenant type.</typeparam>
+public sealed class TenantAccessor<TTenant> : ITenantAccessor<TTenant>, ITenantScopeFactory<TTenant>
+    where TTenant : class, ITenant
 {
-    /// <summary>
-    ///     Provides access to the current HTTP context through an implementation of <see cref="IHttpContextAccessor" />.
-    ///     This is utilized to retrieve tenant-related data or other context-specific information
-    ///     tied to the HTTP request within the multitenancy framework.
-    /// </summary>
-    /// <remarks>
-    ///     This field holds the instance of <see cref="IHttpContextAccessor" />, which encapsulates
-    ///     the current HTTP context and allows safe access within various application components.
-    /// </remarks>
-    /// <exception cref="ArgumentNullException">
-    ///     Thrown when the provided <see cref="IHttpContextAccessor" /> instance is null during
-    ///     the construction of containing class.
-    /// </exception>
-    private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly AsyncLocal<TTenant?> _currentTenant = new();
 
     /// <summary>
-    ///     Provides methods to access tenant-related information, such as retrieving the tenant or its identifier,
-    ///     from the current HTTP context.
+    ///     Gets the ambient tenant identifier, or null when no tenant scope is active.
     /// </summary>
-    /// <typeparam name="TTenant">The tenant type that implements the <see cref="ITenant" /> interface.</typeparam>
-    public TenantAccessor(IHttpContextAccessor httpContextAccessor)
+    /// <returns>The current tenant identifier, or null.</returns>
+    public string? TryGetTenantId() => TryGetTenant()?.Id;
+
+    /// <summary>
+    ///     Gets the ambient tenant, or null when no tenant scope is active.
+    /// </summary>
+    /// <returns>The current tenant, or null.</returns>
+    public TTenant? TryGetTenant() => _currentTenant.Value;
+
+    /// <summary>
+    ///     Begins an ambient tenant scope and restores the previous tenant on disposal.
+    /// </summary>
+    /// <param name="tenant">The tenant for the scope.</param>
+    /// <returns>A scope that restores the previous tenant when disposed.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="tenant" /> is null.</exception>
+    /// <exception cref="ArgumentException">Thrown when the tenant identifier is empty.</exception>
+    public ITenantScope BeginScope(TTenant tenant)
     {
-        ArgumentVerifier.NotNull(httpContextAccessor, nameof(httpContextAccessor));
+        ArgumentVerifier.NotNull(tenant);
+        if (string.IsNullOrWhiteSpace(tenant.Id))
+            throw new ArgumentException("Tenant identifier cannot be empty.", nameof(tenant));
 
-        _httpContextAccessor = httpContextAccessor;
+        TTenant? previousTenant = _currentTenant.Value;
+        _currentTenant.Value = tenant;
+        return new Scope(this, previousTenant);
     }
 
-    /// <summary>
-    ///     Attempts to retrieve the tenant identifier.
-    /// </summary>
-    /// <returns>
-    ///     The tenant identifier if a tenant is available, or null if no tenant is found.
-    /// </returns>
-    /// <exception cref="InvalidOperationException">
-    ///     Thrown if the tenant instance is invalid or the identifier is inaccessible.
-    /// </exception>
-    public string? TryGetTenantId() => TryGetTenant()?.Identifier;
+    private sealed class Scope(TenantAccessor<TTenant> accessor, TTenant? previousTenant) : ITenantScope
+    {
+        private bool _disposed;
 
-    /// <summary>
-    ///     Attempts to retrieve the current tenant from the HTTP context.
-    /// </summary>
-    /// <typeparam name="TTenant">
-    ///     The type of the tenant, which must implement the <see cref="ITenant" /> interface.
-    /// </typeparam>
-    /// <returns>
-    ///     The current tenant of type <typeparamref name="TTenant" /> if found; otherwise, null.
-    /// </returns>
-    /// <exception cref="InvalidOperationException">
-    ///     Thrown if the HTTP context is null.
-    /// </exception>
-    public TTenant? TryGetTenant() => _httpContextAccessor.HttpContext?.GetTenant<TTenant>();
+        public void Dispose()
+        {
+            if (_disposed)
+                return;
+
+            _disposed = true;
+            accessor._currentTenant.Value = previousTenant;
+        }
+    }
 }

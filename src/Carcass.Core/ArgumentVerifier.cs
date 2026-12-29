@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -21,6 +21,8 @@
 // SOFTWARE.
 
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 
 // ReSharper disable UnusedMember.Global
 
@@ -50,27 +52,20 @@ public static class ArgumentVerifier
     /// </exception>
     [DebuggerStepThrough]
     public static void NotNull<T>(
-        T? argument,
-        string argumentName,
+        [NotNull] T? argument,
+        [CallerArgumentExpression(nameof(argument))] string? argumentName = null,
         bool skipStringWhiteSpace = false
     ) where T : class
     {
         if (string.IsNullOrWhiteSpace(argumentName))
             throw new ArgumentNullException(nameof(argumentName));
 
-        bool throwException = false;
+        if (argument is null)
+            throw new ArgumentNullException(argumentName);
 
-        if (typeof(T) == typeof(string) && skipStringWhiteSpace == false)
-        {
-            if (string.IsNullOrWhiteSpace(argument as string))
-                throwException = true;
-        }
-        else if (argument is null)
-        {
-            throwException = true;
-        }
-
-        if (throwException)
+        if (typeof(T) == typeof(string) &&
+            skipStringWhiteSpace == false &&
+            string.IsNullOrWhiteSpace(argument as string))
             throw new ArgumentNullException(argumentName);
     }
 
@@ -84,7 +79,10 @@ public static class ArgumentVerifier
     /// <exception cref="ArgumentNullException">Thrown if <paramref name="argumentName" /> is null.</exception>
     /// <exception cref="ArgumentException">Thrown if <paramref name="argument" /> is equal to its default value.</exception>
     [DebuggerStepThrough]
-    public static void NotDefault<T>(T argument, string argumentName) where T : struct
+    public static void NotDefault<T>(
+        T argument,
+        [CallerArgumentExpression(nameof(argument))] string? argumentName = null
+    ) where T : struct
     {
         NotNull(argumentName, nameof(argumentName));
 
@@ -98,11 +96,18 @@ public static class ArgumentVerifier
     /// <typeparam name="T">The type of items in the collection.</typeparam>
     /// <param name="argument">The collection to verify.</param>
     /// <param name="argumentName">The name of the argument being verified, for error reporting purposes.</param>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="argumentName" /> is null or empty.</exception>
+    /// <exception cref="ArgumentNullException">
+    ///     Thrown when <paramref name="argument" /> or <paramref name="argumentName" /> is null or empty.
+    /// </exception>
     /// <exception cref="ArgumentException">Thrown when <paramref name="argument" /> is read-only.</exception>
     [DebuggerStepThrough]
-    public static void NotReadOnly<T>(ICollection<T> argument, string argumentName)
+    public static void NotReadOnly<T>(
+        ICollection<T> argument,
+        [CallerArgumentExpression(nameof(argument))] string? argumentName = null
+    )
     {
+        ArgumentNullException.ThrowIfNull(argument);
+
         NotNull(argumentName, nameof(argumentName));
 
         if (argument.IsReadOnly)
@@ -114,15 +119,18 @@ public static class ArgumentVerifier
     /// </summary>
     /// <param name="expression">A boolean value representing the condition to evaluate. If false, an exception is thrown.</param>
     /// <param name="message">The message to include in the exception if the condition is not met.</param>
-    /// <exception cref="ArgumentNullException">Thrown if <paramref name="message" /> is null or whitespace.</exception>
     /// <exception cref="ArgumentException">Thrown if <paramref name="expression" /> evaluates to false.</exception>
     [DebuggerStepThrough]
-    public static void Requires(bool expression, string message)
+    public static void Requires(
+        bool expression,
+        [CallerArgumentExpression(nameof(expression))] string? message = null
+    )
     {
-        NotNull(message, nameof(message));
+        if (message is not null)
+            NotNull(message, nameof(message));
 
         if (!expression)
-            throw new ArgumentException(message);
+            throw new ArgumentException(message ?? nameof(expression));
     }
 
     /// <summary>

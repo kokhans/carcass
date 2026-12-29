@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -22,8 +22,8 @@
 
 using Carcass.Core;
 using Carcass.Core.Accessors.CorrelationId.Abstracts;
-using Carcass.Core.Locators;
 using Carcass.Data.Core.Audit;
+using Carcass.Data.Core.Entities.Abstracts;
 using Carcass.Data.EntityFrameworkCore.Audit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -40,33 +40,63 @@ namespace Carcass.Data.EntityFrameworkCore.Extensions;
 public static class EntityEntryExtensions
 {
     /// <summary>
-    ///     Converts an <see cref="EntityEntry" /> into an <see cref="AuditEntry" /> representing the audit details of the
-    ///     tracked entity.
+    ///     Converts an <see cref="EntityEntry" /> into an <see cref="AuditEntry" /> using the specified dependencies.
     /// </summary>
     /// <param name="entityEntry">
     ///     The <see cref="EntityEntry" /> being converted, which contains the entity and its change
     ///     state.
     /// </param>
+    /// <param name="timeProvider">The time provider used to timestamp the audit entry.</param>
+    /// <param name="correlationIdAccessor">The accessor used to attach the current correlation identifier.</param>
     /// <returns>
     ///     An <see cref="AuditEntry" /> containing audit information or null if the entity's state is not Added, Modified, or
     ///     Deleted.
     /// </returns>
-    /// <exception cref="ArgumentNullException">Thrown when the <paramref name="entityEntry" /> is null.</exception>
-    /// <exception cref="InvalidOperationException">
-    ///     Thrown if required dependencies for audit entry creation, such as <see cref="TimeProvider" /> or
-    ///     <see cref="ICorrelationIdAccessor" />, cannot be resolved.
+    /// <exception cref="ArgumentNullException">
+    ///     Thrown when <paramref name="entityEntry" />, <paramref name="timeProvider" />, or
+    ///     <paramref name="correlationIdAccessor" /> is null.
     /// </exception>
-    public static AuditEntry? ToAuditEntry(this EntityEntry entityEntry)
+    public static AuditEntry? ToAuditEntry(
+        this EntityEntry entityEntry,
+        TimeProvider timeProvider,
+        ICorrelationIdAccessor correlationIdAccessor
+    ) => entityEntry.ToAuditEntry(timeProvider, correlationIdAccessor, null, null, null);
+
+    /// <summary>
+    ///     Converts an <see cref="EntityEntry" /> into an <see cref="AuditEntry" /> using explicit context metadata.
+    /// </summary>
+    /// <param name="entityEntry">The entity entry to convert.</param>
+    /// <param name="timeProvider">The time provider used to timestamp the audit entry.</param>
+    /// <param name="correlationIdAccessor">The correlation identifier accessor.</param>
+    /// <param name="userId">The current user identifier.</param>
+    /// <param name="tenantId">The current tenant identifier.</param>
+    /// <param name="redactor">The optional audit value redactor.</param>
+    /// <returns>The audit entry, or null when the entity state is not audited.</returns>
+    public static AuditEntry? ToAuditEntry(
+        this EntityEntry entityEntry,
+        TimeProvider timeProvider,
+        ICorrelationIdAccessor correlationIdAccessor,
+        string? userId,
+        string? tenantId,
+        AuditValueRedactor? redactor
+    )
     {
-        ArgumentVerifier.NotNull(entityEntry, nameof(entityEntry));
+        ArgumentVerifier.NotNull(entityEntry);
+        ArgumentVerifier.NotNull(timeProvider);
+        ArgumentVerifier.NotNull(correlationIdAccessor);
 
-        TimeProvider timeProvider = ServiceProviderLocator.Current.GetRequiredService<TimeProvider>();
-
+        string? correlationIdValue = correlationIdAccessor.TryGetCorrelationId();
         AuditEntry auditEntry = new()
         {
-            EntityName = entityEntry.Metadata.GetTableName(),
-            Timestamp = timeProvider.GetUtcNow().UtcDateTime
+            EntityName = entityEntry.Metadata.GetTableName() ?? entityEntry.Metadata.ClrType.Name,
+            Timestamp = timeProvider.GetUtcNow().UtcDateTime,
+            TenantId = tenantId,
+            UserId = userId,
+            CorrelationId = correlationIdValue
         };
+
+        bool isSoftDeleted = entityEntry.State == EntityState.Modified
+                             && entityEntry.Entity is ISoftDeletable<Guid> { IsDeleted: true };
 
         switch (entityEntry.State)
         {
@@ -74,7 +104,7 @@ public static class EntityEntryExtensions
                 auditEntry.OperationType = OperationType.Created;
                 break;
             case EntityState.Modified:
-                auditEntry.OperationType = OperationType.Updated;
+                auditEntry.OperationType = isSoftDeleted ? OperationType.Deleted : OperationType.Updated;
                 break;
             case EntityState.Deleted:
                 auditEntry.OperationType = OperationType.Deleted;
@@ -84,46 +114,58 @@ public static class EntityEntryExtensions
                 return null;
         }
 
+        bool hasCompositeKey = entityEntry.Properties.Count(p => p.Metadata.IsPrimaryKey()) > 1;
+        List<string> primaryKeyParts = [];
+
         foreach (PropertyEntry propertyEntry in entityEntry.Properties)
         {
             object? currentValue = propertyEntry.CurrentValue;
+            object? originalValue = propertyEntry.OriginalValue;
 
             if (propertyEntry.Metadata.IsPrimaryKey())
             {
-                auditEntry.PrimaryKey = currentValue?.ToString();
+                primaryKeyParts.Add(
+                    hasCompositeKey
+                        ? $"{propertyEntry.Metadata.Name}={currentValue}"
+                        : currentValue?.ToString() ?? string.Empty
+                );
                 continue;
             }
 
             string propertyName = propertyEntry.Metadata.Name;
-            object? originalValue = propertyEntry.OriginalValue;
 
             switch (entityEntry.State)
             {
                 case EntityState.Added:
-                    auditEntry.NewValues[propertyName] = currentValue;
+                    auditEntry.NewValues[propertyName] = redactor?.Redact(propertyName, currentValue) ?? currentValue;
                     break;
                 case EntityState.Modified:
-                    if (propertyEntry.IsModified)
-                        if (originalValue is not null && !originalValue.Equals(currentValue) ||
-                            originalValue is null && currentValue is not null)
-                        {
-                            auditEntry.OldValues[propertyName] = originalValue;
-                            auditEntry.NewValues[propertyName] = currentValue;
-                        }
+                    if (propertyEntry.IsModified && !Equals(originalValue, currentValue))
+                    {
+                        auditEntry.OldValues[propertyName] = redactor?.Redact(propertyName, originalValue) ?? originalValue;
+                        auditEntry.NewValues[propertyName] = redactor?.Redact(propertyName, currentValue) ?? currentValue;
+                    }
 
+                    break;
+                case EntityState.Deleted:
+                    auditEntry.OldValues[propertyName] = redactor?.Redact(propertyName, originalValue) ?? originalValue;
                     break;
             }
         }
 
+        if (primaryKeyParts.Count > 0)
+            auditEntry.PrimaryKey = string.Join(",", primaryKeyParts);
+
         Guid? transactionId = entityEntry.Context.Database.CurrentTransaction?.TransactionId;
         if (!string.IsNullOrWhiteSpace(transactionId?.ToString()))
-            auditEntry.Metadata.Add("TransactionId", transactionId);
+            auditEntry.Metadata["TransactionId"] = transactionId;
 
-        ICorrelationIdAccessor correlationIdAccessor =
-            ServiceProviderLocator.Current.GetRequiredService<ICorrelationIdAccessor>();
-        string? correlationId = correlationIdAccessor.TryGetCorrelationId();
-        if (!string.IsNullOrWhiteSpace(correlationId))
-            auditEntry.Metadata.Add("CorrelationId", correlationId);
+        if (!string.IsNullOrWhiteSpace(correlationIdValue))
+            auditEntry.Metadata["CorrelationId"] = correlationIdValue;
+        if (!string.IsNullOrWhiteSpace(userId))
+            auditEntry.Metadata["UserId"] = userId;
+        if (!string.IsNullOrWhiteSpace(tenantId))
+            auditEntry.Metadata["TenantId"] = tenantId;
 
         return auditEntry;
     }

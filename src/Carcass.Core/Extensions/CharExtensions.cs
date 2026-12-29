@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -20,10 +20,12 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+// ReSharper disable UnusedMember.Global
+
 namespace Carcass.Core.Extensions;
 
 /// <summary>
-///     Provides extension methods for character manipulation.
+///     Provides extension methods for character inspection, classification, and conversion.
 /// </summary>
 public static class CharExtensions
 {
@@ -33,67 +35,71 @@ public static class CharExtensions
     /// </summary>
     /// <param name="c">The character to convert to its ASCII equivalent.</param>
     /// <returns>A string representation of the ASCII equivalent of the character.</returns>
-    /// <exception cref="ArgumentNullException">Thrown if the character is null (not applicable to value types).</exception>
     public static string ToAscii(this char c)
     {
-        string s = c.ToString().ToLowerInvariant();
+        char normalized = char.ToLowerInvariant(c);
+        string s = normalized.ToString();
 
-        if ("àåáâäãåą".Contains(s))
+        if ("àåáâäãåą".Contains(s, StringComparison.Ordinal))
             return "a";
 
-        if ("èéêëę".Contains(s))
+        if ("èéêëę".Contains(s, StringComparison.Ordinal))
             return "e";
 
-        if ("ìíîïı".Contains(s))
+        if ("ìíîïı".Contains(s, StringComparison.Ordinal))
             return "i";
 
-        if ("òóôõöøőð".Contains(s))
+        if ("òóôõöøőð".Contains(s, StringComparison.Ordinal))
             return "o";
 
-        if ("ùúûüŭů".Contains(s))
+        if ("ùúûüŭů".Contains(s, StringComparison.Ordinal))
             return "u";
 
-        if ("çćčĉ".Contains(s))
+        if ("çćčĉ".Contains(s, StringComparison.Ordinal))
             return "c";
 
-        if ("żźž".Contains(s))
+        if ("żźž".Contains(s, StringComparison.Ordinal))
             return "z";
 
-        if ("śşšŝ".Contains(s))
+        if ("śşšŝ".Contains(s, StringComparison.Ordinal))
             return "s";
 
-        if ("ñń".Contains(s))
+        if ("ñń".Contains(s, StringComparison.Ordinal))
             return "n";
 
-        if ("ýÿ".Contains(s))
+        if ("ýÿ".Contains(s, StringComparison.Ordinal))
             return "y";
 
-        if ("ğĝ".Contains(s))
+        if ("ğĝ".Contains(s, StringComparison.Ordinal))
             return "g";
 
-        // ReSharper disable once ConvertIfStatementToSwitchStatement
-        if (c == 'ř')
-            return "r";
-
-        if (c == 'ł')
-            return "l";
-
-        if (c == 'đ')
-            return "d";
-
-        if (c == 'ß')
-            return "ss";
-
-        if (c == 'Þ')
-            return "th";
-
-        if (c == 'ĥ')
-            return "h";
-
-        // ReSharper disable once ConvertIfStatementToReturnStatement
-        if (c == 'ĵ')
-            return "j";
-
-        return c.ToString();
+        return normalized switch
+        {
+            'ř' => "r",
+            'ł' => "l",
+            'đ' => "d",
+            'ß' => "ss",
+            'þ' => "th",
+            'ĥ' => "h",
+            'ĵ' => "j",
+            _ => c.ToString()
+        };
     }
+
+    /// <summary>
+    ///     Determines whether the character is a vowel.
+    /// </summary>
+    /// <param name="value">The character to inspect.</param>
+    /// <returns><c>true</c> when the character is an ASCII vowel; otherwise, <c>false</c>.</returns>
+    public static bool IsVowel(this char value) =>
+        char.ToLowerInvariant(value) is 'a' or 'e' or 'i' or 'o' or 'u';
+
+    /// <summary>
+    ///     Determines whether the character is a consonant.
+    /// </summary>
+    /// <param name="value">The character to inspect.</param>
+    /// <returns><c>true</c> when the character is an ASCII consonant; otherwise, <c>false</c>.</returns>
+    public static bool IsConsonant(this char value) =>
+        char.IsAsciiLetter(value) && !value.IsVowel();
+
 }

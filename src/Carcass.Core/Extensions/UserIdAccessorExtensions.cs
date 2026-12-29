@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -39,7 +39,7 @@ public static class UserIdAccessorExtensions
     /// <exception cref="InvalidOperationException">Thrown if the user ID is null, empty, or consists only of whitespace.</exception>
     public static string GetUserId(this IUserIdAccessor userIdAccessor)
     {
-        ArgumentVerifier.NotNull(userIdAccessor, nameof(userIdAccessor));
+        ArgumentVerifier.NotNull(userIdAccessor);
 
         string? userId = userIdAccessor.TryGetUserId();
 

@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -50,7 +50,7 @@ public static class EntityTypeBuilderExtensions
         this EntityTypeBuilder<TIdentifiableEntity> builder)
         where TIdentifiableEntity : class, IIdentifiableEntity
     {
-        ArgumentVerifier.NotNull(builder, nameof(builder));
+        ArgumentVerifier.NotNull(builder);
 
         builder.HasKey(e => e.Id);
     }
@@ -74,7 +74,7 @@ public static class EntityTypeBuilderExtensions
         this EntityTypeBuilder<TTenantifiableEntity> builder)
         where TTenantifiableEntity : class, ITenantifiableEntity
     {
-        ArgumentVerifier.NotNull(builder, nameof(builder));
+        ArgumentVerifier.NotNull(builder);
 
         builder.Property(e => e.TenantId).IsRequired(false);
     }
@@ -95,7 +95,7 @@ public static class EntityTypeBuilderExtensions
     public static void ConfigureAuditableEntity<TAuditableEntity>(this EntityTypeBuilder<TAuditableEntity> builder)
         where TAuditableEntity : class, IAuditableEntity
     {
-        ArgumentVerifier.NotNull(builder, nameof(builder));
+        ArgumentVerifier.NotNull(builder);
 
         builder.Property(ae => ae.CreatedBy).IsRequired(false);
         builder.Property(ae => ae.CreatedAt).IsRequired();
@@ -120,7 +120,7 @@ public static class EntityTypeBuilderExtensions
         this EntityTypeBuilder<TSoftDeletableEntity> builder)
         where TSoftDeletableEntity : class, ISoftDeletableEntity
     {
-        ArgumentVerifier.NotNull(builder, nameof(builder));
+        ArgumentVerifier.NotNull(builder);
 
         builder.Property(sde => sde.IsDeleted).IsRequired();
     }

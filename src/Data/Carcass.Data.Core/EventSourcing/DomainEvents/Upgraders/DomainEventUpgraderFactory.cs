@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -21,32 +21,27 @@
 // SOFTWARE.
 
 using Carcass.Core;
-using Carcass.Core.Dependencies;
 using Carcass.Data.Core.EventSourcing.DomainEvents.Upgraders.Abstracts;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Carcass.Data.Core.EventSourcing.DomainEvents.Upgraders;
 
 /// <summary>
-///     A factory class that resolves and provides instances of domain event upgraders,
-///     which are responsible for upgrading domain events to their latest versions.
+///     Resolves registered domain event upgraders from the current service provider.
 /// </summary>
 public sealed class DomainEventUpgraderFactory : IDomainEventUpgraderFactory
 {
-    /// <summary>
-    ///     Provides functionality to create service scopes for resolving services within a specific scope.
-    /// </summary>
-    private readonly IServiceScopeFactory _serviceScopeFactory;
+    private readonly IServiceProvider _serviceProvider;
 
     /// <summary>
-    ///     A factory class for providing implementations of <see cref="IDomainEventUpgrader" />
-    ///     based on a given domain event type.
+    ///     Creates a domain event upgrader factory.
     /// </summary>
-    public DomainEventUpgraderFactory(IServiceScopeFactory serviceScopeFactory)
+    /// <param name="serviceProvider">The current service provider.</param>
+    public DomainEventUpgraderFactory(IServiceProvider serviceProvider)
     {
-        ArgumentVerifier.NotNull(serviceScopeFactory, nameof(serviceScopeFactory));
+        ArgumentVerifier.NotNull(serviceProvider);
 
-        _serviceScopeFactory = serviceScopeFactory;
+        _serviceProvider = serviceProvider;
     }
 
     /// <summary>
@@ -60,21 +55,8 @@ public sealed class DomainEventUpgraderFactory : IDomainEventUpgraderFactory
     /// <exception cref="ArgumentNullException">Thrown if <paramref name="domainEventType" /> is null.</exception>
     public IDomainEventUpgrader? GetDomainEventUpgrader(Type domainEventType)
     {
-        ArgumentVerifier.NotNull(domainEventType, nameof(domainEventType));
+        ArgumentVerifier.NotNull(domainEventType);
 
-        if (string.IsNullOrWhiteSpace(domainEventType.FullName))
-            return null;
-
-        using IServiceScope serviceScope = _serviceScopeFactory.CreateScope();
-        IServiceProvider serviceProvider = serviceScope.ServiceProvider;
-        DependencyStore<Type> dependencyStore = serviceProvider.GetRequiredService<DependencyStore<Type>>();
-        Type? eventUpgraderType = dependencyStore.GetOptionalDependency(domainEventType.FullName);
-        if (eventUpgraderType is null)
-            return null;
-
-        if (serviceProvider.GetRequiredService(eventUpgraderType) is IDomainEventUpgrader domainEventUpgrader)
-            return domainEventUpgrader;
-
-        return null;
+        return _serviceProvider.GetKeyedService<IDomainEventUpgrader>(domainEventType);
     }
 }

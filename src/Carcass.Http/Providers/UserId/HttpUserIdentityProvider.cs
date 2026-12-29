@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -68,9 +68,9 @@ public sealed class HttpUserIdentityProvider : IHttpUserIdentityProvider
         HttpUserIdentityProviderSettings settings
     )
     {
-        ArgumentVerifier.NotNull(loggerAdapterFactory, nameof(loggerAdapterFactory));
-        ArgumentVerifier.NotNull(httpContextAccessor, nameof(httpContextAccessor));
-        ArgumentVerifier.NotNull(settings, nameof(settings));
+        ArgumentVerifier.NotNull(loggerAdapterFactory);
+        ArgumentVerifier.NotNull(httpContextAccessor);
+        ArgumentVerifier.NotNull(settings);
 
         _httpContextAccessor = httpContextAccessor;
         _settings = settings;
@@ -98,11 +98,11 @@ public sealed class HttpUserIdentityProvider : IHttpUserIdentityProvider
     /// <exception cref="ArgumentNullException">Thrown when the claimType parameter is null or empty.</exception>
     private string? TryGet(string claimType)
     {
-        ArgumentVerifier.NotNull(claimType, nameof(claimType));
+        ArgumentVerifier.NotNull(claimType);
 
-        string? claim = _httpContextAccessor.HttpContext?.User.Claims.ToList().TryGetClaim(claimType);
+        string? claim = _httpContextAccessor.HttpContext?.User.Claims.TryGetClaim(claimType);
         if (string.IsNullOrWhiteSpace(claim))
-            _loggerAdapter.LogWarning("Claim {0} not found.", claimType);
+            _loggerAdapter.LogDebug("Claim {0} not found.", claimType);
 
         return claim;
     }

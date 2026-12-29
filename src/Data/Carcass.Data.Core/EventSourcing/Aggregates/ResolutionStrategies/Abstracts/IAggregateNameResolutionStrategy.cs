@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -22,7 +22,15 @@
 
 namespace Carcass.Data.Core.EventSourcing.Aggregates.ResolutionStrategies.Abstracts;
 
+/// <summary>
+///     Defines a strategy for resolving the name of an aggregate from its type name.
+/// </summary>
 public interface IAggregateNameResolutionStrategy
 {
+    /// <summary>
+    ///     Resolves the aggregate name for the specified aggregate type name.
+    /// </summary>
+    /// <param name="aggregateTypeName">The type name of the aggregate.</param>
+    /// <returns>The resolved aggregate name.</returns>
     string GetAggregateName(string aggregateTypeName);
 }

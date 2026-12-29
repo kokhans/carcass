@@ -1,10 +1,9 @@
----
+﻿---
 name: Bug Report
 about: Report a bug or unexpected behavior in Carcass
 title: "[Bug]: "
 labels: bug
 assignees: kokhans
-
 ---
 
 ## Description
@@ -30,7 +29,7 @@ Provide any relevant screenshots or logs that help explain the issue.
 ## System Information
 
 - **OS**: [Windows/macOS/Linux]
-- **.NET Version**: [e.g., .NET 9]
+- **.NET Version**: [e.g., .NET 11]
 - **Carcass Package Version**: [e.g., `Carcass.Core 1.0.0`]
 - **Database (if applicable)**: [SQL Server, PostgreSQL, etc.]
 - **Hosting Environment**: [Azure Functions, Kubernetes, etc.]

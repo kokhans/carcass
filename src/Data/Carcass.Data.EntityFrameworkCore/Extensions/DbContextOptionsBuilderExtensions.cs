@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -22,7 +22,9 @@
 
 using Carcass.Core;
 using Carcass.Core.Extensions;
+using Carcass.Data.Core.Tenancy;
 using Carcass.Data.EntityFrameworkCore.Audit;
+using Carcass.Data.EntityFrameworkCore.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 
@@ -55,7 +57,7 @@ public static class DbContextOptionsBuilderExtensions
         JsonColumnType jsonColumnType = JsonColumnType.Nvarchar
     )
     {
-        ArgumentVerifier.NotNull(optionsBuilder, nameof(optionsBuilder));
+        ArgumentVerifier.NotNull(optionsBuilder);
 
         AuditOptionsExtension extension = optionsBuilder.Options.FindExtension<AuditOptionsExtension>()
                                           ?? new AuditOptionsExtension(useAuditEntry, jsonColumnType.GetDescription()!);
@@ -81,8 +83,41 @@ public static class DbContextOptionsBuilderExtensions
     /// </exception>
     public static AuditOptionsExtension? FindAuditOptionsExtension(this DbContextOptions options)
     {
-        ArgumentVerifier.NotNull(options, nameof(options));
+        ArgumentVerifier.NotNull(options);
 
         return options.FindExtension<AuditOptionsExtension>();
+    }
+
+    /// <summary>
+    ///     Configures tenant data options for the context.
+    /// </summary>
+    /// <param name="optionsBuilder">The DbContext options builder.</param>
+    /// <param name="options">The tenant data options.</param>
+    /// <returns>The same options builder.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+    public static DbContextOptionsBuilder UseCarcassTenantDataOptions(
+        this DbContextOptionsBuilder optionsBuilder,
+        TenantDataOptions options
+    )
+    {
+        ArgumentVerifier.NotNull(optionsBuilder);
+        ArgumentVerifier.NotNull(options);
+
+        TenantDataOptionsExtension extension = new(options);
+        ((IDbContextOptionsBuilderInfrastructure) optionsBuilder).AddOrUpdateExtension(extension);
+        return optionsBuilder;
+    }
+
+    /// <summary>
+    ///     Finds the tenant data options extension.
+    /// </summary>
+    /// <param name="options">The DbContext options.</param>
+    /// <returns>The extension, or null when not configured.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="options" /> is null.</exception>
+    public static TenantDataOptionsExtension? FindTenantDataOptionsExtension(this DbContextOptions options)
+    {
+        ArgumentVerifier.NotNull(options);
+
+        return options.FindExtension<TenantDataOptionsExtension>();
     }
 }

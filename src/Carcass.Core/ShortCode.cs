@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -20,6 +20,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Security.Cryptography;
 using System.Text;
 
 namespace Carcass.Core;
@@ -36,29 +37,20 @@ public static class ShortCode
     private const string Characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
     /// <summary>
-    ///     Represents a pseudo-random number generator used to generate random numbers.
-    /// </summary>
-    /// <remarks>
-    ///     Typically used for generating random numbers or selecting random elements
-    ///     in various operations where a secure random number is not required.
-    /// </remarks>
-    /// <seealso cref="System.Random" />
-    private static readonly Random Random = new();
-
-    /// <summary>
-    ///     Generates a random short code consisting of uppercase letters and digits with a specified length.
+    ///     Generates a cryptographically random short code consisting of uppercase letters and digits with a specified
+    ///     length.
     /// </summary>
     /// <param name="length">The length of the short code to generate. Must be greater than 1.</param>
     /// <returns>A string representing the generated short code.</returns>
     /// <exception cref="ArgumentException">Thrown when the specified length is less than or equal to 1.</exception>
     public static string NewShortCode(int length)
     {
-        ArgumentVerifier.Requires(length > 1, "Length must be greater than 0.");
+        ArgumentVerifier.Requires(length > 1, "Length must be greater than 1.");
 
         StringBuilder stringBuilder = new(length);
 
         for (int i = 0; i < length; i++)
-            stringBuilder.Append(Characters[Random.Next(Characters.Length)]);
+            stringBuilder.Append(Characters[RandomNumberGenerator.GetInt32(Characters.Length)]);
 
         return stringBuilder.ToString();
     }

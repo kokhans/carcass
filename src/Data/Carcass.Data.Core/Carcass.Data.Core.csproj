@@ -1,21 +1,17 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <Description>Domain-Driven Design, CQRS, and Event Sourcing core abstractions, interfaces, and types used by Carcass.Data.* libraries.</Description>
-    <PackageTags>carcass, core, abstractions, interfaces, types, data, ddd, cqrs, event-sourcing</PackageTags>
+    <Description>Provider-neutral data contracts for transactional sessions, tenant data options, audit, event sourcing, outbox, inbox, and specifications.</Description>
+    <PackageTags>carcass, data, ddd, cqrs, event-sourcing, outbox, specifications</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="MediatR" Version="12.4.1"/>
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="9.0.2"/>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Carcass.Core\Carcass.Core.csproj"/>
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Update="Microsoft.SourceLink.GitHub" Version="8.0.0"/>
+    <ProjectReference Include="..\..\Carcass.Core\Carcass.Core.csproj" />
   </ItemGroup>
 
 </Project>

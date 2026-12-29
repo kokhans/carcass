@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -21,11 +21,18 @@
 // SOFTWARE.
 
 using Carcass.Core;
+using Carcass.Core.Accessors.TenantId.Abstracts;
+using Carcass.Multitenancy.Core.Accessors;
+using Carcass.Multitenancy.Core.Accessors.Abstracts;
 using Carcass.Multitenancy.Core.Entities.Abstracts;
+using Carcass.Multitenancy.Core.Options;
+using Carcass.Multitenancy.Core.Options.Abstracts;
 using Carcass.Multitenancy.Core.Providers;
+using Carcass.Multitenancy.Core.Providers.Abstracts;
 using Carcass.Multitenancy.Core.ResolutionStrategies.Abstracts;
+using Carcass.Multitenancy.Core.Scopes.Abstracts;
 using Carcass.Multitenancy.Core.Stores.Abstracts;
-using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -34,55 +41,57 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Carcass.Multitenancy.Core.Builders;
 
 /// <summary>
-///     A builder class to configure and register services necessary for multitenancy handling.
+///     Configures native dependency injection registrations for multitenancy.
 /// </summary>
-/// <typeparam name="TTenant">The tenant type that implements the <see cref="ITenant" /> interface.</typeparam>
+/// <typeparam name="TTenant">The tenant type.</typeparam>
 public sealed class TenantBuilder<TTenant> where TTenant : class, ITenant
 {
-    /// <summary>
-    ///     Represents the collection of service descriptors used for dependency injection.
-    /// </summary>
-    /// <remarks>
-    ///     This variable stores the <see cref="IServiceCollection" /> instance, allowing service registrations
-    ///     such as adding tenant resolution strategies and tenant stores.
-    /// </remarks>
-    /// <exception cref="ArgumentNullException">
-    ///     Thrown when the provided <see cref="IServiceCollection" /> instance is null during initialization.
-    /// </exception>
     private readonly IServiceCollection _services;
 
     /// <summary>
-    ///     Builds and configures multitenancy components for a given tenant type.
+    ///     Registers the core multitenancy services and tenant provider.
     /// </summary>
-    /// <typeparam name="TTenant">The type of tenant, implementing the <see cref="ITenant" /> interface.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="services" /> is null.</exception>
     public TenantBuilder(IServiceCollection services)
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
-        services.AddTransient<TenantProvider<TTenant>>();
+        services.TryAddSingleton<TenantAccessor<TTenant>>();
+        services.TryAddSingleton<ITenantAccessor<TTenant>>(serviceProvider =>
+            serviceProvider.GetRequiredService<TenantAccessor<TTenant>>()
+        );
+        services.TryAddSingleton<ITenantScopeFactory<TTenant>>(serviceProvider =>
+            serviceProvider.GetRequiredService<TenantAccessor<TTenant>>()
+        );
+        services.RemoveAll<ITenantIdAccessor>();
+        services.AddSingleton<ITenantIdAccessor>(serviceProvider =>
+            serviceProvider.GetRequiredService<TenantAccessor<TTenant>>()
+        );
+        services.TryAddSingleton<TenantResolutionOptions>();
+        services.TryAddTransient(serviceProvider => new TenantProvider<TTenant>(
+                serviceProvider.GetServices<ITenantResolutionStrategy>(),
+                serviceProvider.GetRequiredService<ITenantStore<TTenant>>(),
+                serviceProvider.GetRequiredService<TenantResolutionOptions>()
+            )
+        );
+        services.TryAddTransient<ITenantProvider<TTenant>>(serviceProvider =>
+            serviceProvider.GetRequiredService<TenantProvider<TTenant>>()
+        );
+
         _services = services;
     }
 
     /// <summary>
-    ///     Configures the TenantBuilder to use a specific tenant resolution strategy.
+    ///     Registers a tenant resolution strategy.
     /// </summary>
-    /// <typeparam name="TTenantResolutionStrategy">
-    ///     The type of the tenant resolution strategy to be used, implementing <see cref="ITenantResolutionStrategy" />.
-    /// </typeparam>
-    /// <param name="lifetime">
-    ///     The lifetime of the tenant resolution strategy. Defaults to <see cref="ServiceLifetime.Singleton" />.
-    /// </param>
-    /// <returns>
-    ///     The updated <see cref="TenantBuilder{TTenant}" /> for chaining additional configuration.
-    /// </returns>
-    /// <exception cref="ArgumentNullException">
-    ///     Thrown if <typeparamref name="TTenantResolutionStrategy" /> is null.
-    /// </exception>
+    /// <typeparam name="TTenantResolutionStrategy">The strategy type.</typeparam>
+    /// <param name="lifetime">The strategy lifetime.</param>
+    /// <returns>The same builder instance.</returns>
     public TenantBuilder<TTenant> WithTenantResolutionStrategy<TTenantResolutionStrategy>(
         ServiceLifetime lifetime = ServiceLifetime.Singleton
     ) where TTenantResolutionStrategy : ITenantResolutionStrategy
     {
-        _services.TryAddSingleton<IHttpContextAccessor, HttpContextAccessor>();
         _services.Add(ServiceDescriptor.Describe(
                 typeof(ITenantResolutionStrategy),
                 typeof(TTenantResolutionStrategy),
@@ -94,19 +103,11 @@ public sealed class TenantBuilder<TTenant> where TTenant : class, ITenant
     }
 
     /// <summary>
-    ///     Registers a specific tenant store implementation for multitenancy.
+    ///     Registers a tenant store.
     /// </summary>
-    /// <typeparam name="TTenantStore">The concrete implementation of the ITenantStore interface to register.</typeparam>
-    /// <param name="lifetime">
-    ///     The lifetime of the registered tenant store service. Defaults to <see cref="ServiceLifetime.Singleton" />.
-    /// </param>
-    /// <returns>
-    ///     Returns the current instance of <see cref="TenantBuilder{TTenant}" />
-    ///     to allow chaining additional method calls.
-    /// </returns>
-    /// <exception cref="ArgumentNullException">
-    ///     Throws if the service collection is null during the method invocation.
-    /// </exception>
+    /// <typeparam name="TTenantStore">The tenant store type.</typeparam>
+    /// <param name="lifetime">The store lifetime.</param>
+    /// <returns>The same builder instance.</returns>
     public TenantBuilder<TTenant> WithTenantStore<TTenantStore>(
         ServiceLifetime lifetime = ServiceLifetime.Singleton
     ) where TTenantStore : ITenantStore<TTenant>
@@ -119,5 +120,73 @@ public sealed class TenantBuilder<TTenant> where TTenant : class, ITenant
         );
 
         return this;
+    }
+
+    /// <summary>
+    ///     Configures tenant resolution strictness.
+    /// </summary>
+    /// <param name="options">The tenant resolution options.</param>
+    /// <returns>The same builder instance.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="options" /> is null.</exception>
+    public TenantBuilder<TTenant> WithTenantResolutionOptions(TenantResolutionOptions options)
+    {
+        ArgumentVerifier.NotNull(options);
+
+        _services.AddSingleton(options);
+
+        return this;
+    }
+
+    /// <summary>
+    ///     Registers tenant options backed by a factory.
+    /// </summary>
+    /// <typeparam name="TOptions">The options type.</typeparam>
+    /// <param name="optionsFactory">The factory that creates options for a tenant.</param>
+    /// <returns>The same builder instance.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="optionsFactory" /> is null.</exception>
+    public TenantBuilder<TTenant> WithTenantOptions<TOptions>(Func<string, TOptions> optionsFactory)
+        where TOptions : class
+    {
+        ArgumentVerifier.NotNull(optionsFactory);
+
+        _services.AddSingleton<ITenantOptions<TOptions>>(new TenantOptions<TOptions>(optionsFactory));
+
+        return this;
+    }
+
+    /// <summary>
+    ///     Registers tenant options bound from configuration sections keyed by tenant identifier.
+    /// </summary>
+    /// <typeparam name="TOptions">The options type.</typeparam>
+    /// <param name="configuration">The application configuration.</param>
+    /// <param name="sectionPath">
+    ///     The configuration section path whose child keys are tenant identifiers.
+    /// </param>
+    /// <returns>The same builder instance.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="configuration" /> is null.</exception>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="sectionPath" /> is empty.</exception>
+    public TenantBuilder<TTenant> WithTenantOptions<TOptions>(
+        IConfiguration configuration,
+        string sectionPath
+    ) where TOptions : class
+    {
+        ArgumentVerifier.NotNull(configuration);
+        if (string.IsNullOrWhiteSpace(sectionPath))
+            throw new ArgumentException("Configuration section path cannot be empty.", nameof(sectionPath));
+
+        return WithTenantOptions<TOptions>(tenantId =>
+            {
+                IConfigurationSection section = configuration.GetSection($"{sectionPath}:{tenantId}");
+                if (!section.Exists())
+                    throw new InvalidOperationException(
+                        $"Tenant options section '{section.Path}' for tenant '{tenantId}' was not found."
+                    );
+
+                return section.Get<TOptions>()
+                    ?? throw new InvalidOperationException(
+                        $"Tenant options for tenant '{tenantId}' could not be bound to '{typeof(TOptions).Name}'."
+                    );
+            }
+        );
     }
 }

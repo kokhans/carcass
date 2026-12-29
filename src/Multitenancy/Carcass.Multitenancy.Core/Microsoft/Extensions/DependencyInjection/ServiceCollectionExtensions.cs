@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -23,8 +23,6 @@
 using Carcass.Core;
 using Carcass.Multitenancy.Core.Builders;
 using Carcass.Multitenancy.Core.Entities.Abstracts;
-using Carcass.Multitenancy.Core.Providers;
-using Carcass.Multitenancy.Core.Providers.Abstracts;
 using Carcass.Multitenancy.Core.Stores;
 using Carcass.Multitenancy.Core.Stores.Abstracts;
 
@@ -33,64 +31,57 @@ using Carcass.Multitenancy.Core.Stores.Abstracts;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
-// ReSharper disable once UnusedType.Global
 /// <summary>
-///     Provides extension methods to configure and manage multitenancy-related services in an application.
+///     Registers multitenancy services in a native dependency injection container.
 /// </summary>
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    ///     Adds an in-memory tenant store implementation to the service collection for managing tenant data.
+    ///     Registers the in-memory tenant store.
     /// </summary>
-    /// <typeparam name="TTenant">The type of tenant entity, which must implement the <see cref="ITenant" /> interface.</typeparam>
-    /// <param name="services">The service collection to which the in-memory tenant store will be added.</param>
-    /// <returns>The updated service collection.</returns>
-    /// <exception cref="ArgumentNullException">Thrown if the provided <paramref name="services" /> is null.</exception>
+    /// <typeparam name="TTenant">The tenant type.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The same service collection.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="services" /> is null.</exception>
     public static IServiceCollection AddCarcassInMemoryTenantStore<TTenant>(
         this IServiceCollection services
     ) where TTenant : class, ITenant
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         return services.AddSingleton<ITenantStore<TTenant>, InMemoryTenantStore<TTenant>>();
     }
 
     /// <summary>
-    ///     Adds a tenant provider singleton service to the service collection for multitenancy support.
+    ///     Registers the tenant provider and ambient tenant context.
     /// </summary>
-    /// <typeparam name="TTenant">
-    ///     The type of the tenant that implements <see cref="ITenant" />.
-    /// </typeparam>
-    /// <param name="services">
-    ///     The service collection to which the tenant provider is added.
-    /// </param>
-    /// <returns>
-    ///     The updated service collection.
-    /// </returns>
-    /// <exception cref="ArgumentNullException">
-    ///     Thrown if the <paramref name="services" /> parameter is null.
-    /// </exception>
+    /// <typeparam name="TTenant">The tenant type.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The same service collection.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="services" /> is null.</exception>
     public static IServiceCollection AddCarcassTenantProvider<TTenant>(
         this IServiceCollection services
     ) where TTenant : class, ITenant
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
-        return services.AddSingleton<ITenantProvider<TTenant>, TenantProvider<TTenant>>();
+        _ = new TenantBuilder<TTenant>(services);
+
+        return services;
     }
 
     /// <summary>
-    ///     Configures and registers multitenancy support for the specified tenant type.
+    ///     Configures multitenancy registrations for the specified tenant type.
     /// </summary>
-    /// <typeparam name="TTenant">The tenant type that implements the <see cref="ITenant" /> interface.</typeparam>
-    /// <param name="services">The <see cref="IServiceCollection" /> to add multitenancy services to.</param>
-    /// <returns>An instance of <see cref="TenantBuilder{TTenant}" /> for further configuration.</returns>
+    /// <typeparam name="TTenant">The tenant type.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <returns>A multitenancy registration builder.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="services" /> is null.</exception>
     public static TenantBuilder<TTenant> AddCarcassMultitenancy<TTenant>(
         this IServiceCollection services
     ) where TTenant : class, ITenant
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         return new TenantBuilder<TTenant>(services);
     }

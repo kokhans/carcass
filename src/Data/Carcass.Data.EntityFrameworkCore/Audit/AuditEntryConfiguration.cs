@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -21,9 +21,9 @@
 // SOFTWARE.
 
 using Carcass.Core;
+using Carcass.Core.Serialization.Abstracts;
 using Carcass.Data.Core.Audit;
 using Carcass.Data.EntityFrameworkCore.Extensions;
-using Carcass.Json.Core.Providers.Abstracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
@@ -55,24 +55,24 @@ public sealed class AuditEntryConfiguration : IEntityTypeConfiguration<AuditEntr
     private readonly AuditOptionsExtension _auditOptionsExtension;
 
     /// <summary>
-    ///     Provides JSON serialization and deserialization functionality
-    ///     for converting data to and from JSON format within the context
+    ///     Provides serialization and deserialization functionality
+    ///     for converting data to and from JSON within the context
     ///     of auditing entities.
     /// </summary>
-    private readonly IJsonProvider _jsonProvider;
+    private readonly ISerializationProvider _serializationProvider;
 
     /// <summary>
     ///     Configures the entity type <see cref="AuditEntry" /> for use with Entity Framework Core.
     /// </summary>
     public AuditEntryConfiguration(
-        IJsonProvider jsonProvider,
+        ISerializationProvider serializationProvider,
         AuditOptionsExtension auditOptionsExtension
     )
     {
-        ArgumentVerifier.NotNull(jsonProvider, nameof(jsonProvider));
-        ArgumentVerifier.NotNull(auditOptionsExtension, nameof(auditOptionsExtension));
+        ArgumentVerifier.NotNull(serializationProvider);
+        ArgumentVerifier.NotNull(auditOptionsExtension);
 
-        _jsonProvider = jsonProvider;
+        _serializationProvider = serializationProvider;
         _auditOptionsExtension = auditOptionsExtension;
     }
 
@@ -87,17 +87,20 @@ public sealed class AuditEntryConfiguration : IEntityTypeConfiguration<AuditEntr
     /// </exception>
     public void Configure(EntityTypeBuilder<AuditEntry> builder)
     {
-        ArgumentVerifier.NotNull(builder, nameof(builder));
+        ArgumentVerifier.NotNull(builder);
 
         builder.ConfigureIdentifiableEntity();
 
         builder.Property(ae => ae.EntityName).IsRequired(false);
         builder.Property(ae => ae.PrimaryKey).IsRequired(false);
         builder.Property(ae => ae.Timestamp).IsRequired();
+        builder.Property(ae => ae.TenantId).HasMaxLength(128).IsRequired(false);
+        builder.Property(ae => ae.UserId).HasMaxLength(256).IsRequired(false);
+        builder.Property(ae => ae.CorrelationId).HasMaxLength(128).IsRequired(false);
 
         ValueConverter<Dictionary<string, object?>, string> valueConverter = new(
-            d => _jsonProvider.Serialize(d),
-            s => _jsonProvider.Deserialize<Dictionary<string, object?>>(s)
+            d => _serializationProvider.Serialize(d),
+            s => _serializationProvider.Deserialize<Dictionary<string, object?>>(s)
         );
 
         builder.Property(ae => ae.OldValues)

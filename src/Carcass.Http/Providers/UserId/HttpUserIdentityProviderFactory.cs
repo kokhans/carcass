@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -45,12 +45,43 @@ public sealed class HttpUserIdentityProviderFactory : IHttpUserIdentityProviderF
     private readonly LoggerAdapter<HttpUserIdentityProviderFactory> _loggerAdapter;
 
     /// <summary>
+    ///     The injected HTTP context accessor, or null when the legacy compatibility constructor is used.
+    /// </summary>
+    private readonly IHttpContextAccessor? _httpContextAccessor;
+
+    /// <summary>
+    ///     The injected HTTP user identity provider, or null when the legacy compatibility constructor is used.
+    /// </summary>
+    private readonly IHttpUserIdentityProvider? _httpUserIdentityProvider;
+
+    /// <summary>
+    ///     Indicates whether dependencies should be resolved through the compatibility service provider locator.
+    /// </summary>
+    private readonly bool _useServiceProviderLocator;
+
+    /// <summary>
     ///     Factory class responsible for creating instances of HTTP user identity providers.
     /// </summary>
+    /// <param name="loggerAdapterFactory">The logger adapter factory.</param>
     public HttpUserIdentityProviderFactory(ILoggerAdapterFactory loggerAdapterFactory)
-    {
-        ArgumentVerifier.NotNull(loggerAdapterFactory, nameof(loggerAdapterFactory));
+        : this(loggerAdapterFactory, null, null) => _useServiceProviderLocator = true;
 
+    /// <summary>
+    ///     Factory class responsible for creating instances of HTTP user identity providers using injected dependencies.
+    /// </summary>
+    /// <param name="loggerAdapterFactory">The logger adapter factory.</param>
+    /// <param name="httpContextAccessor">The HTTP context accessor, if registered.</param>
+    /// <param name="httpUserIdentityProvider">The HTTP user identity provider, if registered.</param>
+    public HttpUserIdentityProviderFactory(
+        ILoggerAdapterFactory loggerAdapterFactory,
+        IHttpContextAccessor? httpContextAccessor,
+        IHttpUserIdentityProvider? httpUserIdentityProvider
+    )
+    {
+        ArgumentVerifier.NotNull(loggerAdapterFactory);
+
+        _httpContextAccessor = httpContextAccessor;
+        _httpUserIdentityProvider = httpUserIdentityProvider;
         _loggerAdapter = loggerAdapterFactory.CreateLoggerAdapter<HttpUserIdentityProviderFactory>();
     }
 
@@ -62,14 +93,11 @@ public sealed class HttpUserIdentityProviderFactory : IHttpUserIdentityProviderF
     ///     An instance of <see cref="IHttpUserIdentityProvider" /> if required services are available; otherwise, returns
     ///     <c>null</c>.
     /// </returns>
-    /// <exception cref="InvalidOperationException">
-    ///     Thrown if a critical internal error occurs during the service resolution or creation process.
-    /// </exception>
     public IHttpUserIdentityProvider? TryCreateHttpUserIdentityProvider()
     {
-        IHttpContextAccessor? httpContextAccessor = ServiceProviderLocator
-            .Current
-            .GetOptionalService<IHttpContextAccessor>();
+        IHttpContextAccessor? httpContextAccessor = _useServiceProviderLocator
+            ? ServiceProviderLocator.Current.GetOptionalService<IHttpContextAccessor>()
+            : _httpContextAccessor;
         if (httpContextAccessor is null)
         {
             _loggerAdapter.LogWarning("No required service of type {0} is registered.",
@@ -88,9 +116,9 @@ public sealed class HttpUserIdentityProviderFactory : IHttpUserIdentityProviderF
             return null;
         }
 
-        IHttpUserIdentityProvider? httpUserIdentityProvider = ServiceProviderLocator
-            .Current
-            .GetOptionalService<IHttpUserIdentityProvider>();
+        IHttpUserIdentityProvider? httpUserIdentityProvider = _useServiceProviderLocator
+            ? ServiceProviderLocator.Current.GetOptionalService<IHttpUserIdentityProvider>()
+            : _httpUserIdentityProvider;
         if (httpUserIdentityProvider is null)
             _loggerAdapter.LogWarning("No required service of type {0} is registered.",
                 nameof(IHttpUserIdentityProvider)

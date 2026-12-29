@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -42,12 +42,14 @@ public sealed class CapitalizedAggregateNameResolutionStrategy : IAggregateNameR
     /// <exception cref="ArgumentNullException">Thrown when the provided <paramref name="aggregateTypeName" /> is null.</exception>
     public string GetAggregateName(string aggregateTypeName)
     {
-        ArgumentVerifier.NotNull(aggregateTypeName, nameof(aggregateTypeName));
+        ArgumentVerifier.NotNull(aggregateTypeName);
 
-        List<string> words = aggregateTypeName
-            .Replace("Aggregate", string.Empty)
-            .SplitCapitalizedWords()
-            .ToList();
+        List<string> words =
+        [
+            .. aggregateTypeName
+                .Replace("Aggregate", string.Empty)
+                .SplitCapitalizedWords()
+        ];
 
         StringBuilder stringBuilder = new();
 

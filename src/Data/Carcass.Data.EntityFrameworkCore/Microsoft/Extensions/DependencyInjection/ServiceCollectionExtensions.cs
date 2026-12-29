@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -21,9 +21,27 @@
 // SOFTWARE.
 
 using Carcass.Core;
+using Carcass.Core.Accessors.CorrelationId.Abstracts;
+using Carcass.Core.Accessors.TenantId.Abstracts;
+using Carcass.Core.Accessors.UserId.Abstracts;
+using Carcass.Data.Core.EventSourcing.Checkpoints.Repositories.Abstracts;
+using Carcass.Data.Core.EventSourcing.EventStores.Abstracts;
+using Carcass.Data.Core.EventSourcing.Snapshotting.Repositories.Abstracts;
+using Carcass.Data.Core.Inbox.Abstracts;
+using Carcass.Data.Core.Outbox.Abstracts;
+using Carcass.Data.Core.Tenancy;
+using Carcass.Data.Core.Tenancy.Abstracts;
+using Carcass.Data.EntityFrameworkCore.Checkpoints;
 using Carcass.Data.EntityFrameworkCore.DbContexts.Abstracts;
+using Carcass.Data.EntityFrameworkCore.EventStores;
+using Carcass.Data.EntityFrameworkCore.Inbox;
+using Carcass.Data.EntityFrameworkCore.Outbox;
 using Carcass.Data.EntityFrameworkCore.Sessions;
 using Carcass.Data.EntityFrameworkCore.Sessions.Abstracts;
+using Carcass.Data.EntityFrameworkCore.Snapshotting;
+using Carcass.Data.EntityFrameworkCore.Tenancy;
+using Carcass.Data.EntityFrameworkCore.Tenancy.Abstracts;
+using Microsoft.EntityFrameworkCore;
 
 // ReSharper disable CheckNamespace
 
@@ -57,9 +75,132 @@ public static class ServiceCollectionExtensions
         this IServiceCollection services
     ) where TDbContext : EntityFrameworkCoreDbContext<TDbContext>
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
         return services
             .AddScoped<IEntityFrameworkCoreSession, EntityFrameworkCoreSession<TDbContext>>();
+    }
+
+    /// <summary>
+    ///     Registers the Entity Framework Core event store for the specified DbContext type.
+    /// </summary>
+    /// <typeparam name="TDbContext">The DbContext type.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The same service collection.</returns>
+    public static IServiceCollection AddCarcassEntityFrameworkCoreEventStore<TDbContext>(this IServiceCollection services)
+        where TDbContext : DbContext
+    {
+        ArgumentVerifier.NotNull(services);
+
+        return services.AddScoped<IEventStore>(serviceProvider => new EntityFrameworkCoreEventStore<TDbContext>(
+                serviceProvider.GetRequiredService<TDbContext>(),
+                serviceProvider.GetService<ITenantIdAccessor>(),
+                serviceProvider.GetService<IUserIdAccessor>(),
+                serviceProvider.GetService<ICorrelationIdAccessor>(),
+                serviceProvider.GetService<TimeProvider>()
+            )
+        );
+    }
+
+    /// <summary>
+    ///     Registers the Entity Framework Core snapshot repository for the specified DbContext type.
+    /// </summary>
+    /// <typeparam name="TDbContext">The DbContext type.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The same service collection.</returns>
+    public static IServiceCollection AddCarcassEntityFrameworkCoreSnapshotRepository<TDbContext>(this IServiceCollection services)
+        where TDbContext : DbContext
+    {
+        ArgumentVerifier.NotNull(services);
+
+        return services.AddScoped<ISnapshotRepository>(serviceProvider => new EntityFrameworkCoreSnapshotRepository<TDbContext>(
+                serviceProvider.GetRequiredService<TDbContext>(),
+                serviceProvider.GetService<ITenantIdAccessor>(),
+                serviceProvider.GetService<TimeProvider>()
+            )
+        );
+    }
+
+    /// <summary>
+    ///     Registers the Entity Framework Core checkpoint repository for the specified DbContext type.
+    /// </summary>
+    /// <typeparam name="TDbContext">The DbContext type.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The same service collection.</returns>
+    public static IServiceCollection AddCarcassEntityFrameworkCoreCheckpointRepository<TDbContext>(this IServiceCollection services)
+        where TDbContext : DbContext
+    {
+        ArgumentVerifier.NotNull(services);
+
+        return services.AddScoped<ICheckpointRepository>(serviceProvider => new EntityFrameworkCoreCheckpointRepository<TDbContext>(
+                serviceProvider.GetRequiredService<TDbContext>(),
+                serviceProvider.GetService<ITenantIdAccessor>()
+            )
+        );
+    }
+
+    /// <summary>
+    ///     Registers the Entity Framework Core outbox store for the specified DbContext type.
+    /// </summary>
+    /// <typeparam name="TDbContext">The DbContext type.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The same service collection.</returns>
+    public static IServiceCollection AddCarcassEntityFrameworkCoreOutboxStore<TDbContext>(this IServiceCollection services)
+        where TDbContext : DbContext
+    {
+        ArgumentVerifier.NotNull(services);
+
+        return services.AddScoped<IOutboxStore>(serviceProvider => new EntityFrameworkCoreOutboxStore<TDbContext>(
+                serviceProvider.GetRequiredService<TDbContext>(),
+                serviceProvider.GetService<ITenantIdAccessor>(),
+                serviceProvider.GetService<IUserIdAccessor>(),
+                serviceProvider.GetService<ICorrelationIdAccessor>()
+            )
+        );
+    }
+
+    /// <summary>
+    ///     Registers the Entity Framework Core inbox store for the specified DbContext type.
+    /// </summary>
+    /// <typeparam name="TDbContext">The DbContext type.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The same service collection.</returns>
+    public static IServiceCollection AddCarcassEntityFrameworkCoreInboxStore<TDbContext>(this IServiceCollection services)
+        where TDbContext : DbContext
+    {
+        ArgumentVerifier.NotNull(services);
+
+        return services.AddScoped<IInboxStore>(serviceProvider => new EntityFrameworkCoreInboxStore<TDbContext>(
+                serviceProvider.GetRequiredService<TDbContext>(),
+                serviceProvider.GetService<TimeProvider>()
+            )
+        );
+    }
+
+    /// <summary>
+    ///     Registers the Entity Framework Core tenant DbContext factory.
+    /// </summary>
+    /// <typeparam name="TDbContext">The DbContext type.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <param name="optionsFactory">The factory that creates context options for a tenant.</param>
+    /// <param name="contextFactory">The factory that creates the context from options.</param>
+    /// <returns>The same service collection.</returns>
+    public static IServiceCollection AddCarcassEntityFrameworkCoreTenantDbContextFactory<TDbContext>(
+        this IServiceCollection services,
+        Func<TenantDataOptions, DbContextOptions<TDbContext>> optionsFactory,
+        Func<DbContextOptions<TDbContext>, TDbContext> contextFactory
+    ) where TDbContext : DbContext
+    {
+        ArgumentVerifier.NotNull(services);
+        ArgumentVerifier.NotNull(optionsFactory);
+        ArgumentVerifier.NotNull(contextFactory);
+
+        return services.AddScoped<IEntityFrameworkCoreTenantDbContextFactory<TDbContext>>(serviceProvider =>
+            new EntityFrameworkCoreTenantDbContextFactory<TDbContext>(
+                serviceProvider.GetRequiredService<ITenantDataOptionsProvider>(),
+                optionsFactory,
+                contextFactory
+            )
+        );
     }
 }

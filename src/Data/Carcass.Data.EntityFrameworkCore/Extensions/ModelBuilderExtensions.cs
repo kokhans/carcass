@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -24,7 +24,14 @@ using System.Linq.Expressions;
 using System.Reflection;
 using Carcass.Core;
 using Carcass.Core.Extensions;
+using Carcass.Data.Core.Entities.Abstracts;
+using Carcass.Data.EntityFrameworkCore.Checkpoints;
 using Carcass.Data.EntityFrameworkCore.Entities.Abstracts;
+using Carcass.Data.EntityFrameworkCore.EventStores;
+using Carcass.Data.EntityFrameworkCore.Inbox;
+using Carcass.Data.EntityFrameworkCore.Outbox;
+using Carcass.Data.EntityFrameworkCore.Snapshotting;
+using Carcass.Data.EntityFrameworkCore.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 
@@ -51,32 +58,46 @@ public static class ModelBuilderExtensions
     /// </exception>
     public static ModelBuilder ApplySnakeCaseNamingConvention(this ModelBuilder modelBuilder)
     {
-        ArgumentVerifier.NotNull(modelBuilder, nameof(modelBuilder));
+        ArgumentVerifier.NotNull(modelBuilder);
 
         foreach (IMutableEntityType mutableEntityType in modelBuilder.Model.GetEntityTypes())
         {
-            string? tableName = mutableEntityType.GetTableName()?.ToSnakeCase();
-            string? schema = mutableEntityType.GetSchema();
-
-            if (string.IsNullOrWhiteSpace(tableName))
+            string? rawTableName = mutableEntityType.GetTableName();
+            if (string.IsNullOrWhiteSpace(rawTableName))
                 throw new InvalidOperationException(
                     $"Entity type {mutableEntityType.Name} is not mapped to the table.");
 
+            string tableName = rawTableName.ToSnakeCase()!;
+            string? schema = mutableEntityType.GetSchema();
             mutableEntityType.SetTableName(tableName);
 
             foreach (IMutableProperty mutableProperty in mutableEntityType.GetProperties())
-                mutableProperty.SetColumnName(
-                    mutableProperty.GetColumnName(StoreObjectIdentifier.Table(tableName, schema)).ToSnakeCase()
-                );
+            {
+                string? columnName = mutableProperty.GetColumnName(StoreObjectIdentifier.Table(tableName, schema));
+                if (!string.IsNullOrWhiteSpace(columnName))
+                    mutableProperty.SetColumnName(columnName.ToSnakeCase()!);
+            }
 
             foreach (IMutableKey mutableKey in mutableEntityType.GetKeys())
-                mutableKey.SetName(mutableKey.GetName().ToSnakeCase());
+            {
+                string? keyName = mutableKey.GetName();
+                if (!string.IsNullOrWhiteSpace(keyName))
+                    mutableKey.SetName(keyName.ToSnakeCase()!);
+            }
 
             foreach (IMutableForeignKey mutableForeignKey in mutableEntityType.GetForeignKeys())
-                mutableForeignKey.SetConstraintName(mutableForeignKey.GetConstraintName().ToSnakeCase());
+            {
+                string? constraintName = mutableForeignKey.GetConstraintName();
+                if (!string.IsNullOrWhiteSpace(constraintName))
+                    mutableForeignKey.SetConstraintName(constraintName.ToSnakeCase()!);
+            }
 
             foreach (IMutableIndex mutableIndex in mutableEntityType.GetIndexes())
-                mutableIndex.SetDatabaseName(mutableIndex.GetDatabaseName().ToSnakeCase());
+            {
+                string? databaseName = mutableIndex.GetDatabaseName();
+                if (!string.IsNullOrWhiteSpace(databaseName))
+                    mutableIndex.SetDatabaseName(databaseName.ToSnakeCase()!);
+            }
         }
 
         return modelBuilder;
@@ -93,7 +114,7 @@ public static class ModelBuilderExtensions
     /// </exception>
     public static ModelBuilder DeleteAspNetPrefix(this ModelBuilder modelBuilder)
     {
-        ArgumentVerifier.NotNull(modelBuilder, nameof(modelBuilder));
+        ArgumentVerifier.NotNull(modelBuilder);
 
         const string tableNamePrefix = "AspNet";
 
@@ -105,10 +126,11 @@ public static class ModelBuilderExtensions
                 throw new InvalidOperationException(
                     $"Entity type {mutableEntityType.Name} is not mapped to the table.");
 
-            string? newTableName = tableName.StartsWith(tableNamePrefix)
+            string newTableName = tableName.StartsWith(tableNamePrefix, StringComparison.Ordinal)
                 ? tableName[tableNamePrefix.Length..]
-                : mutableEntityType.GetTableName();
-            mutableEntityType.SetTableName(newTableName);
+                : tableName;
+            if (!string.IsNullOrWhiteSpace(newTableName))
+                mutableEntityType.SetTableName(newTableName);
         }
 
         return modelBuilder;
@@ -121,15 +143,11 @@ public static class ModelBuilderExtensions
     /// <param name="modelBuilder">
     ///     The <see cref="ModelBuilder" /> used to apply the query filter to the entity types.
     /// </param>
-    /// <returns>
-    ///     The modified <see cref="ModelBuilder" /> for further configuration.
-    /// </returns>
-    /// <exception cref="ArgumentNullException">
-    ///     Thrown if <paramref name="modelBuilder" /> is null.
-    /// </exception>
+    /// <returns>The modified <see cref="ModelBuilder" /> for further configuration.</returns>
+    /// <exception cref="ArgumentNullException">Thrown if <paramref name="modelBuilder" /> is null.</exception>
     public static ModelBuilder ApplyIsDeletedQueryFilter(this ModelBuilder modelBuilder)
     {
-        ArgumentVerifier.NotNull(modelBuilder, nameof(modelBuilder));
+        ArgumentVerifier.NotNull(modelBuilder);
 
         foreach (IMutableEntityType mutableEntityType in modelBuilder.Model.GetEntityTypes())
         {
@@ -139,7 +157,7 @@ public static class ModelBuilderExtensions
                 mutableProperty.PropertyInfo is null) continue;
             ParameterExpression parameterExpression = Expression.Parameter(
                 mutableEntityType.ClrType,
-                mutableEntityType.Name.ToLower()
+                mutableEntityType.Name.ToLowerInvariant()
             );
             LambdaExpression lambdaExpression = Expression.Lambda(
                 Expression.Equal(
@@ -154,9 +172,6 @@ public static class ModelBuilderExtensions
 
     /// <summary>
     ///     Applies entity type configurations from the specified assembly to the <see cref="ModelBuilder" /> instance.
-    ///     This method scans for all implementation types of <see cref="IEntityTypeConfiguration{TEntity}" /> within the
-    ///     provided assembly
-    ///     and applies them to the model builder.
     /// </summary>
     /// <param name="modelBuilder">
     ///     The <see cref="ModelBuilder" /> instance used to apply the configurations.
@@ -164,42 +179,133 @@ public static class ModelBuilderExtensions
     /// <param name="assembly">
     ///     The assembly to scan for <see cref="IEntityTypeConfiguration{TEntity}" /> implementations.
     /// </param>
-    /// <returns>
-    ///     The updated <see cref="ModelBuilder" /> instance with the configurations applied.
-    /// </returns>
+    /// <returns>The updated <see cref="ModelBuilder" /> instance with the configurations applied.</returns>
     /// <exception cref="ArgumentNullException">
-    ///     Thrown if the <paramref name="modelBuilder" /> or <paramref name="assembly" /> is null.
+    ///     Thrown if <paramref name="modelBuilder" /> or <paramref name="assembly" /> is null.
     /// </exception>
     public static ModelBuilder ApplyEntityConfigurations(this ModelBuilder modelBuilder, Assembly assembly)
     {
-        ArgumentVerifier.NotNull(modelBuilder, nameof(modelBuilder));
-        ArgumentVerifier.NotNull(assembly, nameof(assembly));
+        ArgumentVerifier.NotNull(modelBuilder);
+        ArgumentVerifier.NotNull(assembly);
 
-        Type entityTypeConfigurationType = typeof(IEntityTypeConfiguration<>);
-        MethodInfo? applyConfigurationMethodInfo = modelBuilder.GetType().GetMethods().FirstOrDefault(mi =>
-            mi.Name.Equals("ApplyConfiguration", StringComparison.InvariantCultureIgnoreCase) &&
-            mi.GetParameters().Any(pi =>
-                pi.ParameterType.IsGenericType &&
-                pi.ParameterType.GetGenericTypeDefinition() == entityTypeConfigurationType
-            )
-        );
-        if (applyConfigurationMethodInfo is null)
-            return modelBuilder;
+        return modelBuilder.ApplyConfigurationsFromAssembly(assembly);
+    }
 
-        foreach (Type type in assembly.GetTypes().Where(
-                     t1 => t1 is {IsClass: true, IsAbstract: false, ContainsGenericParameters: false}
-                 )
-                )
-        foreach (Type @interface in type.GetInterfaces().Where(
-                     t2 => t2.IsGenericType && t2.GetGenericTypeDefinition() == entityTypeConfigurationType
-                 )
-                )
+    /// <summary>
+    ///     Applies a tenant query filter to all entity types with a tenant identifier.
+    /// </summary>
+    /// <param name="modelBuilder">The model builder.</param>
+    /// <param name="tenantDbContext">The tenant context providing the current tenant identifier.</param>
+    /// <returns>The same model builder.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when an argument is null.</exception>
+    public static ModelBuilder ApplyTenantQueryFilter(
+        this ModelBuilder modelBuilder,
+        ITenantDbContext tenantDbContext
+    )
+    {
+        ArgumentVerifier.NotNull(modelBuilder);
+        ArgumentVerifier.NotNull(tenantDbContext);
+
+        PropertyInfo currentTenantProperty = typeof(ITenantDbContext).GetProperty(nameof(ITenantDbContext.CurrentTenantId))!;
+        foreach (IMutableEntityType mutableEntityType in modelBuilder.Model.GetEntityTypes())
         {
-            MethodInfo applyConcreteMethod = applyConfigurationMethodInfo
-                .MakeGenericMethod(@interface.GenericTypeArguments.First());
-            applyConcreteMethod.Invoke(modelBuilder, [Activator.CreateInstance(type)]);
+            if (!typeof(ITenantifiableEntity).IsAssignableFrom(mutableEntityType.ClrType))
+                continue;
+
+            IMutableProperty? tenantProperty = mutableEntityType.FindProperty(nameof(ITenantifiableEntity.TenantId));
+            if (tenantProperty?.PropertyInfo is null)
+                continue;
+
+            ParameterExpression parameter = Expression.Parameter(mutableEntityType.ClrType, "entity");
+            BinaryExpression tenantEqual = Expression.Equal(
+                Expression.Property(parameter, tenantProperty.PropertyInfo),
+                Expression.Property(Expression.Constant(tenantDbContext), currentTenantProperty)
+            );
+            IMutableProperty? softDeleteProperty = mutableEntityType.FindProperty(nameof(ISoftDeletableEntity.IsDeleted));
+            Expression filterBody = tenantEqual;
+            if (softDeleteProperty?.PropertyInfo is not null && softDeleteProperty.ClrType == typeof(bool))
+            {
+                filterBody = Expression.AndAlso(
+                    Expression.Equal(
+                        Expression.Property(parameter, softDeleteProperty.PropertyInfo),
+                        Expression.Constant(false)
+                    ),
+                    tenantEqual
+                );
+            }
+
+            mutableEntityType.SetQueryFilter(Expression.Lambda(filterBody, parameter));
         }
 
         return modelBuilder;
     }
+
+    /// <summary>
+    ///     Configures provider support entities for events, snapshots, checkpoints, outbox, and inbox.
+    /// </summary>
+    /// <param name="modelBuilder">The model builder.</param>
+    /// <returns>The same model builder.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="modelBuilder" /> is null.</exception>
+    public static ModelBuilder ApplyCarcassDataModel(this ModelBuilder modelBuilder)
+    {
+        ArgumentVerifier.NotNull(modelBuilder);
+
+        modelBuilder.Entity<EventRecord>(builder =>
+        {
+            builder.ToTable("carcass_events");
+            builder.HasKey(record => new { record.AggregateType, record.AggregateId, record.Version });
+            builder.Property(record => record.AggregateType).HasMaxLength(256).IsRequired();
+            builder.Property(record => record.EventType).HasMaxLength(1024).IsRequired();
+            builder.Property(record => record.Payload).IsRequired();
+            builder.Property(record => record.TenantId).HasMaxLength(128);
+            builder.Property(record => record.UserId).HasMaxLength(128);
+            builder.Property(record => record.CorrelationId).HasMaxLength(128);
+            builder.HasIndex(record => record.EventId).IsUnique();
+        });
+
+        modelBuilder.Entity<SnapshotRecord>(builder =>
+        {
+            builder.ToTable("carcass_snapshots");
+            builder.HasKey(record => record.AggregateKey);
+            builder.Property(record => record.AggregateKey).HasMaxLength(512).IsRequired();
+            builder.Property(record => record.TenantId).HasMaxLength(128);
+        });
+
+        modelBuilder.Entity<CheckpointRecord>(builder =>
+        {
+            builder.ToTable("carcass_checkpoints");
+            builder.HasKey(record => new { record.GroupName, record.StreamName });
+            builder.Property(record => record.GroupName).HasMaxLength(256).IsRequired();
+            builder.Property(record => record.StreamName).HasMaxLength(256).IsRequired();
+            builder.Property(record => record.TenantId).HasMaxLength(128);
+        });
+
+        modelBuilder.Entity<OutboxRecord>(builder =>
+        {
+            builder.ToTable("carcass_outbox");
+            builder.HasKey(record => record.Id);
+            builder.Property(record => record.Type).HasMaxLength(1024).IsRequired();
+            builder.Property(record => record.Payload).IsRequired();
+            builder.Property(record => record.TenantId).HasMaxLength(128);
+            builder.Property(record => record.UserId).HasMaxLength(128);
+            builder.Property(record => record.CorrelationId).HasMaxLength(128);
+            builder.Property(record => record.IdempotencyKey).HasMaxLength(256);
+            builder.Property(record => record.LockOwner).HasMaxLength(128);
+            builder.HasIndex(record => record.IdempotencyKey).IsUnique();
+            builder.HasIndex(record => new { record.ProcessedAt, record.DeadLetteredAt, record.NextAttemptAt });
+            builder.HasIndex(record => record.LockedUntil);
+        });
+
+        modelBuilder.Entity<InboxRecord>(builder =>
+        {
+            builder.ToTable("carcass_inbox");
+            builder.HasKey(record => record.MessageId);
+            builder.Property(record => record.MessageId).HasMaxLength(256).IsRequired();
+            builder.Property(record => record.TenantId).HasMaxLength(128);
+            builder.HasIndex(record => record.LockedUntil);
+        });
+
+        return modelBuilder;
+    }
+
 }

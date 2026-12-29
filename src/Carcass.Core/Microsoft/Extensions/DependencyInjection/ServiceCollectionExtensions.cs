@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -20,14 +20,18 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Text.Json;
 using Carcass.Core;
+using Carcass.Core.Serialization.Abstracts;
 using Carcass.Core.Accessors.CorrelationId;
 using Carcass.Core.Accessors.CorrelationId.Abstracts;
 using Carcass.Core.Accessors.TenantId;
 using Carcass.Core.Accessors.TenantId.Abstracts;
 using Carcass.Core.Accessors.UserId;
 using Carcass.Core.Accessors.UserId.Abstracts;
-using Carcass.Core.Dependencies;
+using Carcass.Core.Json.Providers;
+using Carcass.Core.Json.Providers.Abstracts;
+using Carcass.Core.Json.Settings;
 using Carcass.Core.Locators;
 
 // ReSharper disable UnusedMember.Global
@@ -42,51 +46,6 @@ namespace Microsoft.Extensions.DependencyInjection;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    ///     Adds a <see cref="DependencyStore{TDependency}" /> to the service collection,
-    ///     allowing for the management and registration of dependencies.
-    /// </summary>
-    /// <typeparam name="TDependency">The type of the dependency to be stored.</typeparam>
-    /// <param name="services">The <see cref="IServiceCollection" /> to add the dependency store to.</param>
-    /// <param name="dependencyStore">The <see cref="DependencyStore{TDependency}" /> instance to be added.</param>
-    /// <param name="dependencyResolverRegistrar">
-    ///     An optional action to further configure or register additional dependencies within the service collection.
-    /// </param>
-    /// <returns>The updated <see cref="IServiceCollection" /> containing the added dependency store.</returns>
-    /// <exception cref="ArgumentNullException">
-    ///     Thrown if <paramref name="services" /> or <paramref name="dependencyStore" /> is <c>null</c>.
-    /// </exception>
-    public static IServiceCollection AddCarcassDependencyStore<TDependency>(
-        this IServiceCollection services,
-        DependencyStore<TDependency> dependencyStore,
-        Action<IServiceCollection>? dependencyResolverRegistrar = null
-    ) where TDependency : class
-    {
-        ArgumentVerifier.NotNull(services, nameof(services));
-        ArgumentVerifier.NotNull(dependencyStore, nameof(dependencyStore));
-
-        services.AddSingleton(dependencyStore);
-        dependencyResolverRegistrar?.Invoke(services);
-
-        return services;
-    }
-
-    /// <summary>
-    ///     Adds a dependency resolver to the service collection for resolving dependencies of the specified type.
-    /// </summary>
-    /// <typeparam name="TDependency">The type of the dependency to resolve.</typeparam>
-    /// <param name="services">The service collection to add the dependency resolver to.</param>
-    /// <exception cref="ArgumentNullException">Thrown if the <paramref name="services" /> argument is null.</exception>
-    public static void AddCarcassDependencyResolver<TDependency>(this IServiceCollection services)
-        where TDependency : class
-    {
-        ArgumentVerifier.NotNull(services, nameof(services));
-
-        services.AddSingleton<DependencyResolver<TDependency>>(sp => name =>
-            sp.GetRequiredService<DependencyStore<TDependency>>().GetRequiredDependency(name)
-        );
-    }
-
-    /// <summary>
     ///     Adds a default implementation of <see cref="IUserIdAccessor" /> that provides nullable user ID functionality
     ///     to the service collection.
     /// </summary>
@@ -95,9 +54,9 @@ public static class ServiceCollectionExtensions
     /// <exception cref="ArgumentNullException">Thrown if the <paramref name="services" /> argument is null.</exception>
     public static IServiceCollection AddCarcassNullableUserIdAccessor(this IServiceCollection services)
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
-        return services.AddSingleton<IUserIdAccessor, NullableUserIdAccessor>();
+        return services.AddScoped<IUserIdAccessor, NullableUserIdAccessor>();
     }
 
     /// <summary>
@@ -109,9 +68,9 @@ public static class ServiceCollectionExtensions
     /// <exception cref="ArgumentNullException">Thrown when the <paramref name="services" /> argument is null.</exception>
     public static IServiceCollection AddCarcassNullableCorrelationIdAccessor(this IServiceCollection services)
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
-        return services.AddSingleton<ICorrelationIdAccessor, NullableCorrelationIdAccessor>();
+        return services.AddScoped<ICorrelationIdAccessor, NullableCorrelationIdAccessor>();
     }
 
     /// <summary>
@@ -123,20 +82,105 @@ public static class ServiceCollectionExtensions
     /// <exception cref="ArgumentNullException">Thrown when the <paramref name="services" /> parameter is null.</exception>
     public static IServiceCollection AddCarcassNullableTenantIdAccessor(this IServiceCollection services)
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
 
-        return services.AddSingleton<ITenantIdAccessor, NullableTenantIdAccessor>();
+        return services.AddScoped<ITenantIdAccessor, NullableTenantIdAccessor>();
     }
 
     /// <summary>
-    ///     Registers a global service provider instance to enable service location functionality.
+    ///     Sets the global service provider instance used by the compatibility service locator.
     /// </summary>
-    /// <param name="services">The service collection to use for building the service provider. It must not be null.</param>
-    /// <exception cref="ArgumentNullException">Thrown when the <paramref name="services" /> parameter is null.</exception>
-    public static void AddCarcassServiceProviderLocator(this IServiceCollection services)
+    /// <param name="services">The service collection associated with the service provider. It must not be null.</param>
+    /// <param name="serviceProvider">
+    ///     The application's built <see cref="IServiceProvider" />. The collection does not build a duplicate provider.
+    /// </param>
+    /// <returns>The updated <see cref="IServiceCollection" />.</returns>
+    /// <exception cref="ArgumentNullException">
+    ///     Thrown when <paramref name="services" /> or <paramref name="serviceProvider" /> is null.
+    /// </exception>
+    public static IServiceCollection AddCarcassServiceProviderLocator(
+        this IServiceCollection services,
+        IServiceProvider serviceProvider
+    )
     {
-        ArgumentVerifier.NotNull(services, nameof(services));
+        ArgumentVerifier.NotNull(services);
+        ArgumentVerifier.NotNull(serviceProvider);
 
-        ServiceProviderLocator.Set(services.BuildServiceProvider());
+        ServiceProviderLocator.Set(serviceProvider);
+
+        return services;
+    }
+
+    /// <summary>
+    ///     Removes a service descriptor of the specified type <typeparamref name="T" /> from the service collection.
+    /// </summary>
+    /// <typeparam name="T">The type of service to be removed.</typeparam>
+    /// <param name="services">The service collection from which the service descriptor will be removed.</param>
+    /// <returns>The updated <see cref="IServiceCollection" /> after the removal of the specified service descriptor.</returns>
+    /// <exception cref="ArgumentNullException">Thrown if the <paramref name="services" /> parameter is null.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     Thrown if a service descriptor for the specified type <typeparamref name="T" /> is not found in the collection.
+    /// </exception>
+    public static IServiceCollection RemoveServiceDescriptor<T>(this IServiceCollection services)
+    {
+        ArgumentVerifier.NotNull(services);
+
+        ServiceDescriptor? serviceDescriptor = services.FirstOrDefault(sd => sd.ServiceType == typeof(T));
+        if (serviceDescriptor is not null)
+            services.Remove(serviceDescriptor);
+        else
+            throw new InvalidOperationException($"{nameof(ServiceDescriptor)} {nameof(T)} not found.");
+
+        return services;
+    }
+
+    /// <summary>
+    ///     Attempts to remove the service descriptor of the specified type from the service collection if it exists.
+    /// </summary>
+    /// <typeparam name="T">The type of the service descriptor to be removed.</typeparam>
+    /// <param name="services">The service collection from which the service descriptor will be removed.</param>
+    /// <returns>The modified service collection, with the target service descriptor removed if it was present.</returns>
+    /// <exception cref="ArgumentNullException">Thrown if the provided <paramref name="services" /> is null.</exception>
+    public static IServiceCollection TryRemoveServiceDescriptor<T>(this IServiceCollection services)
+    {
+        ArgumentVerifier.NotNull(services);
+
+        ServiceDescriptor? serviceDescriptor = services.FirstOrDefault(sd => sd.ServiceType == typeof(T));
+        if (serviceDescriptor is not null)
+            services.Remove(serviceDescriptor);
+
+        return services;
+    }
+
+    /// <summary>
+    ///     Adds the Carcass System.Text.Json provider to the dependency injection container.
+    /// </summary>
+    /// <param name="services">
+    ///     The <see cref="IServiceCollection" /> instance to which the provider will be registered.
+    /// </param>
+    /// <param name="options">
+    ///     Optional JSON serialization options to configure the behavior of the System.Text.Json provider.
+    ///     If null, default configuration values will be used.
+    /// </param>
+    /// <returns>
+    ///     The modified <see cref="IServiceCollection" /> instance with the Carcass System.Text.Json provider registered.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">
+    ///     Thrown if the <paramref name="services" /> parameter is null.
+    /// </exception>
+    public static IServiceCollection AddCarcassSystemTextJsonProvider(
+        this IServiceCollection services,
+        JsonSerializerOptions? options = null
+    )
+    {
+        ArgumentVerifier.NotNull(services);
+
+        SystemTextJsonProvider systemTextJsonProvider = new(
+            options ?? SystemTextJsonSettings.Defaults()
+        );
+
+        return services
+            .AddSingleton<ISerializationProvider>(systemTextJsonProvider)
+            .AddSingleton<ISystemTextJsonProvider>(systemTextJsonProvider);
     }
 }

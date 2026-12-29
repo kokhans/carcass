@@ -1,0 +1,20 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>Native OpenAPI 3.2 document generation for ASP.NET Core built on Microsoft.AspNetCore.OpenApi.</Description>
+        <PackageTags>carcass, openapi, swagger, aspnetcore, documentation</PackageTags>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Carcass.Core\Carcass.Core.csproj" />
+    </ItemGroup>
+
+</Project>

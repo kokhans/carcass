@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -21,7 +21,9 @@
 // SOFTWARE.
 
 using Carcass.Core;
+using Carcass.Core.Accessors.CorrelationId.Abstracts;
 using Carcass.Core.Accessors.UserId.Abstracts;
+using Carcass.Data.Core.Audit;
 using Carcass.Data.Core.Entities.Abstracts;
 using Carcass.Data.EntityFrameworkCore.Entities.Abstracts;
 using Carcass.Data.EntityFrameworkCore.Extensions;
@@ -68,21 +70,44 @@ public sealed class AuditInterceptor : SaveChangesInterceptor
     private readonly IUserIdAccessor _userIdAccessor;
 
     /// <summary>
+    ///     Provides access to the correlation identifier associated with the current operation.
+    /// </summary>
+    private readonly ICorrelationIdAccessor _correlationIdAccessor;
+
+    /// <summary>
+    ///     Provides the current tenant identifier.
+    /// </summary>
+    private readonly Func<string?>? _tenantIdProvider;
+
+    /// <summary>
+    ///     Redacts sensitive entity values before writing audit entries.
+    /// </summary>
+    private readonly AuditValueRedactor? _auditValueRedactor;
+
+    /// <summary>
     ///     Intercepts SaveChanges operations to apply auditing functionality
     ///     for tracking changes in the database entities.
     /// </summary>
     public AuditInterceptor(
         TimeProvider timeProvider,
         IUserIdAccessor userIdAccessor,
-        AuditOptionsExtension auditOptionsExtension)
+        ICorrelationIdAccessor correlationIdAccessor,
+        AuditOptionsExtension auditOptionsExtension,
+        Func<string?>? tenantIdProvider = null,
+        AuditValueRedactor? auditValueRedactor = null
+    )
     {
-        ArgumentVerifier.NotNull(timeProvider, nameof(timeProvider));
-        ArgumentVerifier.NotNull(userIdAccessor, nameof(userIdAccessor));
-        ArgumentVerifier.NotNull(auditOptionsExtension, nameof(auditOptionsExtension));
+        ArgumentVerifier.NotNull(timeProvider);
+        ArgumentVerifier.NotNull(userIdAccessor);
+        ArgumentVerifier.NotNull(correlationIdAccessor);
+        ArgumentVerifier.NotNull(auditOptionsExtension);
 
         _timeProvider = timeProvider;
         _userIdAccessor = userIdAccessor;
+        _correlationIdAccessor = correlationIdAccessor;
         _auditOptionsExtension = auditOptionsExtension;
+        _tenantIdProvider = tenantIdProvider;
+        _auditValueRedactor = auditValueRedactor;
     }
 
     /// <summary>
@@ -104,11 +129,35 @@ public sealed class AuditInterceptor : SaveChangesInterceptor
         CancellationToken cancellationToken = default
     )
     {
+        InterceptionResult<int> auditedResult = ApplyAuditing(eventData, result);
+
+        return base.SavingChangesAsync(eventData, auditedResult, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Intercepts the synchronous save changes operation in the DbContext and applies audit logic.
+    /// </summary>
+    /// <param name="eventData">Contextual event data for the save changes operation.</param>
+    /// <param name="result">The interception result that can be modified or returned.</param>
+    /// <returns>The interception result after applying audit logic.</returns>
+    public override InterceptionResult<int> SavingChanges(
+        DbContextEventData eventData,
+        InterceptionResult<int> result
+    )
+    {
+        InterceptionResult<int> auditedResult = ApplyAuditing(eventData, result);
+
+        return base.SavingChanges(eventData, auditedResult);
+    }
+
+    private InterceptionResult<int> ApplyAuditing(DbContextEventData eventData, InterceptionResult<int> result)
+    {
         if (eventData.Context is null)
-            return new ValueTask<InterceptionResult<int>>(result);
+            return result;
 
         DateTime timestamp = _timeProvider.GetUtcNow().UtcDateTime;
         string? userId = _userIdAccessor.TryGetUserId();
+        string? tenantId = _tenantIdProvider?.Invoke();
 
         List<AuditEntry> auditEntries = [];
 
@@ -132,6 +181,8 @@ public sealed class AuditInterceptor : SaveChangesInterceptor
                         case ISoftDeletableEntity:
                             entityEntry.State = EntityState.Modified;
                             entityEntry.CurrentValues[nameof(ISoftDeletable<Guid>.IsDeleted)] = true;
+                            if (entityEntry.Entity is IAuditableEntity)
+                                SetAuditBeforeUpdate(entityEntry, userId, timestamp);
                             break;
                         case IAuditableEntity:
                             SetAuditBeforeDelete(entityEntry, userId, timestamp);
@@ -144,7 +195,13 @@ public sealed class AuditInterceptor : SaveChangesInterceptor
             if (!_auditOptionsExtension.UseAuditEntry)
                 continue;
 
-            AuditEntry? auditEntry = entityEntry.ToAuditEntry();
+            AuditEntry? auditEntry = entityEntry.ToAuditEntry(
+                _timeProvider,
+                _correlationIdAccessor,
+                userId,
+                tenantId,
+                _auditValueRedactor
+            );
             if (auditEntry is not null)
                 auditEntries.Add(auditEntry);
         }
@@ -156,7 +213,7 @@ public sealed class AuditInterceptor : SaveChangesInterceptor
             auditEntries.Clear();
         }
 
-        return base.SavingChangesAsync(eventData, result, cancellationToken);
+        return result;
     }
 
     /// <summary>

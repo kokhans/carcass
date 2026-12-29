@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -23,6 +23,8 @@
 using System.ComponentModel;
 using System.Reflection;
 
+// ReSharper disable UnusedMember.Global
+
 namespace Carcass.Core.Extensions;
 
 /// <summary>
@@ -35,13 +37,59 @@ public static class EnumExtensions
     /// </summary>
     /// <param name="value">The enumeration value for which to retrieve the description.</param>
     /// <returns>
-    ///     The description associated with the specified enumeration value, or null if no description attribute is found.
+    ///     The description associated with the specified enumeration value, or <c>null</c> if no description attribute is
+    ///     found.
     /// </returns>
     /// <exception cref="ArgumentNullException">Thrown when the <paramref name="value" /> is null.</exception>
-    public static string? GetDescription(this Enum value) => value
-        .GetType()
-        .GetMember(value.ToString())
-        .FirstOrDefault()
-        ?.GetCustomAttribute<DescriptionAttribute>()
-        ?.Description;
+    public static string? GetDescription(this Enum value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+
+        return value
+            .GetType()
+            .GetMember(value.ToString())
+            .FirstOrDefault()
+            ?.GetCustomAttribute<DescriptionAttribute>()
+            ?.Description;
+    }
+
+    /// <summary>
+    ///     Determines whether the enumeration value has a description attribute.
+    /// </summary>
+    /// <param name="value">The enumeration value to inspect.</param>
+    /// <returns><c>true</c> when a description attribute exists; otherwise, <c>false</c>.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="value" /> is null.</exception>
+    public static bool HasDescription(this Enum value) =>
+        value.GetDescription() is not null;
+
+    /// <summary>
+    ///     Returns a display name using the description attribute or a word-split member name.
+    /// </summary>
+    /// <param name="value">The enumeration value to format.</param>
+    /// <returns>The display name.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="value" /> is null.</exception>
+    public static string GetDisplayName(this Enum value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+
+        return value.GetDescription() ?? value.ToString().ToDisplayName() ?? string.Empty;
+    }
+
+    /// <summary>
+    ///     Returns the defined flags set in a flags enumeration value.
+    /// </summary>
+    /// <typeparam name="TEnum">The enumeration type.</typeparam>
+    /// <param name="value">The flags value to inspect.</param>
+    /// <returns>The defined flags present in the value.</returns>
+    public static IReadOnlyList<TEnum> GetFlags<TEnum>(this TEnum value) where TEnum : struct, Enum
+    {
+        List<TEnum> result = [];
+        foreach (TEnum flag in Enum.GetValues<TEnum>())
+        {
+            if (value.HasFlag(flag) && !Equals(flag, default(TEnum)))
+                result.Add(flag);
+        }
+
+        return result.AsReadOnly();
+    }
 }

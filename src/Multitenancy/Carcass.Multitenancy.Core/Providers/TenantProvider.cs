@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -22,6 +22,8 @@
 
 using Carcass.Core;
 using Carcass.Multitenancy.Core.Entities.Abstracts;
+using Carcass.Multitenancy.Core.Exceptions;
+using Carcass.Multitenancy.Core.Options;
 using Carcass.Multitenancy.Core.Providers.Abstracts;
 using Carcass.Multitenancy.Core.ResolutionStrategies.Abstracts;
 using Carcass.Multitenancy.Core.Stores.Abstracts;
@@ -36,16 +38,13 @@ public sealed class TenantProvider<TTenant> : ITenantProvider<TTenant>
     where TTenant : class, ITenant
 {
     /// <summary>
-    ///     A strategy used to determine the current tenant's identifier in a multitenant application.
+    ///     Strategies used to determine the current tenant's identifier, evaluated in registration order.
     /// </summary>
-    private readonly ITenantResolutionStrategy _tenantResolutionStrategy;
+    private readonly IReadOnlyList<ITenantResolutionStrategy> _tenantResolutionStrategies;
 
     /// <summary>
     ///     Represents the data store responsible for managing tenant information.
     /// </summary>
-    /// <typeparam name="TTenant">
-    ///     The type that represents a tenant entity, constrained to implement the <see cref="ITenant" /> interface.
-    /// </typeparam>
     /// <remarks>
     ///     The tenant store provides functionality to load tenant information from a persistent storage,
     ///     ensuring tenant-specific data can be retrieved when needed in a multitenant application.
@@ -56,41 +55,113 @@ public sealed class TenantProvider<TTenant> : ITenantProvider<TTenant>
     private readonly ITenantStore<TTenant> _tenantStore;
 
     /// <summary>
-    ///     Provides functionality to resolve and manage tenants.
+    ///     Stores tenant resolution strictness settings.
     /// </summary>
-    /// <typeparam name="TTenant">
-    ///     The type of the tenant, which must implement the <see cref="ITenant" /> interface.
-    /// </typeparam>
-    public TenantProvider(ITenantResolutionStrategy tenantResolutionStrategy, ITenantStore<TTenant> tenantStore)
-    {
-        ArgumentVerifier.NotNull(tenantResolutionStrategy, nameof(tenantResolutionStrategy));
-        ArgumentVerifier.NotNull(tenantStore, nameof(tenantStore));
+    private readonly TenantResolutionOptions _options;
 
-        _tenantResolutionStrategy = tenantResolutionStrategy;
+    /// <summary>
+    ///     Provides functionality to resolve and manage tenants using one or more resolution strategies.
+    /// </summary>
+    /// <param name="tenantResolutionStrategies">
+    ///     The strategies used to resolve the tenant identifier, evaluated in order until one returns a value.
+    /// </param>
+    /// <param name="tenantStore">The store used to load tenant information.</param>
+    /// <param name="options">The optional tenant resolution options.</param>
+    public TenantProvider(
+        IEnumerable<ITenantResolutionStrategy> tenantResolutionStrategies,
+        ITenantStore<TTenant> tenantStore,
+        TenantResolutionOptions? options = null
+    )
+    {
+        ArgumentNullException.ThrowIfNull(tenantResolutionStrategies);
+        ArgumentVerifier.NotNull(tenantStore);
+
+        List<ITenantResolutionStrategy> strategies = tenantResolutionStrategies.ToList();
+        if (strategies.Count == 0)
+            throw new ArgumentException("At least one tenant resolution strategy is required.", nameof(tenantResolutionStrategies));
+        if (strategies.Any(s => ReferenceEquals(s, null)))
+            throw new ArgumentException("Tenant resolution strategies cannot contain null.", nameof(tenantResolutionStrategies));
+
+        _tenantResolutionStrategies = strategies;
         _tenantStore = tenantStore;
+        _options = options ?? new TenantResolutionOptions();
     }
 
     /// <summary>
-    ///     Asynchronously retrieves the current tenant instance based on the tenant resolution strategy and store.
+    ///     Provides functionality to resolve and manage tenants using a single resolution strategy.
     /// </summary>
-    /// <typeparam name="TTenant">The tenant type that implements the <see cref="ITenant" /> interface.</typeparam>
+    /// <param name="tenantResolutionStrategy">The strategy used to resolve the tenant identifier.</param>
+    /// <param name="tenantStore">The store used to load tenant information.</param>
+    public TenantProvider(ITenantResolutionStrategy tenantResolutionStrategy, ITenantStore<TTenant> tenantStore)
+        : this([tenantResolutionStrategy], tenantStore)
+    {
+        ArgumentVerifier.NotNull(tenantResolutionStrategy);
+    }
+
+    /// <summary>
+    ///     Asynchronously retrieves the current tenant instance by evaluating resolution strategies in order.
+    /// </summary>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
     /// <returns>
     ///     The tenant instance of type <typeparamref name="TTenant" /> if successfully resolved and loaded; otherwise,
     ///     <c>null</c>.
     /// </returns>
+    /// <exception cref="TenantResolutionException">Thrown when strict resolution rejects conflicting or missing tenants.</exception>
     /// <exception cref="OperationCanceledException">Thrown if the operation is canceled.</exception>
-    /// <exception cref="Exception">
-    ///     May throw exceptions related to tenant resolution or storage access failures.
-    /// </exception>
     public async Task<TTenant?> GetTenantAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        string? tenantId = await _tenantResolutionStrategy.GetTenantIdAsync(cancellationToken);
+        string? resolvedTenantId = await ResolveTenantIdAsync(cancellationToken);
+        if (string.IsNullOrWhiteSpace(resolvedTenantId))
+        {
+            if (_options.RequireTenant)
+                throw new TenantResolutionException("A tenant could not be resolved for the current context.");
 
-        return tenantId is not null
-            ? await _tenantStore.LoadTenantAsync(tenantId, cancellationToken)
-            : null;
+            return null;
+        }
+
+        TTenant? tenant = await _tenantStore.LoadTenantAsync(resolvedTenantId, cancellationToken);
+        if (tenant is { IsActive: true })
+            return tenant;
+
+        if (_options.RequireTenant)
+            throw new TenantResolutionException($"Tenant '{resolvedTenantId}' is missing or inactive.");
+
+        return null;
+    }
+
+    private async Task<string?> ResolveTenantIdAsync(CancellationToken cancellationToken)
+    {
+        if (!_options.RejectConflictingTenants)
+        {
+            foreach (ITenantResolutionStrategy strategy in _tenantResolutionStrategies)
+            {
+                string? tenantId = await strategy.GetTenantIdAsync(cancellationToken);
+                if (!string.IsNullOrWhiteSpace(tenantId))
+                    return tenantId;
+            }
+
+            return null;
+        }
+
+        List<string> resolvedTenantIds = [];
+        foreach (ITenantResolutionStrategy strategy in _tenantResolutionStrategies)
+        {
+            string? tenantId = await strategy.GetTenantIdAsync(cancellationToken);
+            if (string.IsNullOrWhiteSpace(tenantId))
+                continue;
+
+            string normalizedTenantId = tenantId.Trim();
+            if (!resolvedTenantIds.Contains(normalizedTenantId, StringComparer.OrdinalIgnoreCase))
+                resolvedTenantIds.Add(normalizedTenantId);
+        }
+
+        if (resolvedTenantIds.Count > 1)
+            throw new TenantResolutionException(
+                $"Conflicting tenant identifiers were resolved: {string.Join(", ", resolvedTenantIds)}."
+            );
+
+        return resolvedTenantIds.Count == 1 ? resolvedTenantIds[0] : null;
     }
 }

@@ -1,6 +1,6 @@
 ﻿// MIT License
 //
-// Copyright (c) 2022-2025 Serhii Kokhan
+// Copyright (c) 2022-2026 Serhii Kokhan
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -36,7 +36,6 @@ public interface ITenantProvider<TTenant> where TTenant : class, ITenant
     /// <summary>
     ///     Retrieves a tenant asynchronously based on the resolved tenant identifier.
     /// </summary>
-    /// <typeparam name="TTenant">The type of the tenant that implements the <see cref="ITenant" /> interface.</typeparam>
     /// <param name="cancellationToken">
     ///     A <see cref="CancellationToken" /> that can be used to cancel the operation.
     /// </param>

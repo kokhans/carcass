@@ -1,8 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <Description>HTTP abstractions for ASP.NET Core applications.</Description>
-    <PackageTags>carcass, http, aspnetcore, web, abstractions</PackageTags>
+    <Description>ASP.NET Core HTTP pipeline, correlation, security headers, ProblemDetails, identity, CORS, rate limiting, health checks, and telemetry helpers.</Description>
+    <PackageTags>carcass, http, aspnetcore, correlation, problemdetails, cors, telemetry</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
@@ -10,16 +10,12 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="IdentityModel" Version="7.0.0"/>
+    <PackageReference Include="IdentityModel"/>
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Carcass.Core\Carcass.Core.csproj"/>
     <ProjectReference Include="..\Carcass.Logging\Carcass.Logging.csproj"/>
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Update="Microsoft.SourceLink.GitHub" Version="8.0.0"/>
   </ItemGroup>
 
 </Project>
